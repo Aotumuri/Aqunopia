@@ -6,6 +6,9 @@ import { flexible } from './fronds.mjs'
 export class Colonies {
   parts=[]
   count=0
+  visible=0
+  casts=true
+  shadowCopies=[]
   capacity=0
   frame=new T.Matrix4()
   transform=new T.Matrix4()
@@ -28,7 +31,9 @@ export class Colonies {
     for(const part of this.parts) {
       const {geometry,material}=part.source
       const obj=new T.InstancedMesh(geometry,material,capacity)
-      obj.castShadow=obj.receiveShadow=true
+      obj.receiveShadow=true
+      obj.onBeforeShadow=()=>{obj.count=this.count}
+      obj.onAfterShadow=()=>{obj.count=this.visible}
       obj.customDepthMaterial=this.depth.get(material)
       obj.frustumCulled=false
       obj.matrixAutoUpdate=false
@@ -57,10 +62,20 @@ export class Colonies {
     this.count++
   }
 
+  begin() {
+    this.count=this.visible=0
+    this.casts=true
+    this.shadowCopies.length=0
+  }
+
   submit(scene) {
+    this.visible=this.count
+    for(const {offset,yaw,size} of this.shadowCopies) this.plant(offset,yaw,size,[1,1,1])
     if(!this.count) return 0
     for(const {obj} of this.parts) {
-      obj.count=this.count
+      obj.count=this.visible
+      obj.castShadow=this.casts
+      obj.userData.casters=this.casts?this.count:0
       for(const a of [obj.instanceMatrix,obj.instanceColor]) {
         a.clearUpdateRanges()
         a.addUpdateRange(0,this.count*a.itemSize)
@@ -68,7 +83,7 @@ export class Colonies {
       }
       scene.add(obj)
     }
-    return this.count
+    return this.visible
   }
 
   dispose() {

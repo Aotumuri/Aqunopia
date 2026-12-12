@@ -120,7 +120,7 @@ export class Library {
     this.populations.clear()
     for(const rec of this.records.values()) {
       rec.draws=0
-      if(rec.group) rec.group.count=0
+      rec.group?.begin()
       if(this.frame-rec.used>300) this.drop(rec)
     }
   }
@@ -170,11 +170,23 @@ export class Library {
     return rec
   }
 
+  group(rec,sway) {
+    return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null)
+  }
+
   plant(id,offset,yaw,size,tint,sway=false) {
     const rec=this.request(id,true)
     if(!rec) return false
-    rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null)
-    rec.group.plant(offset,yaw,size,tint)
+    const group=this.group(rec,sway)
+    group.plant(offset,yaw,size,tint)
+    // The local shadow spans 36 m. A millimetre-scale rim can't resolve
+    // there. Reuse a resident coarse silhouette without issuing another load.
+    const coarse=this.records.get(rec.id-rec.id%10+2)
+    if(coarse?.assets && coarse!==rec) {
+      coarse.used=this.frame
+      group.casts=false
+      this.group(coarse,sway).shadowCopies.push({offset,yaw,size})
+    }
     return true
   }
 
