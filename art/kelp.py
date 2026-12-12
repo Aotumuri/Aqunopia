@@ -44,7 +44,7 @@ def pneumatocyst(g,origin,direction,seed,color):
     return origin+axis*(length*.931)
 
 
-def blade(g,origin,theta,age,rng):
+def blade(g,origin,theta,age,rng,afloat=False):
     # Steer young blades upward. Older blades droop, develop irregular
     # edges and become lighter at the tips. Random draws are LOD invariant.
     length=rng.uniform(.043,.092)*(.72+.35*age)
@@ -55,6 +55,13 @@ def blade(g,origin,theta,age,rng):
     lift=rng.uniform(.32,1.14)-.11*age
     curl=rng.uniform(-.53,.43)+.42*age
     twist=rng.uniform(-2.11,2.13)
+    if afloat:
+        # Older blades trail in the flow beneath a buoyant growing tip.
+        length*=1.33
+        width*=1.14
+        twist*=.73
+        lift=.026+.067*math.sin(phase)
+        curl=.026+.137*age
     lean=radial(theta)
     tangent=radial(theta+math.pi*.5)
     base=blend((.73,.597,.463),(.917,.943,.696),1.-age)
@@ -77,13 +84,30 @@ def blade(g,origin,theta,age,rng):
         normal=Y*math.cos(q)-tangent*math.sin(q)
         position=p+side*(edge*w)+normal*(w*fall)
         # Let the terminal blades spread just under the surface.
-        position.y=min(.999,position.y)
+        if position.y>.99:
+            position.y=.99+.009*math.tanh((position.y-.99)/.009)
         return position
     def pigment(u,v):
         k=shade*(.693+.37*v+.157*abs(u*2.-1.)**2)
         return tuple(min(1.,a*k) for a in burnt)
     n,m=((7,33),(3,10),(1,4))[g.lod]
     g.patch(n,m,BLADE,blade_point,pigment)
+
+
+def tendril(g,start,rng):
+    # Stipes continue across the water table under the buoyant floats.
+    # Keep branching positions fixed through changes in tessellation.
+    def at(t):
+        return start+Vector((.151*t,.0052*math.sin(10.*t)+.004*t,
+                             .012*math.sin(5.5*t)-.009*math.sin(13.1*t)))
+    steps=(53,25,12)[g.lod]
+    r=.000408*(1.+g.lod*.371)
+    path=[at(i/steps) for i in range(steps+1)]
+    g.tube(path,[r*(1.-.68*i/steps) for i in range(steps+1)],AXIS,n=(9,6,3)[g.lod])
+    for j in range(21):
+        t=1.-(1.-(j+rng.uniform(.07,.94))/21)**1.25
+        theta=(1 if j%2 else -1)*rng.uniform(.84,1.85)*(1.07-.21*t)
+        blade(g,at(t),theta,.74-.68*t,rng,True)
 
 
 def build(folder,kind,lod):
@@ -108,6 +132,8 @@ def build(folder,kind,lod):
         maturity=min(1.,max(.03,1.-height+rng.uniform(-.14,.21)))
         if height<.21 and rng.random()<.53: continue
         blade(g,at(height),theta,maturity,rng)
+    if kind=='floating':
+        tendril(g,path[-1],rng)
     materials=[lamina(lod,seed),stem(lod,seed)]
     g.publish(materials,folder/(kind+'-'+str(lod)+'.glb'))
 

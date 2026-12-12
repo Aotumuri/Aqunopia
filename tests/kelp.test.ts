@@ -62,8 +62,9 @@ test('culling envelopes include both authored varieties, all tiers and the full 
         v.fromBufferAttribute(pos,i).applyMatrix4(part.matrixWorld)
         // Maximum displacement of the two perpendicular motion components.
         const pad=Math.max(v.y,0)*Math.hypot(.035+.047+.0036,.024+.006)
+        assert(v.y<=1)
         assert(envelopes.some(({p,r})=>v.distanceTo(p)+pad<=r))
-        assert(v.distanceTo(vec(0,.5,0))+pad<.781)
+        assert(v.distanceTo(vec(0,.5,0))+pad<.845)
       }
     })
   }

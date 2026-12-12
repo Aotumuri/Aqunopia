@@ -25,7 +25,7 @@ export function anchorSize(a:Plant) {
 }
 
 export function frondLength(a:Plant,growth=1.) {
-  const age=1.35+.51*a.tone+.25*Math.sin(a.phase)
+  const age=1.35+.51*a.tone+.25*Math.sin(a.phase)+.746*smooth(7.5,14.5,a.size)
   return Math.min(-a.p.y-.492-.243*anchorSize(a),growth*age*a.size)
 }
 
@@ -35,8 +35,8 @@ export function frondLength(a:Plant,growth=1.) {
 export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,crown:boolean) {
   if(r.visible(offset(p,0,.186*h,0),.272*h)) return true
   if(r.visible(offset(p,0,.537*h,0),.282*h)) return true
-  const bend=(crown?.201:.13)*h
-  return r.visible(offset(p,Math.cos(yaw)*bend,.854*h,-Math.sin(yaw)*bend),(crown?.376:.326)*h)
+  const bend=(crown?.247:.13)*h
+  return r.visible(offset(p,Math.cos(yaw)*bend,.854*h,-Math.sin(yaw)*bend),(crown?.431:.326)*h)
 }
 
 export function fronds(r:Renderer,a:Plant,fade:number,growth:number) {
@@ -48,7 +48,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number) {
   const base=sub(root,r.eye)
   const reach=height*.39
   const mid=offset(root,0,.5*height,0)
-  if(!r.visible(mid,height*.781)) return true
+  if(!r.visible(mid,height*.845)) return true
   const projection=r.canvas.height/(2*r.sy)
   const image=projection*radius/Math.sqrt(Math.max(.01,dist2(r.eye,foot)))
   if(image>18 && r.visible(foot,radius)) {
@@ -59,10 +59,12 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number) {
   let submitted=false,requested=false
   for(let i=0;i<count;i++) {
     const yaw=a.yaw+i*2.399963
-    const scale=height*(i===0?1:.678+.307*(.5+.5*Math.sin(a.phase+3.41*i)))
+    const maturity=.5+.5*Math.sin(a.phase+3.41*i)
+    const spread=.206*smooth(8,16,a.size)*smooth(.24,.96,maturity)
+    const scale=height*(i===0?1:Math.min(1,.678+.307*maturity+spread))
     const family=(a.model==='canopy')===(i%2===0)?70:80
     const h=clamp(-base.y/scale)
-    const sweep=scale*(.052*h+(family===70?.229:.106)*smooth(.828,1,h))
+    const sweep=scale*(.052*h+(family===70?.307:.106)*smooth(.828,1,h))
     const center=offset(root,Math.cos(yaw)*sweep,h*scale,-Math.sin(yaw)*sweep)
     const distance=Math.sqrt(dist2(center,r.eye))
     if(distance>reach+56 || !frondVisible(r,root,scale,yaw,family===70)) continue
