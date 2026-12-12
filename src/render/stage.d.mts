@@ -19,6 +19,7 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement)
   readonly gl: WebGL2RenderingContext
   readonly light: Vec
+  readonly beam: Vec & {w:number}
   readonly bytes: number
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number

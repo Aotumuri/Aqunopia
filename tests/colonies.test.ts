@@ -13,6 +13,7 @@ const hooks=registerHooks({
 const T=await import('three')
 const { Colonies }=await import('../src/render/colonies.mjs')
 const { Rig }=await import('../src/render/physical.mjs')
+const { localSignature }=await import('../src/render/occlusion.mjs')
 hooks.deregister()
 
 test('a reused glTF group keeps its local transform and plain vector offsets across growth',()=>{
@@ -76,4 +77,40 @@ test('the local lamp on imported surfaces follows the same eye ray as the water'
   rig.light({},scene,{...u,uForward:{value:new T.Vector3(0,1,0)}},[])
   assert.equal(rig.lamp.intensity,0)
   rig.dispose()
+})
+
+test('a local depth pass survives floating-origin changes and tracks motion in its cone',()=>{
+  const source=new T.Group(),scene=new T.Scene()
+  source.add(new T.Mesh(new T.BoxGeometry(1,1,1)))
+  const instances=new Colonies(source,()=>{})
+  const spot=new T.SpotLight(0xffffff,1,12,1.18)
+  function observe(eye:number,offset:number,extra?:any) {
+    scene.clear()
+    instances.begin()
+    instances.plant({x:5-eye,y:1.81,z:offset},.15,1,[1,1,1])
+    instances.plant({x:24-eye,y:0,z:0},.15,1,[1,1,1])
+    instances.submit(scene)
+    if(extra) scene.add(extra)
+    spot.position.set(5-eye,5,1)
+    spot.target.position.set(5-eye,1,0)
+    spot.updateMatrixWorld()
+    spot.target.updateMatrixWorld()
+    spot.shadow.updateMatrices(spot)
+    spot.castShadow=true
+    scene.add(spot)
+    return localSignature(scene,spot,new T.Vector3(eye,0,0))
+  }
+  const a=observe(5.01,.4)
+  assert(a)
+  assert.equal(a,observe(7.933,.4))
+  assert.notEqual(a,observe(7.933,.428))
+  assert.notEqual(a,observe(7.933,41))
+  assert(!scene.children[0].castShadow)
+  const group=new T.Group()
+  group.add(new T.Mesh(new T.BoxGeometry(1,1,1)))
+  group.position.set(0,1,0)
+  assert.equal(observe(5,.4,group),null)
+  assert(scene.children[0].castShadow)
+  instances.dispose()
+  spot.shadow.dispose()
 })

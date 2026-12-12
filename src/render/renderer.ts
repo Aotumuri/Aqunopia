@@ -78,6 +78,11 @@ export class Renderer {
   // off-screen objects so turning past a branch cannot erase its shadow.
   casts(p: Vec,radius: number) {
     if(!this.shaded) return false
+    const beam=this.stage.beam
+    if(beam.w>0) {
+      const x=p.x-this.eye.x-beam.x,y=p.y-this.eye.y-beam.y,z=p.z-this.eye.z-beam.z
+      return x*x+y*y+z*z<=(radius+beam.w)**2
+    }
     const x=p.x-this.eye.x-this.forward.x*7
     const y=p.y-this.eye.y-this.forward.y*7
     const z=p.z-this.eye.z-this.forward.z*7

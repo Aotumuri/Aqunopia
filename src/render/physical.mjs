@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { uniforms, optics } from './water.ts'
 import { lighting } from './lights.ts'
+import { localSignature } from './occlusion.mjs'
 import { weather } from './deposits.mjs'
 import { illuminateBlade } from './blades.mjs'
 import { focusLight } from './surface.ts'
@@ -34,6 +35,14 @@ vec3 underWater(vec3 light,vec3 viewPos) {
 #undef depth
 #undef t
 `
+
+// A broad flood mounted at the eye cannot illuminate a few millimetres
+// of metal like a point of infinite intensity. Bound its near response.
+// Do not alter the falloff of directed work lights.
+const beam=T.ShaderChunk.lights_pars_begin.replace(
+  'getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay )',
+  'getDistanceAttenuation( dot(spotLight.position,spotLight.position)<.00001 ? '+
+    'sqrt(9.61+lightDistance*lightDistance) : lightDistance, spotLight.distance, spotLight.decay )')
 
 // Soft growing tissue carries warm light around the curved limb.
 // Diffuse color already contains the baked accessibility at each vertex.
@@ -94,6 +103,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
+      .replace('#include <lights_pars_begin>',beam)
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
@@ -149,8 +159,10 @@ export class Rig {
     const {sun,ambient,lamp,key,fill}=this
     const {x:h,y:day,z:warm}=u.uSea.value
     const daylight=day*Math.exp(-.022*h)
-    const lamps=this.local(u,instances)
-    const distance=instances[0]?.obj.position.length()??Infinity
+    const range=instances[0]?.obj.position.length()??Infinity
+    const fixed=(u.uFixture?.value??-1)>=0
+    const lamps=fixed?this.fixture(u):this.local(u,instances)
+    const distance=fixed?key.position.length():range
     key.castShadow=key.intensity>0 && distance<25 && !!r.getRenderTarget()
     // Exchange budgeted maps only when neither contributes. Use the same
     // weights on built-in and procedural receivers.
@@ -167,16 +179,29 @@ export class Rig {
     scene.add(ambient,sun,key,key.target,fill,lamp,lamp.target)
     // A cached light map is stable in world space. Rebase its lookup every
     // frame even if no caster moved relative to the local light.
-    const shape=instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
-      ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(',')).join('|')
-    if(key.castShadow && (shape!==this.signature || !key.shadow.map ||
-      instances.some(item=>item.changed && item.obj.position.lengthSq()<225))) {
-      this.signature=shape
-      r.shadowMap.needsUpdate=key.shadow.needsUpdate=true
-    }
     key.updateMatrixWorld()
     key.target.updateMatrixWorld()
     key.shadow.updateMatrices(key)
+    if(!key.castShadow) return
+    const shape=fixed?localSignature(scene,key,u.uEye.value):instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
+      ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(',')).join('|')
+    if(shape===null || shape!==this.signature || !key.shadow.map ||
+      instances.some(item=>item.changed && item.obj.position.lengthSq()<225)) {
+      this.signature=shape
+      r.shadowMap.needsUpdate=key.shadow.needsUpdate=true
+    }
+  }
+
+  fixture(u) {
+    const {key,fill}=this
+    const i=u.uFixture.value
+    key.position.fromArray(u.uLights.value,i*4)
+    key.target.position.copy(u.uAim.value)
+    key.color.fromArray(u.uColors.value,i*3)
+    key.distance=1.26/u.uLights.value[i*4+3]
+    key.intensity=u.uFixtureWeight.value*Math.min(480,.74*key.distance**1.67)
+    fill.intensity=0
+    return 0
   }
 
   local(u,instances) {

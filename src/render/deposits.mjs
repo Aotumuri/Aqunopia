@@ -35,6 +35,7 @@ for(int j=0;j<uCount;j++) {
   if(d2<1.43) {
     directLight.direction=mat3(viewMatrix)*(towards*inversesqrt(max(.000001,d2)));
     float energy=6.81*(1.-smoothstep(.36,1.43,d2))/(1.+22.*d2);
+    if(j==uFixture) energy*=1.-.94*uFixtureWeight;
     directLight.color=uColors[j]*energy;
     directLight.visible=true;
     RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,

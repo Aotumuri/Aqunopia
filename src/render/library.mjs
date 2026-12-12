@@ -194,7 +194,8 @@ export class Library {
     // The local shadow spans 36 m. A millimetre-scale rim can't resolve
     // there. Reuse a resident coarse silhouette without issuing another load.
     const coarse=this.records.get(rec.id-rec.id%10+2)
-    if(coarse?.assets && coarse!==rec) {
+    const solidContact=kind==='rigid' && rec.id%10===0 && this.uniforms.uFixture.value>=0
+    if(!solidContact && coarse?.assets && coarse!==rec) {
       coarse.used=this.frame
       group.casts=false
       this.group(coarse,sway).shadowCopies.push({offset,yaw,size})

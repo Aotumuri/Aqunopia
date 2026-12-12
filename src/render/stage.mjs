@@ -40,6 +40,7 @@ export class Stage {
   scene=new T.Scene()
   camera=new T.PerspectiveCamera()
   uniforms=ocean()
+  beam=new T.Vector4()
   library=new Library(this.uniforms)
   bytes=0
   target=null
@@ -95,6 +96,12 @@ export class Stage {
     camera.lookAt(view.forward.x,view.forward.y,view.forward.z)
     camera.updateProjectionMatrix()
     advance(this.uniforms,view,f)
+    const i=this.uniforms.uFixture.value
+    if(i<0) this.beam.w=0
+    else {
+      this.beam.fromArray(this.uniforms.uLights.value,4*i)
+      this.beam.w=1.26/this.beam.w
+    }
     this.dust.geometry.setDrawRange(0,f.quality.dust)
   }
 

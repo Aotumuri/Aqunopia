@@ -1,6 +1,6 @@
-import { distance, sub, type Color, type Vec } from '../core/math.ts'
+import { distance, length, sub, type Color, type Vec } from '../core/math.ts'
 
-export interface Light { p: Vec, color: Color, reach: number }
+export interface Light { p: Vec, color: Color, reach: number, aim?: Vec }
 const limit=6
 
 // Fade through the seventh influence at the edge of the active set. A
@@ -12,12 +12,33 @@ export function collect(lights: Light[],eye: Vec) {
   const cutoff=ranked[limit]?.weight??3.6
   return ranked.slice(0,limit).map(({source,weight})=>({
     point:sub(source.p,eye),color:source.color,
+    target:source.aim && sub(source.aim,eye),
     invRadius:1/source.reach,fade:Math.min(1,(cutoff-weight)*3.8),
   }))
 }
 
+// A fixed local source can borrow the shadow map at close range.
+// Cross-fade through its cheaper response before a change of source.
+export function fixture(points: ReturnType<typeof collect>) {
+  let best=Infinity,next=Infinity,index=-1
+  for(const [i,p] of points.entries()) {
+    if(!p.target || p.fade===0) continue
+    const d=length(p.point)
+    if(d<best) {
+      next=best
+      best=d
+      index=i
+    } else next=Math.min(next,d)
+  }
+  if(index<0 || best>=18) return
+  const fade=Math.min(1,(18-best)/5,(next-best)/1.9)
+  if(fade<=0) return
+  return {index,fade:fade*fade*(3-2*fade),target:points[index].target!}
+}
+
 export const lighting = `
-uniform highp int uCount;
+uniform highp int uCount, uFixture;
+uniform float uFixtureWeight;
 uniform vec4 uLights[6];
 uniform vec3 uColors[6];
 

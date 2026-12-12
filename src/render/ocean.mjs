@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { seaLevel, sky } from '../world/ocean.ts'
 import { unit, vec } from '../core/math.ts'
-import { collect } from './lights.ts'
+import { collect, fixture } from './lights.ts'
 import { waterTexture } from './atlas.ts'
 
 function atlas() {
@@ -24,6 +24,7 @@ export function ocean() {
     uIncident:new T.Vector3(),uFocused:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
+    uFixture:-1,uFixtureWeight:0,uAim:new T.Vector3(),
     uCount:0,uLights:new Float32Array(24),uColors:new Float32Array(18),uAtlas:atlas(),
   }
   return Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
@@ -49,6 +50,10 @@ export function advance(u,view,f) {
   u.uFrame.value.set(f.time,+f.lamp,view.reach,+f.quality.rays)
   const points=f.lights?.length ? collect(f.lights,f.eye) : []
   u.uCount.value=points.length
+  const chosen=f.quality.detail && fixture(points)
+  u.uFixture.value=chosen?chosen.index:-1
+  u.uFixtureWeight.value=chosen?chosen.fade:0
+  if(chosen) u.uAim.value.copy(chosen.target)
   points.forEach(({point:p,color,invRadius,fade},i)=>{
     u.uLights.value.set([p.x,p.y,p.z,invRadius],i*4)
     u.uColors.value.set([color[0]*fade,color[1]*fade,color[2]*fade],i*3)
