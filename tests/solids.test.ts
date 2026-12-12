@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PI, vec } from '../src/core/math.ts'
-import { beam, block, cylinder, ellipsoid, free, Obstacles, separation, sweep, unobstructed } from '../src/world/solids.ts'
+import { beam, block, cylinder, ellipsoid, facet, free, Obstacles, separation, sweep, unobstructed } from '../src/world/solids.ts'
 
 function space() { return { floor: (x:number) => -16 + Math.min(4,Math.max(0,x*1.4)), surface: -.4, obstacles: new Obstacles() } }
 
@@ -41,4 +41,22 @@ test('limits hold under simultaneous vertical and lateral commands', () => {
   const b = sweep(sea,a,vec(9,-100,0))
   assert(free(sea,b,.29))
   assert(b.y >= sea.floor(b.x)+.29)
+})
+
+test('a sloping double-sided sheet blocks both ways and leaves its opposite corner clear',()=>{
+  const sea=space()
+  const face=facet(vec(-5,-7,-5),vec(5,-7,-5),vec(-5,-3,5))
+  const drop=sea.obstacles.include([face])
+  assert(separation(face,vec(-2,-5,0))<1e-6)
+  assert(separation(face,vec(3,-5,3))>2)
+  assert(separation(face,vec(-5.1,-7,-5))<.11)
+  assert(!unobstructed(sea,vec(-3,-2,-1),vec(-3,-11,-1)))
+  for(const sign of [-1,1]) {
+    const a=vec(-2,-5+sign*3,0)
+    const b=sweep(sea,a,vec(0,-sign*4,0))
+    assert(free(sea,b,.29))
+    assert((b.y+5-b.z*.4)*sign>0)
+  }
+  drop()
+  assert.equal(sea.obstacles.bins.size,0)
 })

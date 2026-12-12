@@ -1,8 +1,17 @@
-import { add, clamp, distance, dot, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { add, clamp, cross, distance, dist2, dot, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
 import type { Bed } from './ocean.ts'
 
 type Shape = 'block' | 'round' | 'oval' | 'beam'
-export type Solid = { form: Shape, p: Vec, r: Vec, c: number, s: number }
+interface Face {
+  form:'face'
+  p: Vec
+  r: Vec
+  q: Vec
+  normal: Vec
+  c: number
+  s: number
+}
+export type Solid = { form: Shape, p: Vec, r: Vec, c: number, s: number } | Face
 
 export const block = (p: Vec,r: Vec,yaw = 0): Solid =>
   ({ form:'block',p,r,c:Math.cos(yaw),s:Math.sin(yaw) })
@@ -13,7 +22,28 @@ export const ellipsoid = (p: Vec,r: Vec): Solid => ({ form:'oval',p,r,c:1,s:0 })
 export const beam = (p: Vec,q: Vec,r: number): Solid =>
   ({ form:'beam',p,r:q,c:r,s:1/Math.max(.000001,distance(p,q)**2) })
 
+export function facet(p:Vec,r:Vec,q:Vec): Solid {
+  return {form:'face',p,r,q,c:0,s:0,normal:unit(cross(sub(r,p),sub(q,p)))}
+}
+
+function edgeGap(a:Vec,b:Vec,p:Vec) {
+  const ab=sub(b,a)
+  const k=clamp(dot(sub(p,a),ab)/Math.max(1e-14,dot(ab,ab)))
+  return dist2(madd(a,ab,k),p)
+}
+
+function faceGap(face: Face,p:Vec) {
+  const {p:a,r:b,q:c,normal:n}=face
+  const ap=sub(p,a)
+  const gap=Math.abs(dot(n,ap))
+  if(gap>2) return gap
+  if(dot(n,n)>.99 && dot(cross(sub(b,a),ap),n)>=0 &&
+    dot(cross(sub(c,b),sub(p,b)),n)>=0 && dot(cross(sub(a,c),sub(p,c)),n)>=0) return gap
+  return Math.sqrt(Math.min(edgeGap(a,b,p),edgeGap(b,c,p),edgeGap(c,a,p)))
+}
+
 export function separation(solid: Solid, p: Vec) {
+  if(solid.form==='face') return faceGap(solid,p)
   const {p:o,r,c,s,form} = solid
   const dx = p.x-o.x, y = p.y-o.y, dz = p.z-o.z
   if (form === 'beam') {
@@ -37,10 +67,9 @@ export function separation(solid: Solid, p: Vec) {
   return Math.min(0, Math.max(a,b,h)) + Math.hypot(Math.max(a,0),Math.max(h,0),Math.max(b,0))
 }
 
-// Insert by covered horizontal bounds, with a margin for short contact probes.
-// Tall spans still use their exact 3D distance in the narrow phase.
+// Index all axes. Opposite floors of a high overhang should not share contact probes.
 const BIN = 8
-const key = (x: number,z: number) => x + '/' + z
+const key = (x: number,y: number,z: number) => x + '/' + y + '/' + z
 export class Obstacles {
   bins = new Map<string, Set<Solid>>()
   size = 0
@@ -48,15 +77,19 @@ export class Obstacles {
   include(items: Solid[]) {
     const affected: [string,Solid][] = []
     for (const item of items) {
-      const {p,r,c,form} = item
-      const a = form === 'beam' ? r : p
-      const extent = 2 + (form === 'beam' ? c : Math.hypot(r.x,r.z))
-      const xMin = Math.floor((Math.min(a.x,p.x)-extent)/BIN)
-      const xMax = Math.floor((Math.max(a.x,p.x)+extent)/BIN)
-      const zMin = Math.floor((Math.min(a.z,p.z)-extent)/BIN)
-      const zMax = Math.floor((Math.max(a.z,p.z)+extent)/BIN)
-      for (let i=xMin; i<=xMax; i++) for(let j=zMin; j<=zMax; j++) {
-        const k = key(i,j)
+      const {p,r,c,form}=item
+      const span=form==='beam' || form==='face'
+      const a=span?r:p, b=item.form==='face'?item.q:p
+      const xz=2+(span?c:Math.hypot(r.x,r.z))
+      const y=2+(span?c:r.y)
+      const xMin=Math.floor((Math.min(a.x,b.x,p.x)-xz)/BIN)
+      const xMax=Math.floor((Math.max(a.x,b.x,p.x)+xz)/BIN)
+      const yMin=Math.floor((Math.min(a.y,b.y,p.y)-y)/BIN)
+      const yMax=Math.floor((Math.max(a.y,b.y,p.y)+y)/BIN)
+      const zMin=Math.floor((Math.min(a.z,b.z,p.z)-xz)/BIN)
+      const zMax=Math.floor((Math.max(a.z,b.z,p.z)+xz)/BIN)
+      for(let i=xMin;i<=xMax;i++) for(let j=yMin;j<=yMax;j++) for(let t=zMin;t<=zMax;t++) {
+        const k=key(i,j,t)
         if (!this.bins.has(k)) this.bins.set(k,new Set())
         this.bins.get(k)!.add(item)
         affected.push([k,item])
@@ -74,7 +107,7 @@ export class Obstacles {
   }
 
   clearance(p: Vec) {
-    const bin = this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.z/BIN)))
+    const bin = this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.y/BIN),Math.floor(p.z/BIN)))
     let best = 2
     if (bin) for (const item of bin) best = Math.min(best,separation(item,p))
     return best
