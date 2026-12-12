@@ -2,6 +2,7 @@ import * as T from 'three'
 import { backgroundFS, backgroundVS } from './water.ts'
 import { surfaceFS, surfaceVS } from './surface.ts'
 import { dustFS, dustVS } from './particles.ts'
+import { scatterFS } from './inscatter.ts'
 import { resolveFS } from './resolve.ts'
 import { buffer } from './buffers.mjs'
 import { Rig } from './physical.mjs'
@@ -64,6 +65,7 @@ export class Stage {
       return mat
     })
     this.post=primitive(shader(backgroundVS,resolveFS,{
+      uScattering:{value:0},uScatter:{value:null},
       uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
     },{depthTest:false,depthWrite:false}))
   }
@@ -96,6 +98,7 @@ export class Stage {
     camera.lookAt(view.forward.x,view.forward.y,view.forward.z)
     camera.updateProjectionMatrix()
     advance(this.uniforms,view,f)
+    this.library.volume.update(f.quality.rays && f.lights?f.lights.filter(source=>source.indirect):[],f.eye)
     const i=this.uniforms.uFixture.value
     if(i<0) this.beam.w=0
     else {
@@ -131,6 +134,23 @@ export class Stage {
     return this.library.swim(this.scene,id,offset,yaw,pitch,scale,motion)
   }
 
+  scatter(target) {
+    const fields=this.post.material.uniforms
+    const active=this.library.volume.bytes>0
+    fields.uScattering.value=+active
+    fields.uScatter.value=null
+    if(!active) return
+    const {uFar,uDepth}=fields
+    this.haze??=primitive(shader(backgroundVS,scatterFS,{...this.uniforms,uFar,uDepth},
+      {depthTest:false,depthWrite:false}))
+    this.screen??=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+    const buffer=this.screen
+    buffer.setSize(Math.ceil(target.width/4),Math.ceil(target.height/4))
+    this.r.setRenderTarget(buffer)
+    this.r.render(this.haze,this.camera)
+    fields.uScatter.value=buffer.texture
+  }
+
   end() {
     const {r,camera,scene,target}=this
     r.info.reset()
@@ -158,12 +178,13 @@ export class Stage {
     this.shadows.attach(r,scene,this.uniforms,active?this.rig:null,!!target)
     r.render(scene,camera)
     if(target) {
-      r.setRenderTarget(null)
       const u=this.post.material.uniforms
       u.uColor.value=target.texture
       u.uDepth.value=target.depthTexture
       u.uPixel.value.set(1/target.width,1/target.height)
       u.uFar.value=camera.far
+      this.scatter(target)
+      r.setRenderTarget(null)
       r.render(this.post,camera)
     }
     return r.info.render
@@ -177,6 +198,9 @@ export class Stage {
     this.waves?.dispose()
     this.mirror?.dispose()
     this.target?.dispose()
+    this.screen?.dispose()
+    this.haze?.geometry.dispose()
+    this.haze?.material.dispose()
     this.uniforms.uAtlas.value.dispose()
     for(const obj of [this.water,this.dust,this.post]) {
       obj.geometry.dispose()

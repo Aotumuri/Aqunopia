@@ -1,3 +1,5 @@
+import { integrate } from './inscatter.ts'
+
 // Reconstruct view depth using the same projection as the surface pass.
 // Opposite sample pairs cancel a smooth slope. Reject large discontinuities
 // so a nearby fin doesn't darken an unrelated surface across the water.
@@ -7,6 +9,7 @@ uniform highp sampler2D uDepth;
 uniform sampler2D uColor;
 uniform vec2 uPixel;
 uniform float uFar;
+${integrate}
 in vec2 uv;
 out vec4 pixel;
 float eye(vec2 p){
@@ -44,5 +47,6 @@ void main() {
       + contact(p,s*vec2(.32,.47),z,range*.63)+contact(p,s*vec2(.47,-.32),z,range*.63);
     c *= 1.-vec3(.12,.101,.076)*shade*(1.-smoothstep(11.,44.,z));
   }
+  if(uScattering>0) c+=(1.-c)*volumeLight(p,z);
   pixel=vec4(c,1.);
 }`

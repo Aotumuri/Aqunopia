@@ -1,12 +1,12 @@
 import { distance, length, sub, type Color, type Vec } from '../core/math.ts'
 
-export interface Light { p: Vec, color: Color, reach: number, aim?: Vec }
+export interface Light { p: Vec, color: Color, reach: number, aim?: Vec, indirect?: boolean }
 const limit=6
 
 // Fade through the seventh influence at the edge of the active set. A
 // camera moving through a dense field never swaps two strong lights abruptly.
 export function collect(lights: Light[],eye: Vec) {
-  const ranked=lights.map(source=>({source,weight:distance(eye,source.p)/(source.reach+12)}))
+  const ranked=lights.filter(source=>!source.indirect).map(source=>({source,weight:distance(eye,source.p)/(source.reach+12)}))
     .filter(item=>item.weight<3.6)
     .sort((a,b)=>a.weight-b.weight)
   const cutoff=ranked[limit]?.weight??3.6

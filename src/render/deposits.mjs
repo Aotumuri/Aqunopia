@@ -1,3 +1,5 @@
+import { volumeSampling } from './volume.ts'
+
 // Water leaves material on upward-facing surfaces. The larger stains
 // are evaluated in world space so repeated meshes have different histories.
 // The baked normal and metal/roughness channels preserve fine pits at hand
@@ -28,6 +30,13 @@ normal=normalize(normal+mat3(viewMatrix)*(dust.rgb-vec3(.5))*(.038+.227*tarnish)
 // Evaluate selected local emitters with the same physical BRDF as the
 // main light. An extended source has finite radiance at its center.
 const surrounding=`
+if(uGridScale.x>0.) {
+  vec3 lit=sampleVolume(relativePosition+topNormal*1.87);
+  vec3 shade=sampleVolume(relativePosition-topNormal*2.37);
+  vec3 indirect=max(.067*lit,.45*lit-.32*shade);
+  reflectedLight.indirectDiffuse+=material.diffuseColor*indirect;
+  reflectedLight.indirectSpecular+=material.specularColor*indirect*(.49+.4*roughnessFactor);
+}
 for(int j=0;j<uCount;j++) {
   vec4 region=uLights[j];
   vec3 towards=(region.xyz-relativePosition)*region.w;
@@ -72,7 +81,7 @@ export function weather(shader,alloy) {
     uniform float uWear;
     uniform sampler2D uWearColor,uWearNormal,uWearRough;
   `+shader.fragmentShader
-  shader.fragmentShader=shader.fragmentShader
+  shader.fragmentShader=volumeSampling+shader.fragmentShader
     .replace('#include <lights_physical_fragment>',deposits+(alloy?oxide:'')+'\n#include <lights_physical_fragment>')
     .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+surrounding)
     .replace('#include <opaque_fragment>',`

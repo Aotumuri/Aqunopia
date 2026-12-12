@@ -69,6 +69,23 @@ outgoingLight+=lightLevel*(vec3(.075,.19,.235)*windowLight+vec3(2.6)*bright);
 #include <opaque_fragment>
 `
 
+// Light is housed behind ribbed glass. Attenuate along the bevel and
+// preserve internal structure in the close lens and at oblique angles.
+const diffuser=`
+float face=max(dot(normal,normalize(vViewPosition)),0.);
+float transmittance=smoothstep(.061,.88,face);
+vec2 st=vNormalMapUv;
+float filament=st.y*39.;
+float lines=.5+.5*cos(filament*6.283185);
+float relief=mix(.5,lines,1.-smoothstep(.06,.53,fwidth(filament)));
+vec3 shade=texture(uAtlas,st*.57).rgb;
+float pane=clamp((shade.r+shade.g)*.86+.23,.54,1.23);
+totalEmissiveRadiance*=pane*(.24+transmittance*(1.05+1.14*relief));
+totalEmissiveRadiance+=vec3(.32,.183,.086)*transmittance*relief*relief;
+roughnessFactor=clamp(roughnessFactor*(.71+.91*shade.b),.124,.439);
+#include <lights_physical_fragment>
+`
+
 const cavity=`
 #ifdef USE_COLOR_ALPHA
 outgoingLight*=vColor.a;
@@ -93,12 +110,14 @@ export function immerse(m,u,soft=false,swimming=false) {
   const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21')
   // Closed parts have no cutout or membrane to see from the inside.
   if(solid) m.side=T.FrontSide
+  const lens=!soft && !swimming && (m.name==='m22' || m.name==='m23')
   const eye=swimming && m.name==='m02'
   const fin=swimming && m.name==='m03'
   if(fin) m.defines={...m.defines,USE_UV:1}
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
     if(solid) weather(shader,m.name==='m20')
+    else if(lens) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',diffuser)
     else if(leaf) illuminateBlade(shader,m.name==='m07')
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:soft?tissue:cavity)
@@ -109,7 +128,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:lens?'diffuseLens':eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

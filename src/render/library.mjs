@@ -2,6 +2,7 @@ import { GLTFLoader } from 'loader'
 import { MeshoptDecoder } from 'meshopt'
 import { immerse } from './physical.mjs'
 import { swimmer } from './skeleton.mjs'
+import { Volume } from './volume.mjs'
 import { Surfaces } from './surfaces.mjs'
 import { Colonies } from './colonies.mjs'
 
@@ -114,6 +115,7 @@ export class Library {
 
   constructor(uniforms) {
     this.uniforms=uniforms
+    this.volume=new Volume(uniforms,this)
     this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
@@ -257,6 +259,8 @@ export class Library {
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
+    this.volume.release()
+    this.volume.generation=0
     this.surfaces.release()
     this.surfaces.transferred=0
     this.requests=this.loadedBytes=this.failures=0

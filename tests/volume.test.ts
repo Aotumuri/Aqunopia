@@ -1,0 +1,47 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { vec } from '../src/core/math.ts'
+import { collect, type Light } from '../src/render/lights.ts'
+import { lattice } from '../src/render/volume.ts'
+
+function field(x:number):Light[] {
+  return [
+    {p:vec(x,11,7),reach:20,color:[.17,.5,1],indirect:true},
+    {p:vec(x+10,11,7),reach:10,color:[.86,.3,.1],indirect:true},
+  ]
+}
+
+test('world-aligned scattered light is order independent and clamps to darkness at every edge',()=>{
+  assert.equal(lattice([]),undefined)
+  const sources=field(0)
+  const grid=lattice(sources)!
+  assert.equal(collect(sources,vec()).length,0)
+  assert.deepEqual(lattice(sources.reverse())!.data,grid.data)
+  assert.deepEqual(lattice(field(2**34))!.data,grid.data)
+  const {width:w,height:h,depth:d,data}=grid
+  const value=(i,j,k,c)=>data[((k*h+j)*w+i)*4+c]
+  for(let i=0;i<w;i++) for(let j=0;j<h;j++) for(let k=0;k<d;k++)
+    if(!i || !j || !k || i===w-1 || j===h-1 || k===d-1)
+      for(let c=0;c<3;c++) assert.equal(value(i,j,k,c),0)
+  assert(value(9,9,9,2)>value(9,9,9,1))
+  assert(value(13,9,9,0)>value(9,9,9,0))
+})
+
+test('large spans keep bounded storage and additive values saturate safely',()=>{
+  const f=field(19)
+  const wide=lattice([...f,...field(99999)])!
+  assert(wide.width<=128 && wide.height<=128 && wide.depth<=128)
+  const bright=lattice(Array(30).fill(f[0]))!.data
+  assert(bright.includes(255))
+})
+
+test('directed spill favours the forward half without changing the bounds',()=>{
+  const [source]=field(0)
+  const grid=lattice([{...source,aim:vec(10,11,7)}])
+  const {data,width,height}=grid
+  const at=(x:number)=>data[4*((height*9+9)*width+x)+2]
+  assert(at(11)>at(7))
+  assert(at(7)>0)
+  assert.equal(at(0),0)
+  assert.equal(at(width-1),0)
+})

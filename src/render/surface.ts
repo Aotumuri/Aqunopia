@@ -1,5 +1,6 @@
 import { substrate } from './substrate.ts'
 import { receiveShade } from './shade.ts'
+import { volumeSampling } from './volume.ts'
 import { lighting } from './lights.ts'
 import { optics, uniforms } from './water.ts'
 
@@ -107,6 +108,7 @@ float caustic(vec3 p, float h) {
 
 export const surfaceFS = `#version 300 es
 ${receiveShade}
+${volumeSampling}
 ${uniforms}
 ${optics}
 ${lighting}
@@ -215,6 +217,7 @@ void main() {
   vec3 ambient = mix(vec3(.16,.266,.31),vec3(.46,.71,.75),up);
   vec3 light = (ambient + sunColor*diffuse*(.69+caustics*1.22)) * day * falloff;
   float dim = smoothstep(39.,198.,depth);
+  if(uGridScale.x>0.) light+=sampleVolume(vPoint+n*1.9)*(.19+.23*up);
   if(uCount>0) light += radiance(vPoint,n,dir,gloss)*(.71+.83*dim);
   light += (vec3(.013,.034,.08)+dim*vec3(.044,.113,.134))*(.34+up);
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
