@@ -1,6 +1,24 @@
 # Aqunopia · credits and licenses
 
-The ocean uses original procedural geometry, shading, animation, graphics and synthesized sound. Type uses local system fonts. No external media, font files or tracking code are distributed. Runtime dependencies are identified below.
+The ocean combines original geometry, shading, animation and synthesized sound with the material sources below. Type uses local system fonts. Runtime dependencies and offline inputs are listed separately.
+
+## Material sources
+
+[**Rusty Metal 02**](https://polyhaven.com/a/rusty_metal_02) by **Rob Tuytel**,
+Poly Haven. Retrieved 2026-12-13 JST from a
+[pinned mirror](https://github.com/hwcgames/snald/tree/b2cc54fd22c2a1b55baf821671582a24eebf9422/textures/rusty_metal_02/textures).
+The [publisher's license](https://polyhaven.com/license) and
+[CC0 1.0 Universal legal code](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en)
+permit commercial use, web distribution, repository redistribution and
+modification without mandatory attribution. The credit here is voluntary.
+The input files are unchanged. The surface treatment combines their
+pigmentation, normal relief and roughness with local variation and deposits.
+
+| Map, original 1024×1024 JPEG | SHA-256 |
+| --- | --- |
+| [rusty_metal_02_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_diff_1k.jpg) | `adaf094391518b6afe787a123942110aa88ef521c844f970b124420f5ed5d3d9` |
+| [rusty_metal_02_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_nor_gl_1k.jpg) | `995197a62cac6fbb000e6e6591a3330a3b77ef069c4ac58f505b586b9bdbd97b` |
+| [rusty_metal_02_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_rough_1k.jpg) | `178deb5896232f0498555676e55a3be1d6d197e2211d8d17cb8386a868bfd54a` |
 
 ## Development tools
 
@@ -21,7 +39,7 @@ For every new input record its name, author, original link, date, changes, licen
 
 | Tool | Source | Review on 2026-12-12 | Use and distribution |
 | --- | --- | --- | --- |
-| Blender 5.3.1 · Blender Foundation and contributors | [Blender](https://www.blender.org/) · [glTF exporter manual](https://docs.blender.org/manual/en/5.3/addons/scene_gltf2.html) | GPL v3 or later per installed license. Preserve source and license obligations if redistributing the program. | Unmodified local authoring, geometry generation and baking. Only our original artwork is eligible for delivery. No bundled demonstration content. |
+| Blender 5.3.1 · Blender Foundation and contributors | [Blender](https://www.blender.org/) · [glTF exporter manual](https://docs.blender.org/manual/en/5.3/addons/scene_gltf2.html) | GPL v3 or later per installed license. Preserve source and license obligations if redistributing the program. | Unmodified local authoring, geometry generation and baking. No bundled demonstration content. |
 | Three.js r180 · Three.js authors | [Official release](https://github.com/mrdoob/three.js/tree/r180) | [MIT](licenses/three-r180.txt). Commercial use, editing and distribution allowed with notice. | Unmodified core, module, GLTFLoader and BufferGeometryUtils in vendor/three. Include the license in every site using them. |
 | meshoptimizer 0.24 · Arseny Kapoulkine | [Official JS tools](https://github.com/zeux/meshoptimizer/tree/v0.24/js) | [MIT](licenses/meshoptimizer-0.24.txt). Commercial use, editing and redistribution allowed with notice. | Unmodified JavaScript and embedded WebAssembly encoder (offline) and decoder (runtime) in vendor/. Include its license with every distribution that uses it. |
 | NumPy 2.3.4 · NumPy developers | [Project terms](https://numpy.org/doc/2.3/license.html) | BSD 3-Clause in the installed package. Retain the copyright, conditions and disclaimer if redistributing. | Bundled with Blender for offline procedural maps. No NumPy code in delivered artwork. |
