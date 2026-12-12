@@ -1,3 +1,4 @@
+import { lighting } from './lights.ts'
 import { optics, uniforms } from './water.ts'
 
 export const surfaceVS = `#version 300 es
@@ -72,6 +73,7 @@ void main() {
 export const surfaceFS = `#version 300 es
 ${uniforms}
 ${optics}
+${lighting}
 in vec3 vPoint, vNormal, vColor;
 in vec3 vUv;
 flat in int vMat;
@@ -203,6 +205,7 @@ void main() {
   vec3 falloff = exp(-vec3(.029,.017,.012)*h);
   vec3 ambient = mix(vec3(.16,.266,.31),vec3(.46,.71,.75),up);
   vec3 light = (ambient + sunColor*diffuse*(.69+caustics*1.22)) * day * falloff;
+  if(uCount>0) light += radiance(vPoint,n);
   light += vec3(.013,.034,.08)*(.34+up);
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
   float beam = smoothstep(.81,.984,dot(dir,uForward)) * uFrame.y / (1.+.037*d*d);
@@ -221,7 +224,8 @@ void main() {
   col += glow*color*.24;
   vec3 haze = seaHue(dir);
   float density = .023 + .022*uSea.w;
-  vec3 pass = exp(-vec3(1.46,.83,.72)*d*density);
+  float scatter = max(.32,1.-.61*glow);
+  vec3 pass = exp(-vec3(1.46,.83,.72)*d*density*scatter);
   pass *= 1.-smoothstep(.53,1.,d/uFrame.z);
   col = mix(haze,col,pass);
   col += shafts(dir,d) + lampHaze(dir,d);

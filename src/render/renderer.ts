@@ -1,6 +1,7 @@
 import { cross, dot, look, sub, unit, vec, type Vec } from '../core/math.ts'
 import { seaLevel, sky, type Habitat } from '../world/ocean.ts'
 import { waterTexture } from './atlas.ts'
+import { illuminate, type Light } from './lights.ts'
 import { Resolve } from './resolve.ts'
 import { Program, upload, type BufferMesh } from './gl.ts'
 import { backgroundFS, backgroundVS } from './water.ts'
@@ -19,6 +20,7 @@ export interface Frame {
   water: Habitat
   quality: Quality
   force: number
+  lights?: Light[]
 }
 
 export class Renderer {
@@ -118,6 +120,7 @@ export class Renderer {
       gl.uniform4f(shader.uniform('uFrame'),f.time,+f.lamp,this.reach,+f.quality.rays)
     }
     this.scene.integer('uInstanced',0)
+    illuminate(this.scene,f.lights,f.eye)
   }
 
   draw(model: BufferMesh, origin: Vec) {

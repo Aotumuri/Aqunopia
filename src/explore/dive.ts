@@ -50,7 +50,11 @@ export class Dive {
 
   get position() { return this.world.pose.p }
   get depth() { return seaLevel(this.world.time)-this.position.y }
-  get water() { const {x,y,z} = this.position; return habitat(this.seed,x,z,y) }
+  get water() {
+    const p=this.position
+    const ambient=habitat(this.seed,p.x,p.z,p.y)
+    return this.layer?.water?.(p,ambient)??ambient
+  }
   get climate() { const {x,y,z} = this.position; return climate(this.water,y,this.sea.floor(x,z)) }
 
   // Restore only into open water. A changed local cache or a damaged archive
@@ -99,7 +103,7 @@ export class Dive {
   draw(quality: Quality, options: Options) {
     const {r,world,groups} = this
     const {yaw,pitch,lamp,p} = world.pose
-    r.begin({eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water:this.water,quality,force:0})
+    r.begin({eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water:this.water,quality,force:0,lights:this.layer?.lights?.()})
     this.stream.draw()
     this.grove.draw(groups,quality,world.time)
     this.life.draw(groups,quality.population,options.gentle,world.time)

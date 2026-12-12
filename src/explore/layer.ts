@@ -1,4 +1,6 @@
 import type { Vec } from '../core/math.ts'
+import type { Light } from '../render/lights.ts'
+import type { Habitat } from '../world/ocean.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Batches } from '../render/batches.ts'
 import type { Session } from '../state/session.ts'
@@ -22,6 +24,8 @@ export interface Layer {
   observe(): Subject[]
   flow(p: Vec): Vec
   sounds(): SoundPoint[]
+  lights?(): Light[]
+  water?(p:Vec,background:Habitat): Habitat
   available(): boolean
   interact(): { position?: Vec, suspend?: boolean }
   dispose(): void
