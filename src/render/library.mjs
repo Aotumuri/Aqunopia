@@ -4,6 +4,7 @@ import { immerse } from './physical.mjs'
 import { silhouette } from './occlusion.mjs'
 import { swimmer } from './skeleton.mjs'
 import { Volume } from './volume.mjs'
+import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
 import { Colonies } from './colonies.mjs'
 
@@ -42,7 +43,7 @@ async function read(url,signal) {
   return response.arrayBuffer()
 }
 
-function inventory(root,u,soft) {
+function inventory(root,u,soft,lease) {
   const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set()
   let meshBytes=0,textureBytes=0
   root.traverse(o=>{
@@ -60,7 +61,7 @@ function inventory(root,u,soft) {
     for(const value of Object.values(m)) {
       if(!value?.isTexture) continue
       textures.add(value)
-      if(images.has(value.image)) continue
+      if(lease?.owns(value) || images.has(value.image)) continue
       images.add(value.image)
       textureBytes+=Math.ceil(value.image.width*value.image.height*4*(value.generateMipmaps?4/3:1))
     }
@@ -119,6 +120,7 @@ export class Library {
     this.uniforms=uniforms
     this.volume=new Volume(uniforms,this)
     this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)
+    this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
 
@@ -140,17 +142,24 @@ export class Library {
     this.requests++
     const {id,controller:{signal}}=rec
     try {
-      const bytes=await read(urls[id],signal)
+      const slots=urls.bindings?.[id]
+      const lease=rec.lease=slots && this.images.acquire(slots)
+      const [bytes]=await Promise.all([read(urls[id],signal),lease?.ready])
       if(signal.aborted) return
       this.loadedBytes+=bytes.byteLength
-      const {scene}=await this.loader.parseAsync(bytes,'')
-      const assets=inventory(scene,this.uniforms,rec.soft)
+      const loader=lease?new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+        .register(lease.extension):this.loader
+      const {scene}=await loader.parseAsync(bytes,'')
+      const assets=inventory(scene,this.uniforms,rec.soft,lease)
       if(signal.aborted) return assets.dispose()
       rec.assets=assets
       this.meshBytes+=assets.meshBytes
       this.textureBytes+=assets.textureBytes
     } catch {
+      rec.lease?.release()
       if(!signal.aborted) {
+        // One map may fail before the companion geometry has arrived.
+        rec.controller.abort()
         rec.retry=this.frame+240
         this.failures++
       }
@@ -254,6 +263,7 @@ export class Library {
       this.textureBytes-=rec.assets.textureBytes
       rec.assets.dispose()
     }
+    rec.lease?.release()
   }
 
   reset() {
@@ -264,7 +274,7 @@ export class Library {
     this.volume.release()
     this.volume.generation=0
     this.surfaces.release()
-    this.surfaces.transferred=0
+    this.images.transferred=this.surfaces.transferred=0
     this.requests=this.loadedBytes=this.failures=0
   }
 }

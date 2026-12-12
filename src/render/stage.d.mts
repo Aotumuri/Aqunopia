@@ -24,6 +24,7 @@ export class Stage {
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly volume: { readonly bytes: number, readonly generation: number }
+    readonly images: { readonly bytes: number, readonly transferred: number }
     readonly surfaces: { readonly bytes: number, readonly transferred: number }
     readonly pending: number, readonly requests: number, readonly failures: number
     readonly school: ReadonlyArray<{id:number}>

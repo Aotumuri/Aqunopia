@@ -1,6 +1,6 @@
 import { cleanPng } from './png.mjs'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { separateMaps, digest } from './shared.mjs'
 import { lstat, readFile, realpath } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -91,29 +91,49 @@ async function checked({source,sha256}) {
   const stat=await lstat(path)
   assert(stat.isFile() && stat.nlink===1 && await realpath(path)===path,'Linked asset')
   const data=await readFile(path)
-  assert.equal(createHash('sha256').update(data).digest('hex'),sha256,'Asset has changed')
+  assert.equal(digest(data),sha256,'Asset has changed')
   return data
 }
 
 // file:// cannot fetch arbitrary siblings. Only offline previews need an
 // external classic-script envelope. Hosted editions fetch the originals.
-export async function resources({additional=[],images=[],web=false}={}) {
-  const files={},urls={}
-  async function include(base,extension,asset,validate) {
-    const data=await checked(asset)
-    validate(data)
+export async function resources({additional=[],images=[],maps=[],web=false}={}) {
+  const files={},urls={},store=new Map()
+  function include(base,extension,data) {
     const name='assets/'+base+(web?extension:'.js')
+    assert(!Object.hasOwn(files,name),'Duplicate asset')
     files[name]=web?data:prefix+data.toString('base64')+suffix
-    return name+'?'+asset.sha256.slice(0,16)
+    return name+'?'+digest(data).slice(0,16)
   }
   for(const asset of [...approved,...additional]) {
     const {id}=asset
     assert(Number.isSafeInteger(id) && id>0 && !Object.hasOwn(urls,id),'Duplicate asset')
-    urls[id]=await include(id,'.glb',asset,validateGlb)
+    let data=await checked(asset)
+    validateGlb(data)
+    if(asset.share) {
+      const {compact,slots}=separateMaps(data,maps,store)
+      validateGlb(compact)
+      urls.bindings??={}
+      urls.bindings[id]=slots
+      data=compact
+    }
+    urls[id]=include(id,'.glb',data)
+  }
+  if(maps.length) {
+    assert.equal(store.size,maps.length,'Unused shared map')
+    urls.images=maps.map((map,i)=>{
+      const png=store.get(i)
+      assert.equal(digest(png),map.sha256,'Shared image mismatch')
+      return include('s'+i,'.png',png)
+    })
   }
   if(images.length) {
     assert.equal(images.length,3,'Expected color, normal and roughness')
-    urls.surfaces=await Promise.all(images.map((asset,i)=>include('t'+i,'.jpg',asset,checkSurface)))
+    urls.surfaces=await Promise.all(images.map(async(asset,i)=>{
+      const data=await checked(asset)
+      checkSurface(data)
+      return include('t'+i,'.jpg',data)
+    }))
   }
   return {files,urls}
 }
