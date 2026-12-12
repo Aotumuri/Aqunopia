@@ -2,6 +2,7 @@
 // microscopic inclusions travel with their own part of a bending surface.
 const passing=`
 varying vec3 vRest;
+varying float vVariant;
 `
 const medium=`
 vec3 V=normalize(vViewPosition);
@@ -17,9 +18,21 @@ vec4 pores=texture(uAtlas,uvw*1.56);
 float glow=.27*cells.g+.22*pores.a+.51*pores.r;
 float light=dot(outgoingLight,vec3(.233,.667,.1));
 float exposure=light/(light+.326);
+float dye=.5+.5*sin(47.3*vVariant);
 vec3 scatter=mix(vec3(.039,.173,.29),vec3(.413,.391,.524),pores.g);
+vec3 tissueColor=mix(vec3(.67,1.06,1.34),vec3(1.113,.98,.83),dye);
+vec3 phosphor=mix(vec3(.069,.646,.712),vec3(.086,.318,.791),dye);
 `
-const envelope=`
+// The marginal organs and the translucent tissue share a slow excitation
+// wave. Let it decay along the rim, leaving most of the body unlit.
+const impulse=`
+float angle=atan(vRest.z,vRest.x+.00001);
+float sector=.5+.5*cos(3.*angle+vVariant*38.61);
+float response=.19+.81*sector*sector;
+float gate=.5+.5*cos(uFrame.x*(1.517+.37*dye)+vVariant*69.7+1.39*sin(angle+vVariant));
+float excited=response*(.071+.723*pow(gate,4.))*(1.-.756*exposure);
+`
+const envelope=impulse+`
 float radius=length(vRest.xz);
 float edge=smoothstep(.318,.371,radius);
 float grainPeak=pow(smoothstep(.641,.983,cells.a),2.);
@@ -33,11 +46,15 @@ outgoingLight=(transmitted*(.118+.42*border)+tint*(.398*glow+.051))*exposure;
 outgoingLight+=vec3(.12,.325,.4)*border*(.061+.691*exposure);
 outgoingLight+=shine*vec3(.27,.38,.43)*(.33+.31*mu);
 outgoingLight+=vec3(.077,.461,.586)*(.002+.011*edge+.029*border+.41*grains*exposure);
+float band=smoothstep(.254,.357,radius)*(1.-smoothstep(.024,.119,abs(vRest.y)));
+float flicker=.27+.73*smoothstep(.33,.71,cells.r);
+float rib=pow(.5+.5*cos(16.*angle+.17*pores.g),5.);
+outgoingLight+=phosphor*band*(.023+.19*excited)*(.19+.663*rib+flicker*.31);
 diffuseColor.a=opacity*clamp((.079+.113*glow+.196*edge+.41*border+.106*grains)*(.74+.317*shade),.06,.63);
 `
 const veil=`
 float curl=1.-mu;
-vec3 body=diffuseColor.rgb*vec3(.297,.203,.297);
+vec3 body=diffuseColor.rgb*vec3(.297,.203,.297)*tissueColor;
 outgoingLight=shade*(body*(.79+.57*glow)*(.019+.621*exposure)+scatter*(.107+.47*border)*exposure);
 outgoingLight+=vec3(.059,.321,.475)*(.008+.035*curl);
 diffuseColor.a=opacity*clamp(.229+.289*curl+.286*glow,.17,.689);
@@ -49,10 +66,12 @@ outgoingLight=tint*(.047+.37*exposure)*(.35+.77*glow+.39*border)*shade;
 outgoingLight+=vec3(.048,.427,.643)*(.015+.021*border);
 diffuseColor.a=opacity*(.4+.316*mu+.12*glow);
 `
-const core=`
+const core=impulse+`
 vec3 reflected=reflectedLight.directSpecular+reflectedLight.indirectSpecular;
-outgoingLight=diffuseColor.rgb*vec3(.53,.341,.402)*(.44+.81*glow)*shade*(.076+.76*exposure);
+outgoingLight=diffuseColor.rgb*tissueColor*vec3(.53,.341,.402)*(.44+.81*glow)*shade*(.076+.76*exposure);
 outgoingLight+=reflected/(vec3(.52)+reflected)*vec3(.136,.161,.208)*shade;
+float point=smoothstep(.27,.35,length(vRest.xz));
+outgoingLight+=phosphor*point*(.039+.96*excited)*(.33+.79*glow);
 `
 
 // Far from the lens a single unrigged mesh stands in for all four
@@ -109,7 +128,7 @@ export function gelatin(m,shader) {
   }
   const fields={m30:core,m31:filaments,m32:veil,m33:envelope}
   shader.vertexShader=passing+shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nvRest=position;')
+    '#include <begin_vertex>\nvRest=position;vVariant=length(modelMatrix[0].xyz);')
   shader.fragmentShader=passing+shader.fragmentShader.replace('#include <opaque_fragment>',
     medium+fields[m.name]+'\n#include <opaque_fragment>')
 }
