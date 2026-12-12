@@ -86,6 +86,30 @@ roughnessFactor=clamp(roughnessFactor*(.71+.91*shade.b),.124,.439);
 #include <lights_physical_fragment>
 `
 
+// A channel is driven through instance color. Vertex green stores a delay
+// and blue sets response width. No extra per-object uniform or draw loop.
+const channel=`
+#ifdef USE_COLOR_ALPHA
+  float phase=vColor.r;
+  float width=.014+.136*vColor.b;
+  float x=(phase-vColor.g)/width;
+  float level=exp(-x*x*(x>0. ? .57 : 1.81));
+  float gate=smoothstep(0.,.042,min(phase,1.-phase));
+  float facing=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+  float edge=pow(1.-facing,3.);
+  vec4 veil=texture(uAtlas,vNormalMapUv*2.19);
+  float thread=(vNormalMapUv.x+.37*vNormalMapUv.y)*82.;
+  float relief=cos(thread*6.283185)*(1.-smoothstep(.13,.54,fwidth(thread)));
+  float pane=clamp(.14+.746*veil.r+.413*veil.g+.178*relief,.216,1.);
+  float gleam=level*gate*pane;
+  diffuseColor.rgb=vec3(.013,.059,.071)*(.55+veil.g);
+  totalEmissiveRadiance*=vec3(.37,.54,.63)*(.061+.139*veil.r+2.94*gleam)*(.91-.61*edge);
+  totalEmissiveRadiance+=vec3(.047,.092,.116)*edge+vec3(.283,.167,.081)*gleam*gleam;
+  roughnessFactor=.092+.174*veil.g;
+#endif
+#include <lights_physical_fragment>
+`
+
 const cavity=`
 #ifdef USE_COLOR_ALPHA
 outgoingLight*=vColor.a;
@@ -111,6 +135,8 @@ export function immerse(m,u,soft=false,swimming=false) {
   // Closed parts have no cutout or membrane to see from the inside.
   if(solid) m.side=T.FrontSide
   const lens=!soft && !swimming && (m.name==='m22' || m.name==='m23')
+  const guided=!soft && !swimming && m.name==='m25'
+  if(guided) m.side=T.FrontSide
   const eye=swimming && m.name==='m02'
   const fin=swimming && m.name==='m03'
   if(fin) m.defines={...m.defines,USE_UV:1}
@@ -118,6 +144,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     Object.assign(shader.uniforms,u)
     if(solid) weather(shader,m.name)
     else if(lens) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',diffuser)
+    else if(guided) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',channel)
     else if(leaf) illuminateBlade(shader,m.name==='m07')
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:soft?tissue:cavity)
@@ -128,7 +155,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:lens?'diffuseLens':eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the
