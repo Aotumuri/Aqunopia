@@ -202,8 +202,11 @@ export class Rig {
     key.target.updateMatrixWorld()
     key.shadow.updateMatrices(key)
     if(!key.castShadow) return
-    const shape=fixed?localSignature(scene,key,u.uEye.value):instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
-      ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(',')).join('|')
+    // Use the actual cone for both selection paths. Repeated draws of one
+    // animation sample can reuse the same depth when the rig is unchanged.
+    const sample=fixed?undefined:[u.uFrame.value.x,...instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
+      ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(','))].join('|')
+    const shape=localSignature(scene,key,u.uEye.value,sample)
     if(shape===null || shape!==this.signature || !key.shadow.map ||
       instances.some(item=>item.changed && item.obj.position.lengthSq()<225)) {
       this.signature=shape

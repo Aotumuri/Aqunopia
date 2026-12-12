@@ -50,14 +50,14 @@ function describe(entries,id,m,origin) {
     metric(a[12]-origin.x),metric(a[13]-origin.y),metric(a[14]-origin.z)].join(','))
 }
 
-function castInstances(object,frustum,source,entries) {
+function castInstances(object,frustum,source,entries,range) {
   const g=object.geometry
   if(!g.boundingBox) g.computeBoundingBox()
   let limit=0
   for(let i=0;i<object.userData.casters;i++) {
     object.getMatrixAt(i,local)
-    box.copy(g.boundingBox).applyMatrix4(local)
-    if(!frustum.intersectsBox(box)) continue
+    box.copy(g.boundingBox).applyMatrix4(local).expandByScalar(.002)
+    if(!frustum.intersectsBox(box) || box.distanceToPoint(source)>range) continue
     limit=i+1
     describe(entries,g.id,local,source)
   }
@@ -66,9 +66,9 @@ function castInstances(object,frustum,source,entries) {
   object.castShadow=limit>0
 }
 
-// Refuse reuse when a moving caster can enter the beam. The common case
-// here is a static local light surrounded by rigid modular parts.
-export function localSignature(scene,light,eye) {
+// Only reuse a moving caster with an explicit matching animation sample.
+// Static regions are keyed independently of simulation time.
+export function localSignature(scene,light,eye,sample) {
   const frustum=light.shadow.getFrustum(),p=light.position
   const target=light.target.position
   const entries=[]
@@ -83,7 +83,7 @@ export function localSignature(scene,light,eye) {
     if(!object.castShadow || object.isLight) continue
     if(object.isInstancedMesh) {
       if(object.customDepthMaterial) dynamic=true
-      else castInstances(object,frustum,p,entries)
+      else castInstances(object,frustum,p,entries,light.distance||Infinity)
     } else {
       const g=object.geometry
       if(!g?.boundingSphere || g.isInstancedBufferGeometry || object.isSkinnedMesh) {
@@ -94,7 +94,8 @@ export function localSignature(scene,light,eye) {
       if(frustum.intersectsSphere(sphere)) describe(entries,g.id,object.matrix,p)
     }
   }
-  if(dynamic) return null
+  if(dynamic && !sample) return null
+  if(dynamic) entries.push(sample)
   const pose=[eye.x+p.x,eye.y+p.y,eye.z+p.z,target.x-p.x,target.y-p.y,target.z-p.z,
     light.distance,light.angle].map(metric)
   return pose.join(',')+'|'+entries.sort().join('|')

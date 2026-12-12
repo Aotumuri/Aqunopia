@@ -170,3 +170,38 @@ test('a rigid batch clips each primitive independently without losing a hidden c
   assert.deepEqual(entries(second),[[0,2]])
   batch.dispose()
 })
+
+test('a moving local beam culls remote repeats while every sampled angle stays in the signature',()=>{
+  const scene=new T.Scene(),source=new T.Group()
+  source.add(new T.Mesh(new T.BoxGeometry(.3,.3,.3)))
+  const batch=new Colonies(source,()=>{})
+  const lamp=new T.SpotLight(0xffffff,1,9,1.17),eye=new T.Vector3()
+  lamp.position.set(0,0,0)
+  lamp.target.position.set(0,0,-1)
+  lamp.updateMatrixWorld()
+  lamp.target.updateMatrixWorld()
+  lamp.shadow.updateMatrices(lamp)
+  const sample=(time:string,yaw:number)=>{
+    scene.clear()
+    batch.begin()
+    for(const [x,z] of [[0,-6],[8,-8],[0,2],[99,-6]]) batch.plant({x,y:0,z},yaw,1,[1,1,1])
+    batch.submit(scene)
+    const group=new T.Group()
+    group.add(new T.Mesh(new T.BoxGeometry(.5,.5,.5)))
+    group.position.set(0,0,-2)
+    scene.add(group)
+    const shape=localSignature(scene,lamp,eye,time)
+    const mesh=scene.children[0]
+    assert.equal(mesh.count,4)
+    assert.equal(mesh.userData.casters,1)
+    assert(mesh.castShadow)
+    return shape
+  }
+  const a=sample('1',0)
+  assert(a)
+  assert.equal(a,sample('1',0))
+  assert.notEqual(a,sample('1',.01))
+  assert.notEqual(a,sample('2',0))
+  batch.dispose()
+  lamp.shadow.dispose()
+})
