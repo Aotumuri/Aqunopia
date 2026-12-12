@@ -79,14 +79,21 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
 }
 
 export function radius(kind: SpeciesKey,size: number) {
-  return Math.min(1.92, Math.max(.082,size*(kind==='ray'?.52:.28)))
+  return Math.min(1.92, Math.max(.082,size*(kind==='ray'?.52:kind==='jelly'?.408:.28)))
 }
 
 // An extended snout or tail needs extra room during a bank. Keep the
 // spacing used for shoaling and observing independent of hard contact.
 export function turningRadius(kind: SpeciesKey,size: number) {
+  if(kind==='jelly') return 1.013*size
   if(kind==='tang') return .59*size
   return radius(kind,size)
+}
+
+// Suspended filaments extend far below the bell. Keep survey and camera
+// positions on the animal itself, and sweep the lower center of the whole.
+export function envelope(p:Vec,kind:SpeciesKey,size:number) {
+  return kind==='jelly'?offset(p,0,-.394*size,0):p
 }
 
 export function initialPoint(n: Nest, id: number, space: WaterSpace, size: number) {
@@ -94,7 +101,7 @@ export function initialPoint(n: Nest, id: number, space: WaterSpace, size: numbe
   for(let tries=0;tries<6;tries++) {
     const scale = n.spread*Math.sqrt(rng()), a = rng()*TAU
     const p = offset(n.p,Math.cos(a)*scale,(rng()-.5)*scale*.94,Math.sin(a)*scale)
-    if(free(space,p,turningRadius(n.kind,size)+.045)) return p
+    if(free(space,envelope(p,n.kind,size),turningRadius(n.kind,size)+.045)) return p
   }
   return undefined
 }

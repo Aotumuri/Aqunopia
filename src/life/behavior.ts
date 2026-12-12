@@ -1,7 +1,8 @@
-import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look, madd, offset, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look, madd, offset, scale, smooth, sub, unit, vec, type Vec } from '../core/math.ts'
 import { free, sweep, type WaterSpace } from '../world/solids.ts'
+import { drive, pace } from './pulse.ts'
 import { species, type SpeciesKey } from './species.ts'
-import { turningRadius, type Nest } from './habitats.ts'
+import { envelope, turningRadius, type Nest } from './habitats.ts'
 
 export interface Animal {
   key: string
@@ -13,6 +14,7 @@ export interface Animal {
   phase: number
   beat: number
   bank: number
+  attitude?: {yaw:number,effort:number}
   tone: number
   radius: number
   danger: number
@@ -99,14 +101,15 @@ function react(a: Animal,c: Conditions, force: Vec) {
 
 function feeler(a: Animal,c: Conditions,direction: Vec) {
   const r = turningRadius(a.kind,a.size)
-  const at = madd(a.p,direction,.315+r+species[a.kind].speed*.74)
+  const center=envelope(a.p,a.kind,a.size)
+  const at = madd(center,direction,.315+r+species[a.kind].speed*.74)
   if (free(c.space,at,r+.13)) return direction
   const room = c.space.surface-a.p.y
   const left = vec(-direction.z,.24,direction.x)
   const rise = room>2*r+1 ? 1 : -.45
   for (const candidate of [offset(direction,0,rise*1.83,0),left,scale(left,-1),scale(direction,-1)]) {
     const v = unit(candidate)
-    if (free(c.space,madd(a.p,v,r+.62),r)) return v
+    if (free(c.space,madd(center,v,r+.62),r)) return v
   }
   return unit(sub(a.nest.p,a.p))
 }
@@ -146,7 +149,7 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   force = react(a,c,force)
   const guide = feeler(a,c,unit(force))
   const direction = a.kind==='ray'?flight(a,c,guide):guide
-  const pulse = type.manner==='drift' ? .63+.37*Math.sin(c.time*2.4+a.phase) : 1
+  const pulse = type.manner==='drift' ? drive(a.beat) : 1
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
   const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
   const agility = 1.12+2.4/(.53+a.size)
@@ -172,18 +175,35 @@ function banked(a: Animal,target: Vec,dt: number) {
   return scale(axis,clamp(Math.max(speed,.461),prior-dt*.31,prior+dt*.58))
 }
 
+// A current can reverse across a nearly stationary bell. Integrate the
+// attitude separately from translation to preserve the inertia of the arms.
+function followFlow(a:Animal,velocity:Vec,dt:number) {
+  const attitude=a.attitude??={yaw:heading(a.velocity),effort:1}
+  const delta=heading(velocity)-attitude.yaw
+  const drag=smooth(.016,.134,Math.hypot(velocity.x,velocity.z))
+  const arc=Math.atan2(Math.sin(delta),Math.cos(delta))
+  attitude.yaw+=clamp(arc*1.49,-.683,.683)*drag*dt
+  attitude.effort+=(Math.min(1.5,length(velocity)/.15)-attitude.effort)*ease(2.39,dt)
+}
+
+function displace(a:Animal,c:Conditions,start:Vec,delta:Vec,r:number){
+  const center=envelope(start,a.kind,a.size)
+  const p=sweep(c.space,center,delta,r)
+  return center===start?p:offset(p,0,start.y-center.y,0)
+}
+
 export function advance(a: Animal,c: Conditions,dt: number) {
   const aimed=banked(a,a.next,dt)
   let velocity=aimed
   const before = a.p
   const r=turningRadius(a.kind,a.size)
-  let p = sweep(c.space,before,scale(velocity,dt),r)
+  let p = displace(a,c,before,scale(velocity,dt),r)
   const away = sub(p,c.eye)
   const space = length(away)
   const limit = .39+a.radius
   if (space<limit) {
     const normal = space<.001 ? look(a.phase) : unit(away)
-    p = sweep(c.space,p,scale(normal,limit-space),r)
+    p = displace(a,c,p,scale(normal,limit-space),r)
     velocity = madd(velocity,normal,Math.max(.42,-dot(normal,velocity)*1.45))
   }
   if (dist2(p,before)<1e-10 && length(velocity)>.032) {
@@ -197,9 +217,10 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   const banking=clamp(turn*.177/Math.max(dt,.001),-.49,.49)
   a.bank+=(banking-a.bank)*ease(4.7,dt)
   const speed=length(velocity)
-  a.beat+=a.kind==='ray'
+  a.beat+=a.kind==='jelly' ? dt*pace(a.size,a.phase,a.danger) : a.kind==='ray'
     ? dt*2*Math.PI*(.189+.223*speed/(.914*a.size))
     : dt*(2.35+2.6/(.18+a.size))*(.47+.59*speed/species[a.kind].speed)
+  if(a.kind==='jelly') followFlow(a,velocity,dt)
   a.velocity = velocity
   a.p = p
 }

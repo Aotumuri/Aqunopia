@@ -124,9 +124,20 @@ export class Pelagic {
       const safe = shy ? smooth(.6+a.radius,5+a.radius,d) : smooth(.18,.39,d)
       const factor = Math.min(far,enter,safe)
       if(factor<.02) continue
-      const yaw = PI/2-heading(a.velocity)
+      const yaw = PI/2-(a.attitude?.yaw??heading(a.velocity))
       const pitch = clamp(inclination(a.velocity),-.64,.64)
       const speed = length(a.velocity)
+      if(a.kind==='jelly') {
+        const r=batches.r
+        const width=r.canvas.height*a.size*factor*.38/(r.sy*Math.max(.01,d))
+        if(width>=6 && r.visible(a.p,a.size*1.23)){
+          const tier=width>206?0:width>69?1:2
+          const stroke={beat:a.beat,breath:a.phase+time*(.71+.246*a.tone),
+            bank:a.bank*.113+.069*Math.cos(a.phase+.623*time),effort:a.attitude?.effort??1}
+          const lean=-.146*stroke.effort+.048*Math.sin(a.beat+.37)
+          if(r.swim(120+tier,a.p,yaw,lean,a.size*factor,stroke)) continue
+        }
+      }
       if(a.kind==='tang' || a.kind==='ray') {
         const ray=a.kind==='ray'
         const r=batches.r

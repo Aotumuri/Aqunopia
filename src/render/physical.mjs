@@ -3,6 +3,7 @@ import { uniforms, optics } from './water.ts'
 import { lighting } from './lights.ts'
 import { localSignature } from './occlusion.mjs'
 import { weather } from './deposits.mjs'
+import { gelatin } from './gel.mjs'
 import { illuminateBlade } from './blades.mjs'
 import { focusLight } from './surface.ts'
 
@@ -137,6 +138,11 @@ export function immerse(m,u,soft=false,swimming=false) {
   const lens=!soft && !swimming && (m.name==='m22' || m.name==='m23')
   const guided=!soft && !swimming && m.name==='m25'
   if(guided) m.side=T.FrontSide
+  const gel=swimming && /^m3[0-3]$/.test(m.name)
+  if(gel) {
+    if(m.name==='m31') {m.transparent=true;m.depthWrite=false}
+    if(m.name!=='m32') m.side=T.FrontSide
+  }
   const eye=swimming && m.name==='m02'
   const fin=swimming && m.name==='m03'
   if(fin) m.defines={...m.defines,USE_UV:1}
@@ -145,6 +151,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     if(solid) weather(shader,m.name)
     else if(lens) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',diffuser)
     else if(guided) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',channel)
+    else if(gel) gelatin(m,shader)
     else if(leaf) illuminateBlade(shader,m.name==='m07')
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:soft?tissue:cavity)
@@ -155,7 +162,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

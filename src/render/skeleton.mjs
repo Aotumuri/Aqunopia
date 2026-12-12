@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { undulate } from './bell.mjs'
 import { silhouette } from './occlusion.mjs'
 
 // Clone the bone tree exactly once per swimmer. Material groups share this
@@ -59,7 +60,8 @@ export function swimmer(root,id,account) {
       obj.position.copy(offset)
       obj.rotation.set(motion.bank,yaw,pitch,'YZX')
       obj.scale.setScalar(scale)
-      if(id>=110 && id<=112) glide(turn,motion,pitch)
+      if(id>=120 && id<=122) undulate(turn,motion)
+      else if(id>=110 && id<=112) glide(turn,motion,pitch)
       else flutter(turn,motion)
     },
   }
