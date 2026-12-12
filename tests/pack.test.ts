@@ -4,7 +4,7 @@ import { pack } from '../art/pack.mjs'
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
 
 // A complete little indexed quad with signed UV, outside the unit square.
-function fixture() {
+function fixture(mirrored=false) {
   const p=new Float32Array([-2.726,0,.002,2.65,0,0,2.65,2,0,-2.726,2,.002])
   const uv=new Float32Array([-.1,0,3,0,3,2.5,-.1,2.5])
   const n=new Float32Array([0,0,1,0,0,1,0,0,1,0,0,1])
@@ -23,6 +23,11 @@ function fixture() {
     materials:[{normalTexture:{index:0}}],
     accessors:data.map((a,i)=>({bufferView:i,componentType:i===4?5123:5126,
       count:i===4?a.length:4,type:['VEC3','VEC3','VEC2','VEC4','SCALAR'][i]})),
+  }
+  if(mirrored) {
+    meta.accessors.push(...meta.accessors.slice(0,4))
+    meta.meshes.push({primitives:[{attributes:{POSITION:5,NORMAL:6,TEXCOORD_0:7,TANGENT:8},indices:4,material:0}]})
+    meta.nodes.push({mesh:1})
   }
   const json=Buffer.from(JSON.stringify(meta))
   const header=Buffer.alloc(28+Math.ceil(json.length/4)*4,32)
@@ -67,4 +72,16 @@ test('packed geometry round-trips positions, texture repeats and triangle windin
   })
   const winding=Array.from(tri,i=>remap[i]).join('')
   assert.match(winding,/^(012|120|201)(023|230|302)$/)
+})
+
+test('paired parts sharing indices receive an identical vertex remap',async()=>{
+  const {bytes:b}=await pack(fixture(true).bytes)
+  const end=20+b.readUInt32LE(12)
+  const g=JSON.parse(b.toString('utf8',20,end))
+  assert.equal(g.bufferViews.length,9)
+  const payload=(id:number)=>{
+    const e=g.bufferViews[g.accessors[id].bufferView].extensions.EXT_meshopt_compression
+    return b.subarray(end+8+e.byteOffset,end+8+e.byteOffset+e.byteLength)
+  }
+  for(let k=0;k<4;k++) assert.deepEqual(payload(k),payload(k+5))
 })

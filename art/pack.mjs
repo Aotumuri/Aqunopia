@@ -149,23 +149,27 @@ export async function pack(data) {
   const primitives=g.meshes.flatMap(m=>m.primitives)
   const [scale,uv]=factors(source,primitives)
   const sink=writer(g,codec)
-  const errors={},seen=new Set()
+  const errors={},seen=new Set(),draws=new Map()
   for(const p of primitives) {
     assert(!p.targets && (p.mode??4)===4)
     const a=g.accessors[p.indices]
     assert([5123,5125].includes(a.componentType))
     const Type=a.componentType===5123 ? Uint16Array : Uint32Array
-    const indices=Uint32Array.from(source.array(p.indices,Type))
-    const [remap,count]=codec.reorderMesh(indices,true,true)
+    // Blender may share index data across different mirrored parts. Apply
+    // exactly the same remap to every vertex stream that references it.
+    if(!draws.has(p.indices)) {
+      const indices=Uint32Array.from(source.array(p.indices,Type))
+      draws.set(p.indices,codec.reorderMesh(indices,true,true))
+      sink.encode(p.indices,Type.from(indices),Type.BYTES_PER_ELEMENT,'TRIANGLES')
+      seen.add(p.indices)
+    }
+    const [remap,count]=draws.get(p.indices)
     for(const [key,id] of Object.entries(p.attributes)) {
       assert(!seen.has(id) && g.accessors[id].count===count)
       seen.add(id)
       const delta=attribute(source,id,key,scale,uv,remap,sink.encode)
       errors[key]=Math.max(delta,errors[key]??0)
     }
-    assert(!seen.has(p.indices))
-    seen.add(p.indices)
-    sink.encode(p.indices,Type.from(indices),Type.BYTES_PER_ELEMENT,'TRIANGLES')
   }
   assert.equal(seen.size,g.accessors.length)
   applyScale(g,scale,uv)
