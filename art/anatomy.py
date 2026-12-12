@@ -120,7 +120,7 @@ class Anatomy(Form):
         n=self.resolution(sides)
         self.patch(n,max(4,n//2),LENS,at,lambda u,v:color,seal=True)
 
-    def bind(self,materials,joints,path,occlusion=0.):
+    def mesh(self,materials,occlusion=0.):
         assert len(self.tint)==len(self.verts)==len(self.weights)
         obj=self.object('g01',materials,uv_scale=None)
         mesh=obj.data
@@ -139,6 +139,16 @@ class Anatomy(Form):
         tri=obj.modifiers.new('tri','TRIANGULATE')
         bpy.ops.object.modifier_apply(modifier=tri.name)
         assert len(mesh.vertices)==len(self.weights)
+        return obj
+
+    def publish(self,materials,path,occlusion=0.):
+        obj=self.mesh(materials,occlusion)
+        print('LOD',self.lod,len(obj.data.vertices),'vertices',len(obj.data.polygons),'triangles',flush=True)
+        export(Path(path),vertex_color=True)
+
+    def bind(self,materials,joints,path,occlusion=0.):
+        obj=self.mesh(materials,occlusion)
+        mesh=obj.data
         rig=armature(joints)
         groups={i:obj.vertex_groups.new(name=label(i)) for i,*_ in joints}
         for v,factors in enumerate(self.weights):
