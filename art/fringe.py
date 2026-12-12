@@ -39,6 +39,19 @@ def oral(j,t):
     return {0:1-a,root:a-b,root+1:b-c,root+2:c}
 
 
+def axis(a,t,extent):
+    theta=a+.64*t+.28*math.sin(6*t+a)
+    return radial(theta)*(.047+.114*t+.027*math.sin(t*8.6+a))+Y*(.119-extent*t)
+
+
+def curtain(a,j,t,f,side):
+    chord=.016+.051*math.sin(math.pi*t)**.6+.007*math.cos(t*22)
+    theta=a+side*(1.35+.74*t+.416*math.cos(t*9+a))
+    d=radial(theta)
+    ripple=.012*math.sin(t*56+f*2+j)+.012*math.sin(t*23+a)
+    return d,chord*f,ripple*(.23+1.2*f**2)
+
+
 def frills(g):
     n=(11,6,4)[g.lod]
     m=(106,51,23)[g.lod]
@@ -46,22 +59,17 @@ def frills(g):
         a=TAU*(j+.5)/4
         extent=.537+.043*math.sin(5.41*j)
         def center(t):
-            theta=a+.64*t+.28*math.sin(6*t+a)
-            return radial(theta)*(.047+.114*t+.027*math.sin(t*8.6+a))+Y*(.119-extent*t)
+            return axis(a,t,extent)
         g.layer(lambda p:oral(j,.119-p.y),blend(APRICOT,CLOUD,.44))
         g.tube([center(i/m) for i in range(m+1)],[.016-.012*i/m for i in range(m+1)],GUT,12)
         for side in [-1,1]:
             # Flattened, folded ribbons maintain a finite return edge.
             def sheet(u,t):
-                s=math.sin(math.pi*t)**.6
-                chord=.016+.051*s+.007*math.cos(t*22)
                 r=TAU*u
                 f=.5+.5*math.cos(r)
-                theta=a+side*(1.35+.74*t+.416*math.cos(t*9+a))
-                d=radial(theta)
-                ripple=.012*math.sin(t*56+f*2+j)+.012*math.sin(t*23+a)
-                fold=Y.cross(d)*(ripple*(.23+1.2*f**2)+.0034*math.sin(r))
-                return center(t)+d*(chord*f)+fold+Y*(.005*math.sin(38*t+f+a)*f)
+                d,width,ripple=curtain(a,j,t,f,side)
+                fold=Y.cross(d)*(ripple+.0034*math.sin(r))
+                return center(t)+d*width+fold+Y*(.005*math.sin(38*t+f+a)*f)
             g.layer(lambda p:oral(j,.119-p.y))
             g.patch(n,m,LACE,sheet,lambda u,v:blend(CLOUD,APRICOT,
                     .27+.28*math.cos(TAU*u)+.18*math.sin(v*61+a)),seal=True)
