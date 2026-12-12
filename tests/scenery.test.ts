@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { vec } from '../src/core/math.ts'
+import { frontierGoal } from '../src/explore/frontier.ts'
 import { aisle, scenicGoal } from '../src/explore/scenery.ts'
 import { Survey } from '../src/explore/survey.ts'
 import { free, Obstacles } from '../src/world/solids.ts'
@@ -32,4 +33,31 @@ test('deep scenic starts retain local exploration without a scripted ascent',()=
   const a=scenicGoal(sea,survey,vec(0,-614,0),0,16,[])!
   assert(free(sea,a,.61))
   assert(a.y<-610 && a.z<-11)
+})
+
+test('unexplored bearings consult the chart without adding visits from probes',()=>{
+  const sea={obstacles:new Obstacles(),surface:0,floor:()=>-26}
+  const p=vec(0,-20,0),survey=new Survey([])
+  const pick=()=>frontierGoal(sea,survey,p,0,0,false,[])!
+  const first=pick()
+  assert(first.z<-22)
+  assert.equal(survey.samples.length,0)
+  survey.mark(first,0)
+  const next=pick()
+  assert(!survey.visited(next))
+  assert.equal(survey.samples.length,1)
+  assert.equal(survey.visits.size,1)
+})
+
+test('a lamp opens the downhill face without preventing deep swimming in the dark',()=>{
+  const survey=new Survey([])
+  const sea={obstacles:new Obstacles(),surface:0,floor:(_x:number,z:number)=>-129+.35*z}
+  const p=vec(0,-123,0)
+  const a=frontierGoal(sea,survey,p,0,0,false,[])!
+  const b=frontierGoal(sea,survey,p,0,0,true,[])!
+  assert(free(sea,a,.61) && a.y>p.y)
+  assert(free(sea,b,.61) && b.y<p.y)
+  const plain={...sea,floor:()=>-505}
+  const c=frontierGoal(plain,survey,vec(0,-500,0),0,0,false,[])!
+  assert(c.y<-497 && c.z<-17)
 })

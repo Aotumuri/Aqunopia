@@ -3,6 +3,7 @@ import type { Animal } from '../life/behavior.ts'
 import type { Session } from '../state/session.ts'
 import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Command } from './motion.ts'
+import { frontierGoal } from './frontier.ts'
 import { scenicGoal, type Column } from './scenery.ts'
 import { rotate } from './motion.ts'
 import { bearing, detour, terrainBearing } from './route.ts'
@@ -59,6 +60,10 @@ export class Pilot {
       this.goal=scenicGoal(sea,survey,p,heading(this.direction),s.time,input.grove?.columns(p)??[])
       return
     }
+    if (this.mode==='frontier') {
+      this.goal=frontierGoal(sea,survey,p,heading(this.direction),s.time,s.pose.lamp,input.grove?.columns(p)??[])
+      return
+    }
     if (this.mode==='life') {
       let best = -Infinity
       this.focus = undefined
@@ -76,7 +81,6 @@ export class Pilot {
       const h = sea.floor(end.x,end.z)
       let rating = Math.cos(a-yaw)*1.52
       end.y = clamp(h+4.3+Math.cos(s.time*.23)*1.36,p.y-5,Math.min(sea.surface-1.8,p.y+5))
-      if (this.mode==='frontier') rating += survey.visited(end)?-3:2
       if (this.mode==='depth') {
         end.y = Math.max(h+3,p.y-16)
         rating += clamp((p.y-h)/20,-3,2) - h*.015
