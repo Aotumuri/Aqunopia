@@ -1,0 +1,266 @@
+import { Dive } from './explore/dive.ts'
+import type { Composition } from './explore/layer.ts'
+import { shift } from './explore/motion.ts'
+import { Adaptive } from './render/quality.ts'
+import { Renderer } from './render/renderer.ts'
+import { Soundscape } from './sound.ts'
+import { opening } from './state/open.ts'
+import { loadOptions, remember } from './state/preferences.ts'
+import type { Options, Session } from './state/session.ts'
+import { Shelf } from './state/store.ts'
+import type { Action, Host } from './ui/actions.ts'
+import { curtain, snapshot } from './ui/curtain.ts'
+import { at } from './ui/dom.ts'
+import { Hud } from './ui/hud.ts'
+import { input } from './ui/input.ts'
+import { observe } from './ui/journal.ts'
+import { present } from './ui/panels.ts'
+import { translator, type Label, type Translate } from './ui/text.ts'
+
+export class App implements Host {
+  composition: Composition
+  r: Renderer
+  shelf: Shelf
+  options: Options
+  tr: Translate
+  dive: Dive
+  hud: Hud
+  controls: ReturnType<typeof input>
+  adaptive = new Adaptive()
+  dialog = at<HTMLDialogElement>('#panel')
+  audio?: Soundscape
+  paused = false
+  private blocked = false
+  private switching = false
+  private frame = 0
+  private last = 0
+  private nextSave = 0
+  private nextSound = 0
+
+  constructor(c: Composition,s: Shelf,o: Options,w: Session) {
+    this.composition=c
+    this.shelf=s
+    this.options=o
+    this.tr=translator(o)
+    this.r=new Renderer(at('#sea'))
+    this.dive=new Dive(this.r,w,c)
+    this.hud=new Hud(this)
+    this.controls=input(this)
+    this.bind()
+    this.draw()
+    at('#curtain').hidden=true
+    this.resume()
+  }
+
+  private get active() {
+    return !this.blocked && !this.dialog.open && !this.paused && !this.switching && !document.hidden
+  }
+
+  private bind() {
+    this.dialog.addEventListener('close',()=>{
+      this.controls.clear()
+      if(!this.blocked) {
+        void this.save()
+        this.resume()
+      }
+    })
+    const leave=()=>{
+      this.stop()
+      void this.save()
+    }
+    document.addEventListener('visibilitychange',()=>document.hidden ? leave() : this.resume())
+    window.addEventListener('pagehide',leave)
+    window.addEventListener('pageshow',()=>this.resume())
+    window.addEventListener('resize',()=>{ if(!this.active && !this.blocked) this.draw() })
+    this.r.canvas.addEventListener('webglcontextlost',e=>{
+      e.preventDefault()
+      this.blocked=true
+      leave()
+      if(this.dialog.open) this.dialog.close()
+      curtain(this.tr,'restore',()=>location.reload(),'failed')
+    })
+  }
+
+  private stop() {
+    cancelAnimationFrame(this.frame)
+    this.frame=this.last=0
+    this.controls.clear()
+    if(document.pointerLockElement) document.exitPointerLock()
+    void this.sound()
+  }
+
+  private resume() {
+    if(!this.active || this.frame) return
+    this.last=0
+    this.frame=requestAnimationFrame(this.tick)
+    void this.sound()
+  }
+
+  private async sound() {
+    try { await this.audio?.active(this.active && this.options.sound) }
+    catch {
+      this.options.sound=false
+      this.hud.build()
+      this.tell('unmuteFailed')
+    }
+  }
+
+  private tick=(ms: number)=>{
+    this.frame=0
+    if(!this.active) return
+    const elapsed=this.last ? ms-this.last : 0
+    this.last=ms
+    if(this.options.tier==='auto') this.adaptive.frame(elapsed)
+    const d=this.dive
+    let left=Math.min(.2,elapsed/1000)
+    while(left>0) {
+      const dt=Math.min(left,1/30)
+      d.step(dt,this.controls.keys,this.options)
+      left-=dt
+    }
+    if(d.pilot.arrived) {
+      d.pilot.arrived=false
+      this.tell('reached')
+    }
+    this.draw()
+    if(ms>=this.nextSound && this.audio && this.options.sound) {
+      this.audio.update({p:d.position,yaw:d.world.pose.yaw,time:d.world.time,water:d.water,
+        velocity:d.motion.speed,animals:d.life.animals,sounds:d.layer?.sounds()??[]},this.options)
+      this.nextSound=ms+95
+    }
+    if(ms>=this.nextSave) void this.save()
+    this.frame=requestAnimationFrame(this.tick)
+  }
+
+  private draw() {
+    this.dive.draw(this.adaptive.quality(this.options),this.options)
+    this.hud.update(performance.now())
+  }
+
+  tell=(key: Label)=>this.hud.show(this.tr(key))
+
+  configure=()=>{
+    remember(this.options)
+    this.hud.build()
+    if(!this.active && !this.blocked) this.draw()
+  }
+
+  save=async()=>{
+    this.nextSave=performance.now()+12000
+    try { return await this.shelf.save(this.dive.world) }
+    catch { this.tell('saveFailed'); return false }
+  }
+
+  switchWorld=async(world: Session, images: Record<string,string>={})=>{
+    if(this.switching || this.blocked) return
+    this.switching=true
+    this.stop()
+    let candidate: Dive|undefined
+    try {
+      if(!await this.save() && this.shelf.db) return
+      candidate=new Dive(this.r,world,this.composition)
+      await this.shelf.save(candidate.world,images)
+      this.dive.dispose()
+      this.dive=candidate
+      candidate=undefined
+      this.paused=false
+      this.hud.build()
+      this.draw()
+      this.dialog.close()
+    } finally {
+      candidate?.dispose()
+      this.switching=false
+      this.resume()
+    }
+  }
+
+  private rest() {
+    this.blocked=true
+    this.stop()
+    const veil=at('.veil')
+    veil.hidden=false
+    at('main')!.inert=true
+    void this.save().then(saved=>{
+      document.querySelector('main')!.inert=false
+      curtain(this.tr,'cover',()=>{
+        at('#curtain').hidden=veil.hidden=true
+        this.blocked=false
+        this.resume()
+      },saved?undefined:this.shelf.db?'saveFailed':'localOnly')
+    })
+  }
+
+  action=(key: Action)=>{
+    if(this.blocked || this.switching) return
+    const d=this.dive, pose=d.world.pose
+    switch(key) {
+      case 'auto':
+        if(d.pilot.mode) { d.pilot.start(null,d.world); break }
+        present(this,'auto')
+        this.stop()
+        return
+      case 'settings': case 'book': case 'worlds': case 'keys': case 'map':
+        present(this,key)
+        this.stop()
+        return
+      case 'pause':
+        this.paused=!this.paused
+        this.hud.build()
+        if(this.paused) { this.stop(); void this.save() }
+        else this.resume()
+        return
+      case 'mute':
+        this.options.sound=!this.options.sound
+        try { if(this.options.sound) this.audio??=new Soundscape() }
+        catch { this.options.sound=false; this.tell('unmuteFailed') }
+        this.configure()
+        void this.sound()
+        return
+      case 'hide':
+        this.hud.root.hidden=!this.hud.root.hidden
+        break
+      case 'lamp': pose.lamp=!pose.lamp; break
+      case 'faster': case 'slower': shift(pose,key==='faster'?.19:-.19); break
+      case 'fullscreen':
+        void (document.fullscreenElement ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen()).catch(()=>this.tell('failed'))
+        break
+      case 'photo':
+        this.draw()
+        observe(this,snapshot(this.r.canvas))
+        return
+      case 'record':
+        present(this,'book',observe(this))
+        this.stop()
+        return
+      case 'use':
+        if(this.paused || !d.layer?.available()) return
+        if(d.interact()?.suspend) { this.rest(); return }
+        void this.save()
+        break
+    }
+    this.hud.update(performance.now(),true)
+    if(!this.active) this.draw()
+  }
+}
+
+export async function start(c: Composition) {
+  const options=loadOptions()
+  const shelf=new Shelf(c.edition)
+  const tr=translator(options)
+  document.documentElement.lang=options.language
+  at('progress').setAttribute('aria-label',tr('waiting'))
+  try {
+    await shelf.open()
+    const {world,warning}=await opening(shelf,location.hash)
+    const app=new App(c,shelf,options,world)
+    if(location.hash) {
+      try { history.replaceState(null,'',location.href.split('#')[0]) }
+      catch { /* The browser may restrict file URLs. */ }
+    }
+    if(warning || !world.time) app.hud.show(tr(warning??'start'),6500)
+    return app
+  } catch(err) {
+    curtain(tr,'retry',()=>location.reload(),err instanceof Error && err.message==='WebGL 2'?'unsupported':'failed')
+  }
+}
