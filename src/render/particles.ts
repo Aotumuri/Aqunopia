@@ -3,12 +3,42 @@ import { uniforms } from './water.ts'
 export const dustVS = `#version 300 es
 ${uniforms}
 out vec4 tint;
+uniform int uAmbientCount;
+uniform vec4 uLift[4];
+uniform vec4 uForce;
 float hash(float p) {
   vec3 q = fract(vec3(p)*vec3(.1031,.103,.0973));
   q += dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
 }
+// Follow an integrated phase so a change in flow cannot reset a trail.
+// Subscribe only the extra point range. Ambient points keep their IDs.
+void lift(int k) {
+  float i=float(k+1);
+  int slot=k/144;
+  vec4 source=uLift[slot];
+  float size=hash(i+300.);
+  float a=hash(i+500.);
+  float phase=fract(a+source.w*(.113+.081*size));
+  float theta=6.283185*hash(i+370.)+phase*(1.479+size*.652);
+  float radius=.263+(.69+.541*phase)*sqrt(hash(i+733.));
+  vec2 axis=vec2(cos(theta),sin(theta))*radius;
+  vec3 p=source.xyz+vec3(axis.x,phase*(2.63+3.4*size),axis.y);
+  float d=length(p);
+  float z=dot(p,uForward);
+  gl_Position=vec4(dot(p,uRight)/uScale.x,dot(p,uUp)/uScale.y,z-.104,z);
+  gl_PointSize=clamp(.86+(.9+size*3.89)/max(.97,d),1.,4.7);
+  float life=smoothstep(0.,.12,phase)*(1.-smoothstep(.54,1.,phase));
+  float density=life*smoothstep(.24,1.41,d)*(1.-smoothstep(9.,25.,d));
+  float glint=pow(.5+.5*cos(32.*phase+8.*a),4.);
+  tint=vec4(mix(vec3(.51,.82,.91),vec3(.93,.85,.67),a),
+    density*(.132+.33*glint+.31*size)*uForce[slot]);
+}
 void main() {
+  if(gl_VertexID>=uAmbientCount) {
+    lift(gl_VertexID-uAmbientCount);
+    return;
+  }
   float i = float(gl_VertexID+1);
   vec3 origin = vec3(hash(i),hash(i+10000.),hash(i+20000.))*32.;
   float size = hash(i+40000.);

@@ -57,7 +57,10 @@ export class Stage {
     r.setClearColor(0x032136)
     const u=this.uniforms
     this.water=primitive(shader(backgroundVS,backgroundFS,u))
-    this.dust=primitive(shader(dustVS,dustFS,u,{
+    this.trails={
+      uAmbientCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
+    }
+    this.dust=primitive(shader(dustVS,dustFS,{...u,...this.trails},{
       transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     }),true)
     this.shadows=new Shadows(r,shader,u)
@@ -107,7 +110,22 @@ export class Stage {
       this.beam.fromArray(this.uniforms.uLights.value,4*i)
       this.beam.w=1.26/this.beam.w
     }
+    this.trails.uAmbientCount.value=f.quality.dust
+    this.tails=0
     this.dust.geometry.setDrawRange(0,f.quality.dust)
+  }
+
+  lift(p,phase,force) {
+    const slot=this.tails
+    if(slot>=4) return
+    const a=this.trails.uLift.value
+    a[slot*4]=p.x
+    a[slot*4+1]=p.y
+    a[slot*4+2]=p.z
+    a[slot*4+3]=phase
+    this.trails.uForce.value[slot]=Math.min(1,force)
+    this.tails++
+    this.dust.geometry.setDrawRange(0,this.trails.uAmbientCount.value+144*this.tails)
   }
 
   get light() { return this.uniforms.uSun.value }

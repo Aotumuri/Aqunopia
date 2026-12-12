@@ -40,6 +40,7 @@ export class Stage {
   begin(view: Renderer, frame: Frame, width: number, height: number): void
   draw(model: BufferMesh, offset: Vec, center: Vec, radius: number): void
   batch(model: BufferMesh, items: Float32Array, count: number, casters: number): void
+  lift(offset:Vec,phase:number,force:number): void
   end(): {calls: number, triangles: number}
   dispose(): void
 }

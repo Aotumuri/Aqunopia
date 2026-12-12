@@ -107,6 +107,11 @@ export class Renderer {
     return this.stage.swim(id,sub(origin,this.eye),yaw,pitch,size,motion)
   }
 
+  lift(origin:Vec,phase:number,force:number) {
+    const p=sub(origin,this.eye)
+    if(force>0 && dot(p,p)<32*32 && this.visible(origin,6.6)) this.stage.lift(p,phase,force)
+  }
+
   end() {
     const {calls,triangles}=this.stage.end()
     this.calls=calls
