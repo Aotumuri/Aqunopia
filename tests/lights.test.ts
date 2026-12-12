@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { collect, fixture, type Light } from '../src/render/lights.ts'
+import { collect, fixture, localWeight, type Light } from '../src/render/lights.ts'
 import { vec } from '../src/core/math.ts'
 
 test('local lighting is camera relative, bounded, and continuous at a ranking tie',()=>{
@@ -26,4 +26,23 @@ test('a fixed beam rebases its aim and hands off through a continuous zero',()=>
     assert.deepEqual(choose(k*3)?.target,vec(k,-1,1))
   }
   assert.equal(fixture(collect([{...a,aim:undefined}],a.p)),undefined)
+})
+
+test('the view fill reaches zero before a nearby beam and does not flash back at a tie',()=>{
+  const source:Light={p:vec(),color:[.2,.6,.4],aim:vec(0,1,0),reach:5}
+  const other={...source,p:vec(4,0,0)}
+  const pair=[source,other]
+  assert.equal(localWeight([],vec()),1)
+  assert.equal(localWeight([{...source,indirect:true}],vec()),1)
+  assert.equal(localWeight([{...source,aim:undefined}],vec()),1)
+  for(const x of [1.99999,2,2.00001]) assert.equal(localWeight(pair,vec(x,0,0)),0)
+  for(const z of [0,13,17.99,18]) assert.equal(localWeight([source],vec(0,0,z)),0)
+  assert.equal(localWeight([source],vec(0,0,24)),.5)
+  assert.equal(localWeight([source],vec(0,0,30)),1)
+  for(let i=1;i<400;i++) {
+    const p=vec(0,0,.1*i)
+    const w=localWeight([source],p)
+    assert(Math.abs(w-localWeight([source],vec(0,0,p.z-.1)))<.013)
+    if(fixture(collect([source],p))) assert.equal(w,0)
+  }
 })

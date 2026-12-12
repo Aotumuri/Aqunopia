@@ -220,13 +220,15 @@ export class Rig {
     const daylight=day*Math.exp(-.022*h)
     const range=instances[0]?.obj.position.length()??Infinity
     const fixed=(u.uFixture?.value??-1)>=0
-    const lamps=fixed?this.fixture(u):this.local(u,instances)
+    const local=u.uLocalWeight?.value??1
+    const lamps=fixed?this.fixture(u):this.local(u,instances,local)
     const distance=fixed?key.position.length():range
     key.castShadow=key.intensity>0 && distance<25 && !!r.getRenderTarget()
     // Exchange budgeted maps only when neither contributes. Use the same
     // weights on built-in and procedural receivers.
-    key.shadow.intensity=1-T.MathUtils.smoothstep(distance,17,25)
-    this.dayShadow=key.intensity>0 ? T.MathUtils.smoothstep(distance,25,33) : 1
+    const strength=fixed?u.uFixtureWeight.value:local
+    key.shadow.intensity=strength*(1-T.MathUtils.smoothstep(distance,17,25))
+    this.dayShadow=Math.min(local,key.intensity>0 ? T.MathUtils.smoothstep(distance,25,33) : 1)
     scene.environment=this.map
     scene.environmentIntensity=.02+daylight*.73+lamps*.33
     ambient.intensity=.093+.78*daylight+.33*lamps
@@ -266,9 +268,9 @@ export class Rig {
     return 0
   }
 
-  local(u,instances) {
+  local(u,instances,weight) {
     const {key,fill}=this
-    if(!instances.length) {
+    if(!instances.length || !weight) {
       key.intensity=fill.intensity=0
       return 0
     }
@@ -290,10 +292,10 @@ export class Rig {
       if(!item){ l.intensity=0;continue }
       l.position.copy(item.p)
       l.color.copy(item.color)
-      l.intensity=Math.min(420,item.radius**1.78*(index?.37:.88))
+      l.intensity=weight*Math.min(420,item.radius**1.78*(index?.37:.88))
       l.distance=item.radius*1.24
     }
-    return Math.min(1,lights[0]?.weight??0)
+    return weight*Math.min(1,lights[0]?.weight??0)
   }
 
   dispose() {

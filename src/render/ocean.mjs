@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { seaLevel, sky } from '../world/ocean.ts'
 import { unit, vec } from '../core/math.ts'
-import { collect, fixture } from './lights.ts'
+import { collect, fixture, localWeight } from './lights.ts'
 import { waterTexture } from './atlas.ts'
 
 function atlas() {
@@ -24,7 +24,7 @@ export function ocean() {
     uIncident:new T.Vector3(),uFocused:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
-    uFixture:-1,uFixtureWeight:0,uAim:new T.Vector3(),
+    uFixture:-1,uFixtureWeight:0,uLocalWeight:1,uAim:new T.Vector3(),
     uCount:0,uLights:new Float32Array(24),uColors:new Float32Array(18),uAtlas:atlas(),
   }
   return Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
@@ -51,6 +51,7 @@ export function advance(u,view,f) {
   const points=f.lights?.length ? collect(f.lights,f.eye) : []
   u.uCount.value=points.length
   const chosen=f.quality.detail && fixture(points)
+  u.uLocalWeight.value=f.quality.detail && f.lights?.length?localWeight(f.lights,f.eye):1
   u.uFixture.value=chosen?chosen.index:-1
   u.uFixtureWeight.value=chosen?chosen.fade:0
   if(chosen) u.uAim.value.copy(chosen.target)

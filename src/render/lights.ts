@@ -1,4 +1,4 @@
-import { distance, length, sub, type Color, type Vec } from '../core/math.ts'
+import { distance, length, smooth, sub, type Color, type Vec } from '../core/math.ts'
 
 export interface Light { p: Vec, color: Color, reach: number, aim?: Vec, indirect?: boolean }
 const limit=6
@@ -15,6 +15,15 @@ export function collect(lights: Light[],eye: Vec) {
     target:source.aim && sub(source.aim,eye),
     invRadius:1/source.reach,fade:Math.min(1,(cutoff-weight)*3.8),
   }))
+}
+
+// Fade the camera-selected fill before a fixed beam takes over. The
+// distance field is independent of illumination rank and aim ties.
+export function localWeight(sources: Light[],eye: Vec) {
+  let nearest=Infinity
+  for(const s of sources) if(s.aim && !s.indirect)
+    nearest=Math.min(nearest,distance(eye,s.p))
+  return smooth(18,30,nearest)
 }
 
 // A fixed local source can borrow the shadow map at close range.
