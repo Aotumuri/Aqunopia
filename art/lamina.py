@@ -5,26 +5,35 @@ from livery import ramp, paint
 
 
 def lamina(lod,seed):
-    n=(512,256,128)[lod]
-    v,u=np.mgrid[0:n,0:n].astype('f')/n
-    a,b,c,d,e=[field(n,m,seed+m) for m in (6,18,49,101,n)]
+    # Keep roughly square texels on a long blade. Introduce irregular
+    # lateral folds where the margin grows more quickly than the midline.
+    h=(1024,512,256)[lod]
+    w=h//4
+    v,u=np.mgrid[0:h,0:w].astype('f')
+    u/=w
+    v/=h
+    def grain(m):
+        return field(h,m,seed+m)[:,:w]
+    a,b,c,d,e=[grain(m) for m in (12,46,97,201,h)]
     edge=abs(u-.5)*2.
-    row=u*31.+.41*a+.22*b+.28*c+.16*d+.54*np.sin(v*6.+u*2.)
-    line=.5+.5*np.sin(row*6.2832)
-    sun=ramp(.23,.81,b*.57+a*.31+.12*d)
-    scar=ramp(.69,.91,.5*c+.32*d+.18*e)
-    fringe=ramp(.61,.994,edge+.086*(c-.5))
-    wear=ramp(.41,1.,v)*ramp(.38,.84,a*.43+b*.32+c*.25)
-    light=paint((.122,.097,.012),(.458,.368,.043),sun)
-    light=paint(light,(.57,.447,.043),.46*fringe)
-    light=paint(light,(.246,.094,.008),wear)
-    light=paint(light,(.69,.593,.336),scar*.6)
-    light*=(.854+.134*c+.139*e+.086*line-.14*b-.15*ramp(.83,.953,v))[:,:,None]
-    ridges=.34*a+.23*b+.25*c+.136*d+.07*e+.119*line+.031*fringe
-    normal=normal_map(ridges,n/172)
-    normal=np.round(normal*96)/96
-    light=(np.round(np.sqrt(light)*92)/92)**2
-    return surface('m06',image('t00',light,False),.013,.446,image('t01',normal),.752)
+    row=u*22.+.31*a+.21*b+.091*c+.08*d+.4*np.sin(v*12.+u*1.6)
+    fibers=.5+.5*np.sin(row*6.2832)
+    wave=v*40.9+edge*1.24+.427*b+.21*c+.83*a+.6*np.sin(15.*u+v*8.)
+    wrinkle=.5+.5*np.cos(wave*6.2832)
+    sun=ramp(.11,.92,b*.41+a*.26+.21*d+.12*c)
+    scar=ramp(.682,.914,.47*c+.39*d+.14*e)
+    fringe=ramp(.748,.974,edge+.12*(c-.5))
+    wear=ramp(.27,.99,v)*ramp(.48,.793,b*.45+c*.36+d*.19)
+    light=paint((.139,.129,.013),(.453,.332,.039),sun)
+    light=paint(light,(.657,.481,.071),.42*fringe)
+    light=paint(light,(.185,.079,.008),wear)
+    light=paint(light,(.706,.636,.374),scar*.747)
+    light*=(.836+.153*c+.128*e+.039*fibers+.115*wrinkle-.109*b-.069*ramp(.82,.951,v))[:,:,None]
+    ridges=.162*a+.188*b+.167*c+.074*d+.047*e+.034*fibers+(.039+.115*edge)*wrinkle
+    normal=normal_map(ridges,h/389)
+    normal=np.round(normal*84)/84
+    light=(np.round(np.sqrt(light)*96)/96)**2
+    return surface('m06',image('t00',light,False),.002,.387,image('t01',normal),.714)
 
 
 def stem(lod,seed):

@@ -39,8 +39,10 @@ def pneumatocyst(g,origin,direction,seed,color):
     def pigment(s,t):
         amount=.71*math.sin(math.pi*t)**.65
         return blend(color,(1.67,1.41,1.12),amount)
-    if g.lod!=2:
-        g.patch(12 if not g.lod else 6,8 if not g.lod else 4,AXIS,bulb,pigment,seal=True)
+    if g.lod==2:
+        # The last tier omits the small float. Attach the blade directly.
+        return origin
+    g.patch(12 if not g.lod else 6,8 if not g.lod else 4,AXIS,bulb,pigment,seal=True)
     return origin+axis*(length*.931)
 
 
@@ -78,8 +80,8 @@ def blade(g,origin,theta,age,rng,afloat=False):
         teeth=math.sin(267*v-5*phase+edge)**4
         notch=smooth(.71,.99,math.sin(52*v+phase*edge))
         w=width*(.024+math.sin(v*3.139)**.641)*(.81+.21*math.sin(3*v+.71))
-        w*=1.+.142*ripple-.043*teeth-.19*age*notch
-        fall=.021*math.sin(TAU*(u*2.37+v))+.19*edge*edge+.172*edge*ripple
+        w*=1.+.093*ripple-.064*teeth-.211*age*notch
+        fall=.024*math.sin(TAU*(u*2.37+v))+.157*edge*edge+.126*edge*ripple
         side=tangent*math.cos(q)+Y*math.sin(q)
         normal=Y*math.cos(q)-tangent*math.sin(q)
         position=p+side*(edge*w)+normal*(w*fall)
