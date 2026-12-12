@@ -13,7 +13,7 @@ layout(location=4) in vec2 flex;
 layout(location=5) in vec4 center;
 layout(location=6) in vec4 pose;
 uniform mat4 modelMatrix;
-#ifdef OCCLUDER
+#if defined(OCCLUDER) || defined(REFLECTION)
 uniform mat4 projectionMatrix, viewMatrix;
 #endif
 uniform bool uInstanced;
@@ -66,7 +66,9 @@ void main() {
     }
   }
   p += modelMatrix[3].xyz;
-#ifdef OCCLUDER
+#if defined(OCCLUDER) || defined(REFLECTION)
+  vPoint=p;
+  vNormal=n;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 #else
   vPoint = p;
@@ -86,12 +88,19 @@ void main() {
 
 export const focusLight = `
 float caustic(vec3 p, float h) {
+  if(uFocused>0 && depth<51.) {
+    vec2 ray=(p.xz+uSun.xz*(h/uSun.y))*(1./16.);
+    float blur=clamp(.41+.068*h,.55,2.65);
+    float concentration=textureLod(uFocus,ray,blur).r*7.4074;
+    float weight=smoothstep(.12,2.4,h)*exp(-.048*h);
+    return clamp(concentration-1.,-.78,2.91)*weight*.442*(1.-smoothstep(36.,51.,depth));
+  }
   vec2 q = (p.xz-uSun.xz*p.y*.57)*.125;
   vec2 drift = vec2(t*.018,-t*.009);
   vec2 disp = texture(uAtlas,q*(184./512.)+drift*.44).rg-.5;
   float a = texture(uAtlas,q+disp*.14+drift).b;
   float b = texture(uAtlas,q.yx*(353./512.)-drift+disp*.13).b;
-  return (a*.68+b*.41+1.35*a*b) * exp(-.048*h);
+  return (a*.68+b*.41+1.35*a*b) * exp(-.048*h)*(uFrame.w<.5?1.:smoothstep(51.,65.,depth));
 }
 `
 

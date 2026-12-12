@@ -5,6 +5,8 @@ import { dustFS, dustVS } from './particles.ts'
 import { resolveFS } from './resolve.ts'
 import { buffer } from './buffers.mjs'
 import { Rig } from './physical.mjs'
+import { Mirror } from './mirror.mjs'
+import { Waves } from './waves.mjs'
 import { Shadows } from './shadows.mjs'
 import { Library } from './library.mjs'
 import { ocean, advance } from './ocean.mjs'
@@ -121,6 +123,17 @@ export class Stage {
   end() {
     const {r,camera,scene,target}=this
     r.info.reset()
+    const u=this.uniforms
+    u.uFocused.value=+(u.uSea.value.x<65 && u.uFrame.value.w>0)
+    if(u.uFocused.value) {
+      this.waves??=new Waves(shader,u)
+      this.waves.draw(r,camera,u)
+    }
+    u.uMirrored.value=+(!!target && u.uSea.value.x<18 && u.uForward.value.y+u.uScale.value.y*u.uUp.value.y>Math.max(.05,u.uSea.value.x/56))
+    if(u.uMirrored.value) {
+      this.mirror??=new Mirror(shader,u)
+      this.mirror.draw(r,scene,camera,u,this.material)
+    }
     r.setRenderTarget(target)
     r.clear()
     scene.add(this.water,this.dust)
@@ -149,6 +162,8 @@ export class Stage {
     this.library.reset()
     this.rig?.dispose()
     this.shadows.dispose()
+    this.waves?.dispose()
+    this.mirror?.dispose()
     this.target?.dispose()
     this.uniforms.uAtlas.value.dispose()
     for(const obj of [this.water,this.dust,this.post]) {

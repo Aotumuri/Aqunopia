@@ -21,6 +21,8 @@ export function ocean() {
   const values={
     uRight:new T.Vector3(),uUp:new T.Vector3(),uForward:new T.Vector3(),
     uEye:new T.Vector3(),uSun:new T.Vector3(),uScale:new T.Vector2(),
+    uIncident:new T.Vector3(),uFocused:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
+    uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
     uCount:0,uLights:new Float32Array(24),uColors:new Float32Array(18),uAtlas:atlas(),
   }
@@ -37,6 +39,7 @@ export function advance(u,view,f) {
   const near=x=>x-Math.round(x/4096)*4096
   u.uEye.value.set(near(f.eye.x),f.eye.y,near(f.eye.z))
   u.uSun.value.copy(sun)
+  u.uIncident.value.copy(incident)
   u.uRight.value.copy(view.right)
   u.uUp.value.copy(view.up)
   u.uForward.value.copy(view.forward)

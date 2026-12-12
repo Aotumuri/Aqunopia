@@ -15,6 +15,7 @@ export function buffer(data, instanced, material, account) {
   }
   g.setIndex(new T.BufferAttribute(indices,1))
   const object=new T.Mesh(g,material)
+  object.layers.enable(2)
   object.frustumCulled=false
   object.matrixAutoUpdate=false
   const size=data.vertices.byteLength+indices.byteLength

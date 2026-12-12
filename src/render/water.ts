@@ -1,3 +1,4 @@
+import { boundary } from './interface.ts'
 import { lighting } from './lights.ts'
 
 export const uniforms = `
@@ -9,6 +10,9 @@ uniform vec4 uSea; // depth, daylight, amber, turbidity
 uniform vec4 uFrame; // elapsed seconds, lamp, view distance, optical detail
 uniform vec4 uZone; // cold, heat, forest, current
 uniform sampler2D uAtlas;
+uniform sampler2D uFocus, uWaves;
+uniform vec3 uIncident;
+uniform highp int uFocused;
 #define t uFrame.x
 #define day uSea.y
 #define depth uSea.x
@@ -53,9 +57,22 @@ vec3 shafts(vec3 dir, float d) {
   float fine = texture(uAtlas,uv*vec2(2.27,.11)-drift*.65).g;
   float streak = smoothstep(.39,.78,bands.x*.65+bands.y*.16+fine*.19);
   float layers = smoothstep(.46,.85,fine*.73+bands.y*.27);
-  float around = .14 + .86*pow(max(dot(dir,uSun),0.),2.);
+  // Integrate the camera ray in the same surface coordinates as the
+  // sun pattern on the bed. Use filtered flux, so narrow hot spots do
+  // not turn into screen-aligned lines when the observer moves.
+  float flux=0.;
+  if(uFocused>0) {
+    vec2 origin=(uEye.xz+uSun.xz*(depth/uSun.y))*(1./16.);
+    vec2 stepUV=(dir.xz-uSun.xz*(dir.y/uSun.y))*(min(d,19.)/48.);
+    for(int i=0;i<3;i++) {
+      float f=textureLod(uFocus,origin+stepUV*(float(i)+.57),3.67).r;
+      flux+=max(.0,f-.127);
+    }
+    flux=min(.168,flux*1.34)*(1.-smoothstep(26.,54.,depth));
+  }
+  float around = .19 + .81*pow(max(dot(dir,uSun),0.),2.);
   float fade = (1.-exp(-d*.13))*smoothstep(-.85,.32,dir.y);
-  return vec3(.51,.93,1.) * (.3*streak+.09*layers+.015*fine) * k*around*fade;
+  return vec3(.63,.94,1.) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
 }
 
 vec3 lampHaze(vec3 dir, float d) {
@@ -86,37 +103,14 @@ ${lighting}
 in vec2 uv;
 out vec4 pixel;
 
-vec2 ripples(vec2 p) {
-  vec2 drift = vec2(t*.014,-t*.011);
-  vec2 flow = texture(uAtlas,p*cycles(.043)+drift*.19).rg-.5;
-  vec2 a = texture(uAtlas,p*cycles(vec2(.066,.128))+drift*.51+flow*.14).rg;
-  vec2 b = texture(uAtlas,p.yx*cycles(vec2(.21,.094))-drift*.77+a*.095).rg;
-  vec2 c = texture(uAtlas,p*cycles(vec2(.18,.57))+drift+b*.071).gr;
-  return (a-.5)*.57 + (b-.5)*.35 + (c-.5)*.18;
-}
+${boundary}
 void main(){
   vec3 dir = normalize(uForward + uRight*uv.x*uScale.x + uUp*uv.y*uScale.y);
   vec3 col = seaHue(dir);
   float surf = depth/max(.0001,dir.y);
   float distanceToWater = min(surf,uFrame.z*1.35);
   if (dir.y > .005 && surf < uFrame.z*1.45) {
-    vec2 xz = uEye.xz + dir.xz*surf;
-    vec2 w = ripples(xz);
-    vec3 n = normalize(vec3(w.x,1.,w.y));
-    float facing = max(0.,dot(dir,n));
-    float snell = smoothstep(.61,.689,facing);
-    float foam = smoothstep(.56,.97, dot(dir,normalize(uSun+vec3(w.x,-length(w),w.y))));
-    float ripple = sat(.45+1.64*w.y-.31*w.x);
-    vec3 reflectSea = mix(vec3(.004,.091,.196),vec3(.028,.7,.76),ripple);
-    vec3 windowLight = mix(vec3(.31,.86,.98),vec3(1.13,1.17,1.14),.23+foam*.64);
-    vec3 glint = vec3(1.,.982,.84)*(.78*pow(foam,6.)*smoothstep(.35,.89,ripple)
-       + 1.75*pow(max(dot(dir,normalize(uSun+vec3(w.x,0.,w.y)*.47)),0.),410.));
-    float halo = pow(max(dot(dir,uSun),0.),21.);
-    vec3 sea = mix(reflectSea,windowLight,snell) + glint + halo*vec3(.17,.21,.19)*(.4+ripple);
-    sea *= mix(vec3(1.),vec3(1.35,.81,.62),uSea.z)*(.06+.94*day);
-    sea += vec3(.063,.14,.26)*(1.-day)*(.31+ripple*.42+foam*pow(foam,8.)*.86);
-    float clarity = exp(-surf*(.021+.012*uSea.w));
-    col = mix(col,sea,clarity * smoothstep(.0,.17,dir.y));
+    col = waterline(dir,surf,col);
   }
   if(uCount>0 && depth>40.) col += scatterLights(dir,distanceToWater);
   col += shafts(dir,distanceToWater) + lampHaze(dir,distanceToWater);
