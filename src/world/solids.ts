@@ -1,7 +1,7 @@
 import { add, clamp, cross, distance, dist2, dot, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
 import type { Bed } from './ocean.ts'
 
-type Shape = 'block' | 'round' | 'oval' | 'beam'
+type Shape = 'block' | 'round' | 'oval' | 'beam' | 'disc'
 interface Face {
   form:'face'
   p: Vec
@@ -17,6 +17,10 @@ export const block = (p: Vec,r: Vec,yaw = 0): Solid =>
   ({ form:'block',p,r,c:Math.cos(yaw),s:Math.sin(yaw) })
 export const cylinder = (p: Vec,r: number,h: number): Solid =>
   ({ form:'round',p,r:vec(r,h,r),c:1,s:0 })
+// Flat faces normal to the local Z axis. A capsule would extend beyond
+// each end by the radius, excluding the space directly in front of a face.
+export const disc = (p: Vec,r: number,halfLength: number,yaw=0): Solid =>
+  ({ form:'disc',p,r:vec(r,r,halfLength),c:Math.cos(yaw),s:Math.sin(yaw) })
 export const ellipsoid = (p: Vec,r: Vec): Solid => ({ form:'oval',p,r,c:1,s:0 })
 // A capsule stores its second endpoint in r, radius in c and inverse squared length in s.
 export const beam = (p: Vec,q: Vec,r: number): Solid =>
@@ -61,6 +65,11 @@ export function separation(solid: Solid, p: Vec) {
   if (form==='round') {
     const a = Math.hypot(dx,dz) - r.x
     return Math.min(0,Math.max(a,h)) + Math.hypot(Math.max(a,0),Math.max(h,0))
+  }
+  if (form==='disc') {
+    const radial=Math.hypot(dx*c-dz*s,y)-r.x
+    const axis=Math.abs(dx*s+dz*c)-r.z
+    return Math.min(0,Math.max(radial,axis))+Math.hypot(Math.max(radial,0),Math.max(axis,0))
   }
   const a = Math.abs(dx*c-dz*s) - r.x
   const b = Math.abs(dx*s+dz*c) - r.z
@@ -138,12 +147,19 @@ function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
   const base = bottom(space,p,r)
   if (base-p.y > r*.85) p = vec(start.x,p.y,start.z)
   p.y = clamp(p.y, bottom(space,p,r), surface-r)
-  if (obstacles.clearance(p) >= r && p.y >= base) return p
+  const clearance=obstacles.clearance(p)
+  if (clearance >= r && p.y >= base) return p
 
   const delta = .008
   const field = (x: number,y: number,z: number) => obstacles.clearance(vec(p.x+x,p.y+y,p.z+z))
   const normal = unit(vec(field(delta,0,0)-field(-delta,0,0),
     field(0,delta,0)-field(0,-delta,0),field(0,0,delta)-field(0,0,-delta)))
+  // Retain the valid fraction of a head-on step, independent of speed.
+  // At corners keep the regular slide fallback if another face blocks it.
+  if(clearance<r && dot(normal,d)<0) {
+    const contact=madd(p,normal,r-clearance+.00001)
+    if(dist2(start,contact)<=dot(d,d) && free(space,contact,r)) return contact
+  }
   const along = madd(d,normal,-Math.min(0,dot(d,normal)))
   for (const v of [along,vec(d.x,d.y,0),vec(0,d.y,d.z),vec(d.x,0,d.z),vec(0,d.y,0)]) {
     const next = add(start,v)

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PI, vec } from '../src/core/math.ts'
-import { beam, block, cylinder, ellipsoid, facet, free, Obstacles, separation, sweep, unobstructed } from '../src/world/solids.ts'
+import { beam, block, cylinder, disc, ellipsoid, facet, free, Obstacles, separation, sweep, unobstructed } from '../src/world/solids.ts'
 
 function space() { return { floor: (x:number) => -16 + Math.min(4,Math.max(0,x*1.4)), surface: -.4, obstacles: new Obstacles() } }
 
@@ -59,4 +59,18 @@ test('a sloping double-sided sheet blocks both ways and leaves its opposite corn
   }
   drop()
   assert.equal(sea.obstacles.bins.size,0)
+})
+
+test('a rotated flat-ended disc stops a sweep at its face and leaves its rim clear',()=>{
+  const s=space(),o=vec(0,-6,0)
+  const support=disc(o,1.5,.165,Math.PI/2)
+  const remove=s.obstacles.include([support])
+  assert(Math.abs(separation(support,vec(.365,-6,0))-.2)<1e-8)
+  assert(Math.abs(separation(support,vec(0,-6,1.76))-.26)<1e-8)
+  assert(separation(support,vec(0,-6,0))<0)
+  const p=sweep(s,vec(2,-6,0),vec(-5,0,0))
+  assert(p.x>=.455-1e-6 && p.x<.456)
+  assert(unobstructed(s,vec(1,-6,1.9),vec(-1,-6,1.9),.29))
+  remove()
+  assert.equal(s.obstacles.size,0)
 })
