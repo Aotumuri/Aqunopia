@@ -1,0 +1,44 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { PI, vec } from '../src/core/math.ts'
+import { beam, block, cylinder, ellipsoid, free, Obstacles, separation, sweep, unobstructed } from '../src/world/solids.ts'
+
+function space() { return { floor: (x:number) => -16 + Math.min(4,Math.max(0,x*1.4)), surface: -.4, obstacles: new Obstacles() } }
+
+test('a thin rotated wall stops high speed travel and permits a tangent escape', () => {
+  const sea = space()
+  const wall = block(vec(8,-5,0),vec(8,4,.015),PI/4)
+  const remove = sea.obstacles.include([wall])
+  const a = vec(0,-5,-8), b = vec(16,-5,8)
+  assert(!unobstructed(sea,a,b,.29))
+  const p = sweep(sea,a,vec(16,0,16))
+  assert(p.x < 8 && p.z < 0 && separation(wall,p)>=.29)
+  assert(free(sea,p,.29))
+  const q = sweep(sea,p,vec(0,0,-5))
+  assert(q.z < p.z-4)
+  remove()
+  assert.equal(sea.obstacles.bins.size,0)
+  assert(unobstructed(sea,a,b,.29))
+})
+
+test('spherical agents, thick posts and oblique spans use the same volume as movement', () => {
+  const sea = space()
+  for(const item of [cylinder(vec(0,-6,0),1,2),ellipsoid(vec(0,-6,0),vec(2,3,1)),
+    beam(vec(-2,-5,0),vec(2,-7,0),.3)]) {
+    const off = sea.obstacles.include([item])
+    for (const radius of [.09,.29,.8]) {
+      const end = sweep(sea,vec(0,-6,4),vec(0,0,-9),radius)
+      assert(end.z>0 && free(sea,end,radius))
+    }
+    off()
+  }
+})
+
+test('limits hold under simultaneous vertical and lateral commands', () => {
+  const sea = space()
+  const a = sweep(sea,vec(0,-7,0),vec(-3,100,1))
+  assert(a.y <= sea.surface-.29)
+  const b = sweep(sea,a,vec(9,-100,0))
+  assert(free(sea,b,.29))
+  assert(b.y >= sea.floor(b.x)+.29)
+})

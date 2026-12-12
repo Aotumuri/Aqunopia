@@ -1,0 +1,135 @@
+import { add, clamp, distance, dot, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import type { Bed } from './ocean.ts'
+
+type Shape = 'block' | 'round' | 'oval' | 'beam'
+export type Solid = { form: Shape, p: Vec, r: Vec, c: number, s: number }
+
+export const block = (p: Vec,r: Vec,yaw = 0): Solid =>
+  ({ form:'block',p,r,c:Math.cos(yaw),s:Math.sin(yaw) })
+export const cylinder = (p: Vec,r: number,h: number): Solid =>
+  ({ form:'round',p,r:vec(r,h,r),c:1,s:0 })
+export const ellipsoid = (p: Vec,r: Vec): Solid => ({ form:'oval',p,r,c:1,s:0 })
+// A capsule stores its second endpoint in r, radius in c and inverse squared length in s.
+export const beam = (p: Vec,q: Vec,r: number): Solid =>
+  ({ form:'beam',p,r:q,c:r,s:1/Math.max(.000001,distance(p,q)**2) })
+
+export function separation(solid: Solid, p: Vec) {
+  const {p:o,r,c,s,form} = solid
+  const dx = p.x-o.x, y = p.y-o.y, dz = p.z-o.z
+  if (form === 'beam') {
+    const a = r.x-o.x, b = r.y-o.y, d = r.z-o.z
+    const f = clamp((a*dx+b*y+d*dz)*s)
+    return Math.hypot(dx-a*f,y-b*f,dz-d*f) - c
+  }
+  if (form === 'oval') {
+    const x2 = (dx/r.x)**2, y2 = (y/r.y)**2, z2 = (dz/r.z)**2
+    const k = Math.sqrt(x2+y2+z2)
+    if (k < .0001) return -Math.min(r.x,r.y,r.z)
+    return k*(k-1)/Math.sqrt(x2/(r.x*r.x)+y2/(r.y*r.y)+z2/(r.z*r.z))
+  }
+  const h = Math.abs(y) - r.y
+  if (form==='round') {
+    const a = Math.hypot(dx,dz) - r.x
+    return Math.min(0,Math.max(a,h)) + Math.hypot(Math.max(a,0),Math.max(h,0))
+  }
+  const a = Math.abs(dx*c-dz*s) - r.x
+  const b = Math.abs(dx*s+dz*c) - r.z
+  return Math.min(0, Math.max(a,b,h)) + Math.hypot(Math.max(a,0),Math.max(h,0),Math.max(b,0))
+}
+
+// Insert by covered horizontal bounds, with a margin for short contact probes.
+// Tall spans still use their exact 3D distance in the narrow phase.
+const BIN = 8
+const key = (x: number,z: number) => x + '/' + z
+export class Obstacles {
+  bins = new Map<string, Set<Solid>>()
+  size = 0
+
+  include(items: Solid[]) {
+    const affected: [string,Solid][] = []
+    for (const item of items) {
+      const {p,r,c,form} = item
+      const a = form === 'beam' ? r : p
+      const extent = 2 + (form === 'beam' ? c : Math.hypot(r.x,r.z))
+      const xMin = Math.floor((Math.min(a.x,p.x)-extent)/BIN)
+      const xMax = Math.floor((Math.max(a.x,p.x)+extent)/BIN)
+      const zMin = Math.floor((Math.min(a.z,p.z)-extent)/BIN)
+      const zMax = Math.floor((Math.max(a.z,p.z)+extent)/BIN)
+      for (let i=xMin; i<=xMax; i++) for(let j=zMin; j<=zMax; j++) {
+        const k = key(i,j)
+        if (!this.bins.has(k)) this.bins.set(k,new Set())
+        this.bins.get(k)!.add(item)
+        affected.push([k,item])
+      }
+    }
+    this.size += items.length
+    return () => {
+      for (const [k,item] of affected) {
+        const bin = this.bins.get(k)!
+        bin.delete(item)
+        if (!bin.size) this.bins.delete(k)
+      }
+      this.size -= items.length
+    }
+  }
+
+  clearance(p: Vec) {
+    const bin = this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.z/BIN)))
+    let best = 2
+    if (bin) for (const item of bin) best = Math.min(best,separation(item,p))
+    return best
+  }
+}
+
+export interface WaterSpace {
+  floor: Bed
+  obstacles: Obstacles
+  surface: number
+}
+
+function bottom(space: WaterSpace, p: Vec, r: number) {
+  const {floor} = space
+  const center = floor(p.x,p.z)
+  const side = .8*r
+  return Math.max(center+r, Math.max(floor(p.x+side,p.z),floor(p.x-side,p.z),
+    floor(p.x,p.z+side),floor(p.x,p.z-side))+.6*r)
+}
+
+export function free(space: WaterSpace, p: Vec, r: number) {
+  return p.y <= space.surface-r && p.y >= bottom(space,p,r) && space.obstacles.clearance(p) >= r
+}
+
+function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
+  let p = add(start,d)
+  const {surface,obstacles} = space
+  const base = bottom(space,p,r)
+  if (base-p.y > r*.85) p = vec(start.x,p.y,start.z)
+  p.y = clamp(p.y, bottom(space,p,r), surface-r)
+  if (obstacles.clearance(p) >= r && p.y >= base) return p
+
+  const delta = .008
+  const field = (x: number,y: number,z: number) => obstacles.clearance(vec(p.x+x,p.y+y,p.z+z))
+  const normal = unit(vec(field(delta,0,0)-field(-delta,0,0),
+    field(0,delta,0)-field(0,-delta,0),field(0,0,delta)-field(0,0,-delta)))
+  const along = madd(d,normal,-Math.min(0,dot(d,normal)))
+  for (const v of [along,vec(d.x,d.y,0),vec(0,d.y,d.z),vec(d.x,0,d.z),vec(0,d.y,0)]) {
+    const next = add(start,v)
+    if (free(space,next,r)) return next
+  }
+  return start
+}
+
+export function sweep(space: WaterSpace, start: Vec, delta: Vec, r = .29) {
+  const n = Math.max(1,Math.ceil(Math.hypot(delta.x,delta.y,delta.z)/Math.min(r*.62,.18)))
+  const d = scale(delta,1/n)
+  let p = start
+  for (let i = 0; i < n; i++) p = step(space,p,d,r)
+  return p
+}
+
+export function unobstructed(space: WaterSpace, start: Vec, end: Vec, radius = .1) {
+  const v = sub(end,start)
+  const n = Math.ceil(distance(start,end)/Math.max(.15,Math.min(.55,2*radius)))
+  for (let i = 1; i <= n; i++) if (!free(space,madd(start,v,i/n),radius)) return false
+  return true
+}
