@@ -127,14 +127,16 @@ export class Pelagic {
       const yaw = PI/2-heading(a.velocity)
       const pitch = clamp(inclination(a.velocity),-.64,.64)
       const speed = length(a.velocity)
-      if(a.kind==='tang') {
+      if(a.kind==='tang' || a.kind==='ray') {
+        const ray=a.kind==='ray'
         const r=batches.r
         const pixels=r.canvas.height*a.size*factor/(2*r.sy*Math.max(.01,d))
-        if(pixels>=49 && r.visible(a.p,a.size*.68)) {
-          const tier=pixels>256 ? 0 : pixels>115 ? 1 : 2
+        if(pixels>=(ray?46:49) && r.visible(a.p,a.size*(ray?1.4:.68))) {
+          const width=ray?pixels*2:pixels
+          const tier=width>256 ? 0 : width>115 ? 1 : 2
           const motion={beat:a.beat,bank:a.bank,effort:Math.min(1.6,speed/species[a.kind].speed),
-            breath:a.phase+time*5.81}
-          if(r.swim(100+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
+            breath:a.phase+time*(ray?1.91:5.81)}
+          if(r.swim((ray?110:100)+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
         }
       }
       batches.add({model:a.kind,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,phase:a.phase,

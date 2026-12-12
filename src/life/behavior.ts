@@ -111,6 +111,32 @@ function feeler(a: Animal,c: Conditions,direction: Vec) {
   return unit(sub(a.nest.p,a.p))
 }
 
+// A ray's wings can span twice its body length. Probe the swept volume
+// on the current course before a distant steering target can turn the disc.
+function flight(a: Animal,c: Conditions,direction: Vec) {
+  const axis=look(heading(a.velocity)),wing=vec(-axis.z,0,axis.x)
+  const {space}=c
+  const s=a.size
+  let drift=0,lift=0
+  const room=space.surface-a.p.y
+  for(const lead of [-.26,.36,.79]) {
+    const center=madd(a.p,axis,lead*s)
+    for(const side of [-1,1]) {
+      const p=madd(center,wing,side*s*.791)
+      const bottom=space.floor(p.x,p.z)
+      const clearance=Math.min(space.obstacles.clearance(p),p.y-bottom)
+      if(clearance>.6*s) continue
+      const risk=clamp(1.86-clearance/(.44*s))
+      if(room>s*.743 && free(space,offset(p,0,s*.66,0),s*.38)) lift=Math.max(lift,risk)
+      drift-=side*risk*.81
+    }
+  }
+  const result=madd(direction,wing,clamp(drift,-1.3,1.3))
+  result.y=Math.max(direction.y,lift>0?.8*lift:-1)
+  if(room<s*.92) result.y=Math.min(result.y,(room/s-.74)*1.93)
+  return unit(result)
+}
+
 export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: number) {
   const type = species[a.kind]
   a.danger *= Math.exp(-dt*1.61)
@@ -118,7 +144,8 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   const work = .43+.56*quiet
   let force = add(patrol(a,c),neighbors(a,near,c.time))
   force = react(a,c,force)
-  const direction = feeler(a,c,unit(force))
+  const guide = feeler(a,c,unit(force))
+  const direction = a.kind==='ray'?flight(a,c,guide):guide
   const pulse = type.manner==='drift' ? .63+.37*Math.sin(c.time*2.4+a.phase) : 1
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
   const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
@@ -140,7 +167,9 @@ function banked(a: Animal,target: Vec,dt: number) {
   const turn=yaw+clamp(arc,-limit,limit)
   const lift=clamp(inclination(target),ray?-.41:-.63,ray?.41:.63)
   const axis=look(turn,pitch+clamp(lift-pitch,-rise,rise))
-  return scale(axis,Math.max(speed,ray?.186:.047))
+  if(!ray) return scale(axis,Math.max(speed,.047))
+  const prior=length(a.velocity)
+  return scale(axis,clamp(Math.max(speed,.461),prior-dt*.31,prior+dt*.58))
 }
 
 export function advance(a: Animal,c: Conditions,dt: number) {
