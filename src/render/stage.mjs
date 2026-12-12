@@ -5,6 +5,7 @@ import { dustFS, dustVS } from './particles.ts'
 import { resolveFS } from './resolve.ts'
 import { buffer } from './buffers.mjs'
 import { Rig } from './physical.mjs'
+import { Shadows } from './shadows.mjs'
 import { Library } from './library.mjs'
 import { ocean, advance } from './ocean.mjs'
 
@@ -53,15 +54,22 @@ export class Stage {
     this.dust=primitive(shader(dustVS,dustFS,u,{
       transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     }),true)
-    this.material=[false,true].map(value=>
-      shader(surfaceVS,surfaceFS,{...u,uInstanced:{value}},{side:T.DoubleSide}))
+    this.shadows=new Shadows(r,shader,u)
+    this.material=[false,true].map(value=>{
+      const mat=shader(surfaceVS,surfaceFS,{...u,...this.shadows.values,uInstanced:{value}},{side:T.DoubleSide})
+      mat.onBeforeRender=this.shadows.bind
+      return mat
+    })
     this.post=primitive(shader(backgroundVS,resolveFS,{
       uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
     },{depthTest:false,depthWrite:false}))
   }
 
   buffer(data,instanced) {
-    return buffer(data,instanced,this.material[+instanced],delta=>{this.bytes+=delta})
+    const mesh=buffer(data,instanced,this.material[+instanced],delta=>{this.bytes+=delta})
+    mesh.object.customDepthMaterial=this.shadows.depth[+instanced]
+    mesh.object.castShadow=true
+    return mesh
   }
 
   begin(view,f,width,height) {
@@ -88,15 +96,21 @@ export class Stage {
     this.dust.geometry.setDrawRange(0,f.quality.dust)
   }
 
-  draw(model,offset) {
+  get light() { return this.uniforms.uSun.value }
+
+  draw(model,offset,center,radius) {
     const o=model.object
+    if(!o.geometry.boundingSphere) {
+      o.geometry.boundingSphere=new T.Sphere(new T.Vector3().copy(center),radius)
+      o.frustumCulled=true
+    }
     o.matrix.setPosition(offset.x,offset.y,offset.z)
     o.matrixWorldNeedsUpdate=true
     this.scene.add(o)
   }
 
-  batch(model,items,count) {
-    model.update(items,count)
+  batch(model,items,count,casters) {
+    model.update(items,count,casters)
     this.scene.add(model.object)
   }
 
@@ -111,11 +125,12 @@ export class Stage {
     r.clear()
     scene.add(this.water,this.dust)
     if(this.library.instances.length) {
-      this.rig??=new Rig(r)
+      this.rig??=new Rig()
       this.rig.light(r,scene,this.uniforms,this.library.instances)
     } else {
       scene.environment=null
     }
+    this.shadows.attach(r,scene,this.uniforms,this.library.instances.length?this.rig:null,!!target)
     r.render(scene,camera)
     if(target) {
       r.setRenderTarget(null)
@@ -133,6 +148,7 @@ export class Stage {
     this.scene.clear()
     this.library.reset()
     this.rig?.dispose()
+    this.shadows.dispose()
     this.target?.dispose()
     this.uniforms.uAtlas.value.dispose()
     for(const obj of [this.water,this.dust,this.post]) {

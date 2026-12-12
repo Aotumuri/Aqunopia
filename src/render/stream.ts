@@ -132,8 +132,9 @@ export class TerrainStream {
     const horizontal = TILE*.5*(Math.abs(forward.x)+Math.abs(forward.z))
     for (const e of this.entries.values()) {
       const toward = dot(sub(e.mid,eye),forward)
-      if (toward + horizontal + e.halfHeight*Math.abs(forward.y)<.052) continue
-      if (this.r.visible(e.mid,e.radius)) this.r.draw(e.mesh,e.pos)
+      const facing=toward + horizontal + e.halfHeight*Math.abs(forward.y)>=.052
+      if ((facing && this.r.visible(e.mid,e.radius)) || this.r.casts(e.mid,e.radius))
+        this.r.draw(e.mesh,e.pos,e.mid,e.radius)
     }
   }
 

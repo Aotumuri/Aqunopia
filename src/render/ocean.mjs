@@ -29,7 +29,11 @@ export function ocean() {
 
 export function advance(u,view,f) {
   const {phase,daylight,warm}=sky(f.time)
-  const sun=unit(vec(Math.cos(phase)*.73,.395+.153*Math.sin(phase),-.92))
+  // Refraction at the mean surface constrains the direct beam to the
+  // visible sky window even at sunrise. Small waves modulate its irradiance.
+  const incident=unit(vec(Math.cos(phase)*.73,.19+.57*Math.max(0,Math.sin(phase)),-.92))
+  const x=incident.x/1.333, z=incident.z/1.333
+  const sun=vec(x,Math.sqrt(1-x*x-z*z),z)
   const near=x=>x-Math.round(x/4096)*4096
   u.uEye.value.set(near(f.eye.x),f.eye.y,near(f.eye.z))
   u.uSun.value.copy(sun)

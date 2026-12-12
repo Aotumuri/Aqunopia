@@ -76,16 +76,14 @@ export class Rig {
   fill=new T.PointLight(0xffffff,0,14,1.8)
   map=environment()
 
-  constructor(r) {
+  constructor() {
     const shadow=this.key.shadow
     shadow.mapSize.set(1024,1024)
     shadow.normalBias=.006
     shadow.bias=-.000134
     shadow.camera.near=.29
     this.key.castShadow=true
-    r.shadowMap.enabled=true
-    r.shadowMap.type=T.PCFShadowMap
-    r.shadowMap.autoUpdate=false
+    this.key.shadow.autoUpdate=false
   }
 
   light(r,scene,u,instances) {
@@ -93,6 +91,7 @@ export class Rig {
     const {x:h,y:day,z:warm}=u.uSea.value
     const daylight=day*Math.exp(-.022*h)
     const lamps=this.local(u,instances)
+    key.castShadow=key.intensity>0 && instances[0].obj.position.lengthSq()<625 && !!r.getRenderTarget()
     scene.environment=this.map
     scene.environmentIntensity=.02+daylight*.73+lamps*.33
     ambient.intensity=.093+.78*daylight+.33*lamps
@@ -106,10 +105,10 @@ export class Rig {
     // frame even if no caster moved relative to the local light.
     const shape=instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
       ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(',')).join('|')
-    if(shape!==this.signature || !key.shadow.map ||
-      instances.some(item=>item.changed && item.obj.position.lengthSq()<225)) {
+    if(key.castShadow && (shape!==this.signature || !key.shadow.map ||
+      instances.some(item=>item.changed && item.obj.position.lengthSq()<225))) {
       this.signature=shape
-      r.shadowMap.needsUpdate=true
+      r.shadowMap.needsUpdate=key.shadow.needsUpdate=true
     }
     key.updateMatrixWorld()
     key.target.updateMatrixWorld()

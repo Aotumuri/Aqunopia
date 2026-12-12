@@ -18,6 +18,7 @@ interface Group {
   buffer: BufferMesh
   data: Float32Array
   count: number
+  casters: number
   used: number
 }
 
@@ -39,18 +40,20 @@ export class Batches {
     const {r} = this
     const {p,size,model} = item
     const distanceSq = dist2(p,r.eye)
-    if (distanceSq > (r.reach+visibleSize)**2 || !r.visible(p,visibleSize*1.45)) return
+    const cast=r.casts(p,visibleSize*1.45)
+    const inView=r.visible(p,visibleSize*1.45)
+    if (distanceSq > (r.reach+visibleSize)**2 || (!cast && !inView)) return
     const ratio = distanceSq/(visibleSize*visibleSize)
     if (ratio > 64000) return
     const footprint = this.r.canvas.height / (2 * this.r.sy)
     const pixels = footprint / Math.sqrt(Math.max(ratio,.01))
     if (pixels*scale<1.35) return
-    const lod = pixels>82 ? 0 : pixels>25 ? 1 : 2
+    const lod = !inView ? 2 : pixels>82 ? 0 : pixels>25 ? 1 : 2
     const id = model+lod
     let group = this.groups.get(id)
     if (!group) {
       const buffer = r.mesh(this.factories[model](lod),true)
-      group = { buffer, data:new Float32Array(8*16), count:0, used:0 }
+      group = { buffer, data:new Float32Array(8*16), count:0, casters:0, used:0 }
       this.groups.set(id,group)
     }
     if (group.count*8 >= group.data.length) {
@@ -58,7 +61,8 @@ export class Batches {
       bigger.set(group.data)
       group.data = bigger
     }
-    const a = group.data, k = group.count*8
+    const a = group.data, k = (cast ? group.casters++ : group.count)*8
+    if(k!==group.count*8) a.copyWithin(group.count*8,k,k+8)
     a[k] = p.x-r.eye.x
     a[k+1] = p.y-r.eye.y
     a[k+2] = p.z-r.eye.z
@@ -79,9 +83,9 @@ export class Batches {
         this.groups.delete(id)
         continue
       }
-      this.r.batch(g.buffer,g.data,g.count)
+      this.r.batch(g.buffer,g.data,g.count,g.casters)
       this.instances += g.count
-      g.count = 0
+      g.count = g.casters = 0
     }
     this.frame++
   }

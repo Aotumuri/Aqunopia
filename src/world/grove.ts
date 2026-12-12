@@ -48,7 +48,7 @@ export class Grove {
     const {r} = batches
     this.nearest.length = 0
     for (const {mid,radius,garden} of this.tiles.values()) {
-      if (!garden.items.length || !r.visible(mid,radius)) continue
+      if (!garden.items.length || !(r.visible(mid,radius) || r.casts(mid,radius))) continue
       for (const plant of garden.items) {
         const d2 = dist2(r.eye,plant.p)
         const reach = Math.min(82,plant.size*32+14,r.reach*.88)

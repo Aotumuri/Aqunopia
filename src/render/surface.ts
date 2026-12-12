@@ -1,3 +1,4 @@
+import { receiveShade } from './shade.ts'
 import { lighting } from './lights.ts'
 import { optics, uniforms } from './water.ts'
 
@@ -12,6 +13,9 @@ layout(location=4) in vec2 flex;
 layout(location=5) in vec4 center;
 layout(location=6) in vec4 pose;
 uniform mat4 modelMatrix;
+#ifdef OCCLUDER
+uniform mat4 projectionMatrix, viewMatrix;
+#endif
 uniform bool uInstanced;
 out vec3 vPoint, vNormal, vColor, vHaze;
 out vec3 vUv;
@@ -62,6 +66,9 @@ void main() {
     }
   }
   p += modelMatrix[3].xyz;
+#ifdef OCCLUDER
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+#else
   vPoint = p;
   vHaze = vec3(0.);
   if(uCount>0 && depth>40.) {
@@ -74,6 +81,7 @@ void main() {
   float far = uFrame.z*2.2;
   gl_Position = vec4(dot(p,uRight)/uScale.x, dot(p,uUp)/uScale.y,
     ((far+near)*z-2.*near*far)/(far-near),z);
+#endif
 }`
 
 export const focusLight = `
@@ -88,6 +96,7 @@ float caustic(vec3 p, float h) {
 `
 
 export const surfaceFS = `#version 300 es
+${receiveShade}
 ${uniforms}
 ${optics}
 ${lighting}
@@ -209,7 +218,8 @@ void main() {
   float gloss = .018, glow = 0.;
   vec3 color = material(p,n,gloss,glow);
   float up = sat(.52+.48*n.y);
-  float diffuse = max(.0,dot(n,uSun));
+  float occlusion = shadeAt(vPoint,n);
+  float diffuse = max(.0,dot(n,uSun)) * (1.-occlusion*.93);
   float caustics = h<84. && day>.12 ? caustic(p,h) : 0.;
   vec3 sunColor = mix(vec3(1.,1.,.89),vec3(1.19,.77,.53),uSea.z);
   vec3 falloff = exp(-vec3(.029,.017,.012)*h);
@@ -219,10 +229,11 @@ void main() {
   if(uCount>0) light += radiance(vPoint,n,dir,gloss)*(.71+.83*dim);
   light += (vec3(.013,.034,.08)+dim*vec3(.044,.113,.134))*(.34+up);
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
+  light *= 1.-occlusion*(uShade==1?.34:.64);
   float beam = smoothstep(.79,.991,dot(dir,uForward)) * uFrame.y / (1.+.0096*d*d);
   light += vec3(1.35,1.28,1.09)*beam*(.21+max(0.,dot(-dir,n)));
   float edge = pow(1.-abs(dot(dir,n)),3.);
-  float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.);
+  float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
   if(vMat==2 || vMat==4 || vMat==3 || vMat==17) {
     float backscatter = max(.0,dot(dir,uSun));

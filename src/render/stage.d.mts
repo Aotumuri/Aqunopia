@@ -11,6 +11,7 @@ export interface ModelPose {
 export class Stage {
   constructor(canvas: HTMLCanvasElement)
   readonly gl: WebGL2RenderingContext
+  readonly light: Vec
   readonly bytes: number
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
@@ -21,8 +22,8 @@ export class Stage {
   place(id: number, offset: Vec, yaw: number, roll: number, scale: number): ModelPose | undefined
   buffer(data: Geometry, instanced: boolean): BufferMesh
   begin(view: Renderer, frame: Frame, width: number, height: number): void
-  draw(model: BufferMesh, offset: Vec): void
-  batch(model: BufferMesh, items: Float32Array, count: number): void
+  draw(model: BufferMesh, offset: Vec, center: Vec, radius: number): void
+  batch(model: BufferMesh, items: Float32Array, count: number, casters: number): void
   end(): {calls: number, triangles: number}
   dispose(): void
 }

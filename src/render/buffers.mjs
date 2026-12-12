@@ -19,11 +19,19 @@ export function buffer(data, instanced, material, account) {
   object.matrixAutoUpdate=false
   const size=data.vertices.byteLength+indices.byteLength
   let stream, released=false
+  let visible=0,shaded=0
+  if(instanced) {
+    object.onBeforeShadow=()=>{g.instanceCount=shaded}
+    object.onAfterShadow=()=>{g.instanceCount=visible}
+  }
   account(size)
   return {
     object,
     get bytes(){return size+(stream?.array.byteLength??0)},
-    update(items,count) {
+    update(items,count,casters) {
+      object.castShadow=casters>0
+      shaded=casters
+      visible=count
       if(stream?.array!==items) {
         if(stream) {
           // WebGL buffers cannot resize in place. Invalidate the old VAO and

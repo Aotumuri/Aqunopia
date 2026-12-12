@@ -30,6 +30,7 @@ export class Renderer {
   sy = 1
   eye = vec()
   reach = 0
+  shaded = false
   calls = 0
   triangles = 0
   get assets() { return this.stage.library }
@@ -69,15 +70,28 @@ export class Renderer {
     this.up = cross(this.right,this.forward)
     this.eye = f.eye
     this.reach = f.quality.reach
+    this.shaded = f.quality.detail
     this.stage.begin(this,f,width,height)
   }
 
-  draw(model: BufferMesh, origin: Vec) {
-    this.stage.draw(model,sub(origin,this.eye))
+  // A 36 m wide local map fades over its outer tenth. Include nearby
+  // off-screen objects so turning past a branch cannot erase its shadow.
+  casts(p: Vec,radius: number) {
+    if(!this.shaded) return false
+    const x=p.x-this.eye.x-this.forward.x*7
+    const y=p.y-this.eye.y-this.forward.y*7
+    const z=p.z-this.eye.z-this.forward.z*7
+    const light=this.stage.light
+    const d=x*light.x+y*light.y+z*light.z
+    return d>-23-radius && d<49+radius && (x*x+y*y+z*z-d*d)<(22+radius)**2
   }
 
-  batch(model: BufferMesh, items: Float32Array, count: number) {
-    if(count) this.stage.batch(model,items,count)
+  draw(model: BufferMesh, origin: Vec, center: Vec, radius: number) {
+    this.stage.draw(model,sub(origin,this.eye),sub(center,origin),radius)
+  }
+
+  batch(model: BufferMesh, items: Float32Array, count: number, casters: number) {
+    if(count) this.stage.batch(model,items,count,casters)
   }
 
   place(id: number, origin: Vec, yaw: number, roll=0, size=1) {
