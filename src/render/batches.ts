@@ -42,7 +42,9 @@ export class Batches {
     if (distanceSq > (r.reach+visibleSize)**2 || !r.visible(p,visibleSize*1.45)) return
     const ratio = distanceSq/(visibleSize*visibleSize)
     if (ratio > 64000) return
-    const lod = ratio<75 ? 0 : ratio<780 ? 1 : 2
+    const footprint = this.r.canvas.height / (2 * this.r.sy)
+    const pixels = footprint / Math.sqrt(Math.max(ratio,.01))
+    const lod = pixels>76 ? 0 : pixels>23 ? 1 : 2
     const id = model+lod
     let group = this.groups.get(id)
     if (!group) {

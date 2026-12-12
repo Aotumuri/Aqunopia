@@ -17,7 +17,7 @@ export interface Garden {
 }
 
 export type PlantFilter = (p: Vec) => boolean
-const bushes = ['antler','fan','sponge','gold','peony','lobe','violet','antler','gold']
+const bushes = ['antler','fan','sponge','gold','peony','lobe','violet','ember','indigo']
 const plants = ['eelgrass','eelgrass','ribbon']
 
 export function growTile(seed: number, bed: Bed, tx: number, tz: number, excluded?: PlantFilter): Garden {
@@ -53,12 +53,13 @@ export function growTile(seed: number, bed: Bed, tx: number, tz: number, exclude
     }
   }
   // Calcareous outcrops on both sides of a navigable opening.
-  for (const [x,z,h] of [[-3.85,-4,1.97],[4,-5,1.61],[-5.7,-8.8,1.24],
+  for (const [x,z,h] of [[-3.85,-4,1.97],[4,-5,1.61],[-5.7,-8.8,1.36],
     [6.1,-9.1,1.96],[-2.9,-3.25,1.28],[3.1,-3.4,1.49],[7.5,-14.5,2]]) {
     if (Math.floor(x/TILE)!==tx || Math.floor(z/TILE)!==tz) continue
     const p = vec(x,bed(x,z),z)
     place('boulder',p,h,true,0)
-    place(x<0?'fan':'antler',offset(p,0,.55*h,0),h*1.25,true,0,.37)
+    const accent = x<0 ? (z< -5?'gold':z < -3.5?'fan':'violet') : (z< -8?'sponge':z< -4?'ember':'peony')
+    place(accent,offset(p,0,.55*h,0),h*1.05,true,0,.37+x*.12)
     tuft(x*.89,z-1.1,h*.81,true)
   }
 

@@ -50,7 +50,7 @@ void main() {
     n = place(n,a,b);
     vColor *= pose.w;
     if(mat==3 || mat==17) {
-      float w = sin(t*.97+center.x*.52+center.z*.6+point.y*3.+pose.z*.14);
+      float w = sin(t*.97+(center.x+uEye.x)*.52+(center.z+uEye.z)*.6+point.y*3.+pose.z*.14);
       float bend = center.w*flex.x;
       p.xz += vec2(.103+.087*w,.057*cos(t*.83+point.y*2.6+pose.z)) * bend;
       n.x += w*.18;
@@ -117,10 +117,12 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     float pore = length(fract(q*46.+a.rg*.82)-.5);
     c *= (.8+.33*a.g+.15*a.a) * (.84+.16*smoothstep(.05,.33,pore));
     n = normalize(n+(a.rgb-.45)*.35);
-    gloss = .075;
+    glow = vMat==2 ? .23 : .085;
+    gloss = .12;
   } else if (vMat==3 || vMat==17) {
     float vein = pow(max(0.,1.-abs(uv.x-.5)*10.),2.);
     c *= .74+.31*uv.y+.28*vein+.064*sin(uv.x*19.+uv.y*52.);
+    glow = .102;
     gloss = .095;
   } else if (vMat>=5 && vMat<=9) {
     vec2 scales = fract(uv*vec2(54.,36.));

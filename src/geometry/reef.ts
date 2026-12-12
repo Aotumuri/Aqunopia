@@ -7,7 +7,7 @@ import { lathe, oval, pipe, polar } from './shapes.ts'
 function staghorn(lod: number, fan: boolean, color: Color, seed: number) {
   const mesh = new Mesh(), rnd = random(seed)
   const tip: Color = fan ? [1,.47,.36] : [1,.82,.63]
-  const sides = [6,4,3][lod]
+  const sides = [5,4,3][lod]
   function grow(at: Vec, a: number, len: number, r: number, k: number, theta: number) {
     const lean = fan ? Math.sin(a) : .73*Math.sin(a)
     const dir = fan ? vec(lean,Math.max(.05,Math.cos(a)),(rnd()-.5)*.32)
@@ -19,13 +19,13 @@ function staghorn(lod: number, fan: boolean, color: Color, seed: number) {
     if (k <= (fan ? 5 : 3)-lod) {
       const last = k === (fan ? 5 : 3)-lod
       const top = last ? lerp(at,end,1+lod*.58) : end
-      if (!lod) pipe(mesh,[at,mid,top,lerp(at,top,1.05)],[r*1.28,r,r*.76,last?.002:r*.73],bark,Mat.coral,sides)
+      if (!lod) pipe(mesh,[at,mid,top],[r*1.24,r,last?.003:r*.71],bark,Mat.coral,sides)
       else pipe(mesh,[at,top],[r*1.32,last?.003:r*.8],bark,Mat.coral,sides)
     }
     if (k === (fan?5:3)) return
     const branches = fan || k > 1 ? 2 : 3
     for(let j=0;j<branches;j++) {
-      const spread = (j ? 1 : -1)*(.26+rnd()*.53)
+      const spread = (j ? 1 : -1)*(.2+rnd()*.51)
       const next = fan ? a*.78+spread : .13+rnd()*.94
       grow(lerp(at,end,.72+rnd()*.28),next,len*(.64+rnd()*.27),r*.69,k+1,theta+TAU*j/branches+rnd()*.61)
     }
@@ -41,12 +41,12 @@ function staghorn(lod: number, fan: boolean, color: Color, seed: number) {
 // Overlapping scalloped plates grow outward, with a thin white lip and a shaded underside.
 function plates(lod: number, color: Color, seed: number) {
   const mesh = new Mesh(), rnd = random(seed)
-  for(let i=0; i<7; i++) {
+  for(let i=0; i<7; i+=lod+1) {
     const a = i*2.399, size = .29+rnd()*.27
     const center = polar(a,.3*(1-i/8),i*.076)
     const phase = rnd()*TAU
     const base = tint(color,.79+rnd()*.28)
-    mesh.patch([40,22,12][lod],lod===0?8:4,(u,v) => {
+    mesh.patch([32,15,8][lod],[8,4,2][lod],(u,v) => {
       const angle = u*TAU
       const k = v < .5 ? v*2 : 2-v*2
       const r = (.035+.965*k)*size*(1+.096*Math.sin(angle*5+phase)+.037*Math.cos(angle*13))
@@ -61,12 +61,12 @@ function plates(lod: number, color: Color, seed: number) {
 
 function sponge(lod: number) {
   const mesh = new Mesh(), rnd = random(92)
-  for(let i=0; i<6; i++) {
+  for(let i=0; i<(lod===2?3:6); i++) {
     const c = polar(i*2.4,.12+rnd()*.19), r = .06+rnd()*.095
     const h = .26+rnd()*.55
     const p: [number,number][] = [[r*.74,-.06],[r,.1],[r*1.15,h*.6],[r*.94,h*.91],
       [r,h*.97],[r*.9,h],[r*.69,h*.96],[r*.63,h*.86],[.002,h*.38]]
-    lathe(mesh,c,p,[.996,.475,.158],Mat.coral,[16,10,6][lod],0,TAU,
+    lathe(mesh,c,lod ? [p[0],p[2],p[5],p[7],p[8]] : p,[.996,.475,.158],Mat.coral,[14,7,4][lod],0,TAU,
       {light:(_u,v) => v>.77 ? .31 : .67+.5*v})
   }
   return mesh.finish()
@@ -75,19 +75,21 @@ function sponge(lod: number) {
 function lobe(lod: number) {
   const mesh = new Mesh()
   const rnd = random(74)
-  for (let i=0;i<9;i++) {
+  for (let i=0;i<9;i+=lod+1) {
     const r = .13+rnd()*.22
     const p = polar(i*2.4,i*.044,.31-i*.032)
-    oval(mesh,p,vec(r,r*1.16,r),tint([.64,.73,.42],.8+rnd()*.32),Mat.shell,[16,9,5][lod])
+    oval(mesh,p,vec(r,r*1.16,r),tint([.64,.73,.42],.8+rnd()*.32),Mat.shell,[13,7,4][lod])
   }
   return mesh.finish()
 }
 
 export const reefs = {
   antler: (lod: number) => staghorn(lod,false,[.92,.32,.21],790),
+  ember: (lod: number) => staghorn(lod,false,[1,.145,.063],1552),
   violet: (lod: number) => staghorn(lod,false,[.49,.28,.79],601),
   fan: (lod: number) => staghorn(lod,true,[.86,.046,.19],304),
   gold: (lod: number) => plates(lod,[.97,.55,.146],19),
+  indigo: (lod: number) => plates(lod,[.46,.37,.73],897),
   peony: (lod: number) => plates(lod,[.855,.19,.32],38),
   sponge, lobe,
 }
