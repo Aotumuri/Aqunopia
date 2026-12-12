@@ -56,7 +56,8 @@ export class Grove {
         if (!plant.fixed && plant.priority>quality.density && d2>144) continue
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
-        batches.add(plant,fade*growth)
+        const shallowRock = plant.model==='boulder' && plant.p.y>-61
+        batches.add(shallowRock ? {...plant,model:'limestone'} : plant,fade*growth)
         if (d2<324) this.nearest.push(plant)
       }
     }

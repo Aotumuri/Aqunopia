@@ -1,7 +1,7 @@
 import { add, lerp, mix, offset, PI, scale, TAU, tint, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
-import { lathe, oval, pipe, polar } from './shapes.ts'
+import { oval, pipe, polar } from './shapes.ts'
 
 function distantBranches(fan: boolean, color: Color, seed: number) {
   const mesh = new Mesh(), rnd = random(seed)
@@ -37,12 +37,14 @@ function staghorn(lod: number, fan: boolean, color: Color, seed: number) {
       : polar(theta,lean,Math.cos(a))
     const end = add(at,scale(dir,len))
     const mid = offset(lerp(at,end,.57),(rnd()-.5)*len*.2,0,(rnd()-.5)*len*.18)
-    const fade = Math.min(1,at.y*.86)
+    const fade = Math.min(1,Math.max(0,at.y)*1.02)
     const bark: Color = [mix(color[0],tip[0],fade),mix(color[1],tip[1],fade),mix(color[2],tip[2],fade)]
     if (k <= (fan ? 5 : 3)-lod) {
       const last = k === (fan ? 5 : 3)-lod
       const top = last ? lerp(at,end,1+lod*.58) : end
-      if (!lod) pipe(mesh,[at,mid,top],[r*1.24,r,last?.003:r*.71],bark,Mat.coral,sides)
+      if (!lod && last) pipe(mesh,[at,mid,lerp(mid,top,.87),top],[r*1.1,r*.82,r*.63,r*.15],
+        bark,Mat.coral,sides,{light:(_u,v)=>.84+.28*v})
+      else if (!lod) pipe(mesh,[at,mid,top],[r*1.19,r,r*.71],bark,Mat.coral,sides)
       else pipe(mesh,[at,top],[r*1.32,last?.003:r*.8],bark,Mat.coral,sides)
     }
     if (k === (fan?5:3)) return
@@ -86,11 +88,19 @@ function sponge(lod: number) {
   const mesh = new Mesh(), rnd = random(92)
   for(let i=0; i<(lod===2?3:6); i++) {
     const c = polar(i*2.4,.12+rnd()*.19), r = .06+rnd()*.095
-    const h = .26+rnd()*.55
-    const p: [number,number][] = [[r*.74,-.06],[r,.1],[r*1.15,h*.6],[r*.94,h*.91],
-      [r,h*.97],[r*.9,h],[r*.69,h*.96],[r*.63,h*.86],[.002,h*.38]]
-    lathe(mesh,c,lod ? [p[0],p[2],p[5],p[7],p[8]] : p,[.996,.475,.158],Mat.coral,[14,7,4][lod],0,TAU,
-      {light:(_u,v) => v>.77 ? .31 : .67+.5*v})
+    const h = .34+rnd()*.5
+    const p: [number,number][] = [[r*.68,-.09],[r,.08],[r*1.02,h*.54],[r*.88,h*.9],
+      [r,h*.964],[r*.86,h],[r*.67,h*.97],[r*.61,h*.85],[.001,h*.38]]
+    const rings=lod===2 ? [p[0],p[2],p[5],p[7],p[8]] : p
+    mesh.patch([18,10,6][lod],rings.length-1,(u,v)=>{
+      const [width,y]=rings[Math.round(v*(rings.length-1))]
+      const a=u*TAU
+      const d=1+.112*Math.sin(a*3+y*7)+.051*Math.cos(a*7+i)
+      const lean=scale(c,y*y*.94)
+      const lift=y+.032*Math.sin(a*2+i)*y+.096*Math.cos(a-i)*y
+      return add(add(c,lean),polar(a,width*d,lift))
+    },(u,v)=>v>.49 && v<.73 ? [1,.719,.356] : tint([.985,.403,.092],.73+.21*Math.sin(11*u+i)+.37*v),
+      Mat.coral,{wrap:true,light:(_u,v)=>v>.77 ? .25 : .66+.53*v})
   }
   return mesh.finish()
 }
