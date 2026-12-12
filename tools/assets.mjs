@@ -4,7 +4,13 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile, realpath } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-const approved=[]
+import { readFileSync } from 'node:fs'
+import { registry } from './registry.mjs'
+
+const manifest=new URL('../assets/manifest.json',import.meta.url)
+const approved=Array.from(registry(readFileSync(manifest,'utf8')),([id,sha256])=>({
+  id,sha256,source:new URL(id+'.glb',manifest),
+}))
 const extensions=new Set([
   'EXT_meshopt_compression','KHR_mesh_quantization','KHR_texture_transform',
   'KHR_materials_emissive_strength','KHR_materials_ior','KHR_materials_specular',
