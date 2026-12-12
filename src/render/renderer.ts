@@ -116,7 +116,7 @@ export class Renderer {
     const gl = this.gl
     gl.bindVertexArray(model.vao)
     this.scene.vector('uOffset',sub(origin,this.eye))
-    gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0)
+    gl.drawElements(gl.TRIANGLES,model.count,model.indexType,0)
     this.triangles += model.count/3
     this.calls++
   }
@@ -129,7 +129,7 @@ export class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER,items,gl.DYNAMIC_DRAW,0,count*8)
     this.scene.vector('uOffset',vec())
     this.scene.integer('uInstanced',1)
-    gl.drawElementsInstanced(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0,count)
+    gl.drawElementsInstanced(gl.TRIANGLES,model.count,model.indexType,0,count)
     this.scene.integer('uInstanced',0)
     this.triangles += model.count*count/3
     this.calls++

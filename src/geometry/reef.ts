@@ -3,8 +3,31 @@ import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { lathe, oval, pipe, polar } from './shapes.ts'
 
+function distantBranches(fan: boolean, color: Color, seed: number) {
+  const mesh = new Mesh(), rnd = random(seed)
+  for(let j=0;j<(fan?5:7);j++) {
+    const angle = fan ? (j-2)*.4 : rnd()*.74
+    const bearing = fan ? PI/2 : j*2.4
+    const end = polar(bearing,Math.sin(angle)*.86,(.6+.27*rnd())*Math.cos(angle))
+    const width = fan ? .024 : .059
+    const side = fan ? PI/2 : bearing+PI/2
+    mesh.patch(1,2,(u,v)=>add(scale(end,v),polar(side,(u-.5)*width*(2.8-v*2.6))),
+      (_u,v)=>tint(color,.8+.37*v),Mat.coral)
+    for(const k of [-1,1]) {
+      const root = scale(end,.34+.22*rnd())
+      const tip = add(scale(end,.88),polar(side,k*(.1+.15*rnd()),.082))
+      mesh.patch(1,1,(u,v)=>add(lerp(root,tip,v),polar(side,(u-.5)*width*(1.7-1.48*v))),
+        color,Mat.coral)
+    }
+  }
+  return mesh.finish()
+}
+
 // Growth axes fork upward. Tips are paler and nodes thicken where branches join.
 function staghorn(lod: number, fan: boolean, color: Color, seed: number) {
+  // At less than a finger's width on screen, preserve branching silhouettes
+  // with two-sided tapered ribbons instead of tiny subpixel cylinders.
+  if(lod===2) return distantBranches(fan,color,seed)
   const mesh = new Mesh(), rnd = random(seed)
   const tip: Color = fan ? [1,.47,.36] : [1,.82,.63]
   const sides = [5,4,3][lod]
@@ -46,7 +69,7 @@ function plates(lod: number, color: Color, seed: number) {
     const center = polar(a,.3*(1-i/8),i*.076)
     const phase = rnd()*TAU
     const base = tint(color,.79+rnd()*.28)
-    mesh.patch([32,15,8][lod],[8,4,2][lod],(u,v) => {
+    mesh.patch([32,14,7][lod],[8,4,2][lod],(u,v) => {
       const angle = u*TAU
       const k = v < .5 ? v*2 : 2-v*2
       const r = (.035+.965*k)*size*(1+.096*Math.sin(angle*5+phase)+.037*Math.cos(angle*13))

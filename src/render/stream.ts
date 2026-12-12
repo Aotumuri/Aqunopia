@@ -12,6 +12,7 @@ interface Entry {
   pos: Vec
   mid: Vec
   radius: number
+  halfHeight: number
 }
 
 type Task = TileRequest & { priority: number }
@@ -82,7 +83,7 @@ export class TerrainStream {
     this.entries.set(key,{
       mesh:this.r.mesh(data),lod,pos:vec(x*TILE,0,z*TILE),
       mid:vec((x+.5)*TILE,data.lo+h,(z+.5)*TILE),
-      radius:Math.hypot(.71*TILE,h)+1,
+      radius:Math.hypot(.71*TILE,h)+1, halfHeight:h+1+2*(1<<lod),
     })
     if (want.lod !== lod) this.queue.unshift(want)
   }
@@ -126,8 +127,14 @@ export class TerrainStream {
       while (this.queue.length && performance.now()<deadline)
         this.accept(generate(this.seed,this.bed,this.queue.shift()!))
     }
-    for (const e of this.entries.values())
+    // Tighten the forward bound for tiles immediately behind the camera.
+    // Their horizontal bounding circles overlap at the four-tile junction.
+    const horizontal = TILE*.5*(Math.abs(forward.x)+Math.abs(forward.z))
+    for (const e of this.entries.values()) {
+      const toward = dot(sub(e.mid,eye),forward)
+      if (toward + horizontal + e.halfHeight*Math.abs(forward.y)<.052) continue
       if (this.r.visible(e.mid,e.radius)) this.r.draw(e.mesh,e.pos)
+    }
   }
 
   dispose() {

@@ -46,6 +46,7 @@ export interface BufferMesh {
   instances: WebGLBuffer | null
   count: number
   bytes: number
+  indexType: number
 }
 
 export function upload(gl: GL, data: Geometry, instanced = false): BufferMesh {
@@ -56,7 +57,10 @@ export function upload(gl: GL, data: Geometry, instanced = false): BufferMesh {
   gl.bindBuffer(gl.ARRAY_BUFFER,positions)
   gl.bufferData(gl.ARRAY_BUFFER,data.vertices,gl.STATIC_DRAW)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,triangles)
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.indices,gl.STATIC_DRAW)
+  // WebGL reserves the largest value for fixed primitive restart.
+  const small = data.vertices.length/STRIDE <= 65535
+  const list = small ? new Uint16Array(data.indices) : data.indices
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,list,gl.STATIC_DRAW)
   for (let i = 0; i < 5; i++) {
     gl.enableVertexAttribArray(i)
     gl.vertexAttribPointer(i, i===4 ? 2 : 3,gl.FLOAT,false,STRIDE*4,i*12)
@@ -73,7 +77,8 @@ export function upload(gl: GL, data: Geometry, instanced = false): BufferMesh {
   gl.bindVertexArray(null)
   return {
     vao, instances, count:data.indices.length,
-    bytes: data.vertices.byteLength + data.indices.byteLength,
+    bytes: data.vertices.byteLength + list.byteLength,
+    indexType:small ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
     dispose() {
       gl.deleteVertexArray(vao)
       gl.deleteBuffer(positions)

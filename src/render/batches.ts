@@ -44,7 +44,8 @@ export class Batches {
     if (ratio > 64000) return
     const footprint = this.r.canvas.height / (2 * this.r.sy)
     const pixels = footprint / Math.sqrt(Math.max(ratio,.01))
-    const lod = pixels>76 ? 0 : pixels>23 ? 1 : 2
+    if (pixels*scale<1.35) return
+    const lod = pixels>82 ? 0 : pixels>25 ? 1 : 2
     const id = model+lod
     let group = this.groups.get(id)
     if (!group) {

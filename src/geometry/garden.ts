@@ -28,8 +28,8 @@ function blades(lod: number, color: Color, count: number, seed: number) {
     const h = .36+rnd()*.65, lean = .05 + rnd()*.41
     const width = (.017+.035*rnd())*(count>12?1:2.4)
     const c = tint(color,.72+rnd()*.48)
-    if (i >= count/(1+lod*.8)) continue
-    mesh.patch(lod?1:2,[8,5,3][lod],(u,v) => {
+    if (i >= count/[1,1.8,4][lod]) continue
+    mesh.patch(lod?1:2,[8,5,2][lod],(u,v) => {
       const d = width*(2*u-1)*Math.pow(1.002-v,.57)
       const center = add(root,polar(a,lean*v*v,h*v))
       return add(center,polar(a+PI/2+.46*Math.sin(5*v),d,.034*Math.sin(PI*v)))
