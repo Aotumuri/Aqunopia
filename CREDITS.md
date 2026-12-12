@@ -47,3 +47,10 @@ For every new input record its name, author, original link, date, changes, licen
 
 Reference footage is observed for physical and artistic study only. No frames,
 textures or models from those references are part of this project.
+
+The parasol jelly is an original Blender model. The form and motion studies
+consulted [MBARI’s crown jelly observations](https://www.mbari.org/animal/deep-sea-crown-jelly/),
+[oral anatomy photographed by lifefish](https://stockarch.com/images/nature/underwater/moon-jelly-structure-6694.html)
+and [Gemmell et al. on free swimming](https://pmc.ncbi.nlm.nih.gov/articles/PMC3816424/).
+These are reference links. The mesh, joint weights and surface fields are
+original, with no imported media or measurements sampled from the images.
