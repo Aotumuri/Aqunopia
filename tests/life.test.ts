@@ -51,6 +51,13 @@ test('a reef shoal swims, steers around solids and tolerates close inspection', 
   assert.equal(clipped,0)
 })
 
+test('the initial stock is immediately visible when restoring late in a cycle',()=>{
+  const {eye,space}=setup()
+  const sea=new Pelagic(seedKey(OFFICIAL),space,{})
+  sea.refresh(eye,1283)
+  assert.ok(sea.animals.length>0 && sea.animals.every(a=>1283-a.born>1.13))
+})
+
 test('population losses persist only until local recruitment', () => {
   const {sea,eye} = setup()
   const key = sea.animals[0].key

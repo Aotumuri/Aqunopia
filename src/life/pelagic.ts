@@ -74,7 +74,10 @@ export class Pelagic {
         const key = n.key+'#'+i
         if (this.losses[key]>time) continue
         const a = old.get(key) ?? spawn(this.space,this.seed,key,n,time)
-        if (a) active.push(a)
+        if (a) {
+          if(this.last===-Infinity) a.born=time-1.2
+          active.push(a)
+        }
       }
       if (active.length>=MAX_LIFE) break
     }
