@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cleanPng } from '../tools/png.mjs'
 import { verifyLibraries } from '../tools/libraries.mjs'
 
 const meshopt='EXT_meshopt_compression'
@@ -55,7 +56,10 @@ function writer(g,codec) {
     a.bufferView=views.push(v)-1
   }
   function finish(view) {
-    for(const img of g.images??[]) img.bufferView=views.push(append(view(img.bufferView)))-1
+    for(const img of g.images??[]) {
+      assert.equal(img.mimeType,'image/png')
+      img.bufferView=views.push(append(cleanPng(view(img.bufferView))))-1
+    }
     g.bufferViews=views
     g.buffers=[{byteLength:offset},{byteLength:decoded,extensions:{[meshopt]:{fallback:true}}}]
     g.extensionsRequired=[meshopt,quant,transform]
