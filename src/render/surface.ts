@@ -1,0 +1,168 @@
+import { optics, uniforms } from './water.ts'
+
+export const surfaceVS = `#version 300 es
+${uniforms}
+layout(location=0) in vec3 point;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec3 albedo;
+layout(location=3) in vec3 info;
+layout(location=4) in vec2 flex;
+layout(location=5) in vec4 center;
+layout(location=6) in vec4 pose;
+uniform vec3 uOffset;
+uniform bool uInstanced;
+out vec3 vPoint, vNormal, vColor;
+out vec3 vUv;
+flat out int vMat;
+
+vec3 place(vec3 p, vec2 a, vec2 b) {
+  vec3 q = vec3(b.x*p.x-b.y*p.y,b.y*p.x+b.x*p.y,p.z);
+  return vec3(a.x*q.x+a.y*q.z,q.y,a.x*q.z-a.y*q.x);
+}
+
+void main() {
+  vec3 p = point;
+  vec3 n = normal;
+  int mat = int(info.x+.5);
+  vMat = mat;
+  vUv = vec3(info.yz,flex.y);
+  vColor = albedo;
+  if(uInstanced) {
+    float cycle = t*(2.35 + 2.6/(.18+center.w)) + pose.z;
+    if(mat>=5 && mat<=7) {
+      float tail = max(0.,.31-p.x);
+      float phase = cycle + p.x*5.8;
+      p.z += sin(phase)*tail*tail*.21;
+      p.y += cos(phase*.5)*flex.x*.036;
+      n.x -= .53*tail*n.z*cos(phase);
+    } else if(mat==8) {
+      p.y += flex.x*sin(t*2.22+pose.z-abs(p.z)*3.15);
+      n.z -= sign(p.z)*flex.x*.5*cos(t*2.22+pose.z-abs(p.z)*3.15);
+    } else if(mat==9) {
+      float pulse = .5+.5*sin(t*2.4+pose.z);
+      p.xz *= 1.-.16*pulse;
+      p.y *= 1.+.13*pulse;
+      p.x += flex.x*sin(t*2.1+point.y*5.+pose.z);
+    }
+    vec2 a = vec2(cos(pose.x),sin(pose.x));
+    vec2 b = vec2(cos(pose.y),sin(pose.y));
+    p = center.xyz + place(p*center.w,a,b);
+    n = place(n,a,b);
+    vColor *= pose.w;
+    if(mat==3 || mat==17) {
+      float w = sin(t*.97+center.x*.52+center.z*.6+point.y*3.+pose.z*.14);
+      float bend = center.w*flex.x;
+      p.xz += vec2(.103+.087*w,.057*cos(t*.83+point.y*2.6+pose.z)) * bend;
+      n.x += w*.18;
+    }
+  }
+  p += uOffset;
+  vPoint = p;
+  vNormal = n;
+  float z = dot(p,uForward);
+  float near = .052;
+  float far = uFrame.z*2.2;
+  gl_Position = vec4(dot(p,uRight)/uScale.x, dot(p,uUp)/uScale.y,
+    ((far+near)*z-2.*near*far)/(far-near),z);
+}`
+
+export const surfaceFS = `#version 300 es
+${uniforms}
+${optics}
+in vec3 vPoint, vNormal, vColor;
+in vec3 vUv;
+flat in int vMat;
+out vec4 pixel;
+
+float caustic(vec3 p, float h) {
+  vec2 q = (p.xz-uSun.xz*p.y*.57)*.125;
+  vec2 drift = vec2(t*.018,-t*.009);
+  vec2 disp = texture(uAtlas,q*.36+drift*.44).rg-.5;
+  float a = texture(uAtlas,q+disp*.14+drift).b;
+  float b = texture(uAtlas,q.yx*.69-drift+disp*.13).b;
+  return (a*.68+b*.41+1.35*a*b) * exp(-.048*h);
+}
+
+vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
+  vec3 c = vColor;
+  vec2 uv = vUv.xy;
+  vec2 q = p.xz+vec2(.63,.85)*p.y;
+  if (vMat==0 || vMat==1) {
+    vec4 a = texture(uAtlas,q*.107);
+    vec4 b = texture(uAtlas,q*.68+a.rg*.084);
+    float stone = vMat==1 ? 1. : smoothstep(.45,.77,uv.y+.37*uv.x + a.g*.65 - .06);
+    float grain = texture(uAtlas,q*.29).a;
+    float sediment = sin(p.x*4.8+p.z*16.2+a.r*5.8+sin(p.z*.57)*2.1+t*.003);
+    float ripple = pow(.5+.5*sediment,3.);
+    c *= .88+.15*a.r+.093*grain+.065*ripple;
+    vec3 mineral = mix(vec3(.091,.13,.155),vec3(.55,.49,.4),
+      smoothstep(.18,.83,a.r*.5+b.g*.5));
+    mineral *= .67+.37*grain+.19*b.a;
+    mineral = mix(mineral, vec3(.24,.39,.225),smoothstep(.43,.88,a.g)*max(n.y,0.)*.8);
+    c = mix(c,vMat==1 ? mineral*vColor*1.84 : mineral,stone);
+    n = normalize(n + vec3((b.r-.5), (a.g-.5), (b.g-.5))*(.13+.91*stone)
+      + vec3(.03,0.,.093)*(1.-stone)*sediment);
+  } else if (vMat==2 || vMat==4) {
+    vec4 a = texture(uAtlas,q*1.77);
+    float pore = length(fract(q*46.+a.rg*.82)-.5);
+    c *= (.8+.33*a.g+.15*a.a) * (.84+.16*smoothstep(.05,.33,pore));
+    n = normalize(n+(a.rgb-.45)*.35);
+    gloss = .075;
+  } else if (vMat==3 || vMat==17) {
+    float vein = pow(max(0.,1.-abs(uv.x-.5)*10.),2.);
+    c *= .74+.31*uv.y+.28*vein+.064*sin(uv.x*19.+uv.y*52.);
+    gloss = .095;
+  } else if (vMat>=5 && vMat<=9) {
+    vec2 scales = fract(uv*vec2(54.,36.));
+    float fleck = smoothstep(.43,.5,length(scales-.5));
+    if (vMat==5) c *= 1.-.082*fleck;
+    if (vMat==6) c *= .91+.09*sin(uv.x*71.);
+    gloss = vMat==7 ? .94 : .32;
+    if (vMat==9) glow = .43;
+  } else if (vMat>=10) {
+    vec4 a = texture(uAtlas,q*.091);
+    vec4 b = texture(uAtlas,q*.64);
+    float crust = smoothstep(.6,.83,a.r*.55+b.r*.32+a.g*.2);
+    if(vMat==13) { glow = 1.; return c; }
+    if(vMat==14) { glow = .3; gloss = .7; }
+    else if (vMat==11) { gloss = .36; c *= .8+.36*b.g; }
+    else if (vMat==12 || vMat==15) { c *= .61+.37*a.r+.33*b.a; }
+    else { gloss = .16; c *= .9+.15*b.r; }
+    c = mix(c,vec3(.117,.214,.18),crust*.8);
+    n = normalize(n+(b.rgb-.5)*(.046+crust*.63));
+  }
+  return c;
+}
+
+void main() {
+  float d = length(vPoint);
+  vec3 dir = vPoint/max(d,.001);
+  vec3 p = vPoint + uEye;
+  float h = max(0.,depth-vPoint.y);
+  vec3 n = vNormal*inversesqrt(max(dot(vNormal,vNormal),.000001));
+  if(dot(n,dir)>0.) n = -n;
+  float gloss = .018, glow = 0.;
+  vec3 color = material(p,n,gloss,glow);
+  float up = sat(.52+.48*n.y);
+  float diffuse = max(.0,dot(n,uSun));
+  float caustics = h<84. && day>.12 ? caustic(p,h) : 0.;
+  vec3 sunColor = mix(vec3(1.,1.,.89),vec3(1.19,.77,.53),uSea.z);
+  vec3 falloff = exp(-vec3(.043,.018,.012)*h);
+  vec3 ambient = mix(vec3(.091,.17,.24),vec3(.38,.62,.7),up);
+  vec3 light = (ambient + sunColor*diffuse*(.76+caustics*1.12)) * day * falloff;
+  light += vec3(.013,.034,.08)*(.34+up);
+  float beam = smoothstep(.81,.984,dot(dir,uForward)) * uFrame.y / (1.+.037*d*d);
+  light += vec3(1.35,1.28,1.09)*beam*(.21+max(0.,dot(-dir,n)));
+  float edge = pow(1.-abs(dot(dir,n)),3.);
+  float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.);
+  vec3 col = color * mix(light,vec3(1.),glow)*vUv.z;
+  col += gloss*(glint+.27*edge)*(day*falloff+beam);
+  col += glow*color*.24;
+  vec3 haze = seaHue(dir);
+  float density = .018 + .019*uSea.w;
+  vec3 pass = exp(-vec3(1.46,.83,.72)*d*density);
+  pass *= 1.-smoothstep(.53,1.,d/uFrame.z);
+  col = mix(haze,col,pass);
+  col += shafts(dir,d) + lampHaze(dir,d);
+  pixel = vec4(grade(col),1.);
+}`
