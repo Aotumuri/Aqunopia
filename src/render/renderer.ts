@@ -1,6 +1,7 @@
 import { cross, dot, look, sub, unit, vec, type Vec } from '../core/math.ts'
 import { seaLevel, sky, type Habitat } from '../world/ocean.ts'
 import { waterTexture } from './atlas.ts'
+import { Resolve } from './resolve.ts'
 import { Program, upload, type BufferMesh } from './gl.ts'
 import { backgroundFS, backgroundVS } from './water.ts'
 import { surfaceFS, surfaceVS } from './surface.ts'
@@ -27,6 +28,7 @@ export class Renderer {
   scene: Program
   dust: Program
   atlas: WebGLTexture
+  resolve: Resolve
   forward = vec()
   right = vec()
   up = vec()
@@ -37,16 +39,20 @@ export class Renderer {
   calls = 0
   triangles = 0
   gpuBytes = 0
+  maxSide: number
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { alpha:false, antialias:false, powerPreference:'high-performance' })
     if (!gl) throw new Error('WebGL 2')
     this.canvas = canvas
     this.gl = gl
+    this.maxSide=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+      ...gl.getParameter(gl.MAX_VIEWPORT_DIMS))
     this.water = new Program(gl,backgroundVS,backgroundFS)
     this.scene = new Program(gl,surfaceVS,surfaceFS)
     this.dust = new Program(gl,dustVS,dustFS)
     this.atlas = waterTexture(gl)
+    this.resolve = new Resolve(gl)
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     gl.clearColor(.012,.13,.21,1)
@@ -74,7 +80,8 @@ export class Renderer {
 
   begin(f: Frame) {
     const {gl,canvas} = this
-    const px = Math.min(f.quality.ratio,window.devicePixelRatio || 1)
+    const px = Math.min(f.quality.ratio,window.devicePixelRatio || 1,
+      this.maxSide/Math.max(1,innerWidth,innerHeight), Math.sqrt(8_400_000/Math.max(1,innerWidth*innerHeight)))
     const width = Math.max(1,Math.floor(window.innerWidth*px))
     const height = Math.max(1,Math.floor(window.innerHeight*px))
     if (canvas.width!==width || canvas.height!==height) {
@@ -82,6 +89,7 @@ export class Renderer {
       canvas.height = height
       gl.viewport(0,0,width,height)
     }
+    this.resolve.begin(f.quality.detail,width,height)
     this.sy = Math.tan(f.fov*Math.PI/360)
     this.sx = this.sy * width/height
     this.forward = look(f.yaw,f.pitch)
@@ -147,10 +155,12 @@ export class Renderer {
     gl.drawArrays(gl.POINTS,0,quality.dust)
     gl.depthMask(true)
     gl.disable(gl.BLEND)
-    this.calls += 2
+    this.resolve.end(this.reach*2.2)
+    this.calls += this.resolve.target ? 3 : 2
   }
 
   dispose() {
+    this.resolve.dispose()
     this.water.dispose()
     this.scene.dispose()
     this.dust.dispose()

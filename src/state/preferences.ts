@@ -4,7 +4,7 @@ import type { Quality } from '../render/quality.ts'
 const key = 'aqunopia.preferences.1'
 const limits = {
   ratio:[.5,2],reach:[65,226],density:[.3,1],population:[.32,1],dust:[0,3000],
-} as const satisfies Record<Exclude<keyof Quality,'rays'>,readonly [number,number]>
+} as const satisfies Record<Exclude<keyof Quality,'rays'|'detail'>,readonly [number,number]>
 
 function within(value: unknown, lo: number,hi: number): value is number {
   return typeof value==='number' && value>=lo && value<=hi
@@ -26,7 +26,8 @@ export function preferences(language: string, raw?: string|null): Options {
       const [lo,hi]=limits[name]
       if(within(p.tuning?.[name],lo,hi)) o.tuning[name]=p.tuning[name]
     }
-    if(typeof p.tuning?.rays==='boolean') o.tuning.rays=p.tuning.rays
+    for(const key of ['rays','detail'] as const)
+      if(typeof p.tuning?.[key]==='boolean') o.tuning[key]=p.tuning[key]
   } catch { /* Use defaults for unreadable settings. */ }
   // Sound always needs a fresh gesture in this tab.
   return o

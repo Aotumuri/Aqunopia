@@ -1,10 +1,10 @@
 import { clamp } from '../core/math.ts'
 
 export const presets = {
-  low:    { ratio: .76, reach: 83, population: .55, density: .57, rays: false, dust: 320 },
-  medium: { ratio: 1, reach: 124, population: .8, density: .8, rays: true, dust: 810 },
-  high:   { ratio: 1.4, reach: 166, population: 1, density: 1, rays: true, dust: 1536 },
-  ultra:  { ratio: 2, reach: 226, population: 1, density: 1, rays: true, dust: 2400 },
+  low:    { ratio: .76, reach: 83, population: .55, density: .57, rays: false, detail: false, dust: 320 },
+  medium: { ratio: 1, reach: 124, population: .8, density: .8, rays: true, detail: false, dust: 810 },
+  high:   { ratio: 1.4, reach: 166, population: 1, density: 1, rays: true, detail: true, dust: 1536 },
+  ultra:  { ratio: 2, reach: 226, population: 1, density: 1, rays: true, detail: true, dust: 2400 },
 }
 export type Quality = typeof presets.medium
 export type Tier = keyof typeof presets | 'auto'

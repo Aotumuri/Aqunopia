@@ -41,6 +41,7 @@ export function settingsPanel(host: Host, refresh: ()=>void) {
       v=>key==='density'||key==='population' ? Math.round(v*100)+'%' : String(v)))
   }
   advanced.append(toggle('rays',tr('rays'),q.rays,v=>{o.tuning.rays=v;apply()}),
+    toggle('detail',tr('detail'),q.detail,v=>{o.tuning.detail=v;apply()}),
     button(tr('reset'),()=>{o.tuning={};apply();refresh()}))
   panel.append(advanced,
     range('fov',tr('fov'),o.fov,45,97,1,v=>{o.fov=v;apply()},v=>v+'°'),

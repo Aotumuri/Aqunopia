@@ -40,6 +40,7 @@ const copy = {
   low:['軽量','Low'], medium:['標準','Medium'], high:['高画質','High'], ultra:['最高画質','Ultra'],
   advanced:['個別設定','Fine adjustments'], reset:['個別設定をリセット','Reset adjustments'],
   ratio:['描画倍率','Resolution scale'], reach:['視界の距離','View distance'], rays:['光の筋','Sun shafts'],
+  detail:['輪郭と接触影','Edge smoothing and contact shadows'],
   density:['植生の密度','Vegetation density'], population:['生物の密度','Marine life density'],
   dust:['浮遊物','Particles'], fov:['視野角','Field of view'], sensitivity:['視点感度','Look sensitivity'],
   gentle:['威圧的な接近を緩和','Reduce intimidating encounters'],
