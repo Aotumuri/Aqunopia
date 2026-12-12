@@ -4,6 +4,7 @@ import type { Plant } from './garden.ts'
 
 type Tint = readonly [number,number,number]
 const morphs: Readonly<Record<string,readonly [number,Tint]>>={
+  fan:[20,[1.09,1.27,.83]],
   ember:[10,[1.27,.89,.72]],
   antler:[10,[1.04,1.96,1.16]],
   violet:[10,[.46,.94,5.04]],
@@ -21,5 +22,5 @@ export function colony(r:Renderer,plant:Plant,scale:number,distanceSq:number) {
   const [base,tint]=variant
   const id=base+(pixels>164?0:pixels>66?1:2)
   return r.assets.plant(id,sub(p,r.eye),yaw,extent,
-    [tint[0]*tone,tint[1]*tone*(1+.28*Math.sin(phase)),tint[2]*tone*(1+.31*Math.cos(phase))])
+    [tint[0]*tone,tint[1]*tone*(1+.28*Math.sin(phase)),tint[2]*tone*(1+.31*Math.cos(phase))],model==='fan')
 }

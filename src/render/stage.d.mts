@@ -17,7 +17,7 @@ export class Stage {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly pending: number, readonly requests: number, readonly failures: number
     readonly instances: ReadonlyArray<{id:number}>
-    plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[]): boolean
+    plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean
     readonly populations: ReadonlyMap<number,number>
     reset(): void
   }

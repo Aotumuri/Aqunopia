@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { flexible } from './fronds.mjs'
 
 // The instance buffers have a different lifetime from the imported GLB.
 // The owning library disposes geometry, maps and materials only once.
@@ -11,11 +12,14 @@ export class Colonies {
   color=new T.Color()
   size=new T.Vector3()
 
-  constructor(root,account) {
+  constructor(root,account,sway) {
     this.account=account
     root.updateMatrixWorld(true)
+    this.depth=new Map()
     root.traverse(o=>{
-      if(o.isMesh) this.parts.push({source:o,matrix:o.matrixWorld.clone()})
+      if(!o.isMesh) return
+      if(sway && !this.depth.has(o.material)) this.depth.set(o.material,flexible(o.material,sway))
+      this.parts.push({source:o,matrix:o.matrixWorld.clone()})
     })
   }
 
@@ -25,6 +29,7 @@ export class Colonies {
       const {geometry,material}=part.source
       const obj=new T.InstancedMesh(geometry,material,capacity)
       obj.castShadow=obj.receiveShadow=true
+      obj.customDepthMaterial=this.depth.get(material)
       obj.frustumCulled=false
       obj.matrixAutoUpdate=false
       obj.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -71,6 +76,7 @@ export class Colonies {
       obj?.removeFromParent()
       obj?.dispose()
     }
+    for(const depth of this.depth.values()) depth.dispose()
     this.account(-this.capacity*76*this.parts.length)
   }
 }

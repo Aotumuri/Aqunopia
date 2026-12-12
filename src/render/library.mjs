@@ -170,10 +170,10 @@ export class Library {
     return rec
   }
 
-  plant(id,offset,yaw,size,tint) {
+  plant(id,offset,yaw,size,tint,sway=false) {
     const rec=this.request(id,true)
     if(!rec) return false
-    rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b})
+    rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null)
     rec.group.plant(offset,yaw,size,tint)
     return true
   }
