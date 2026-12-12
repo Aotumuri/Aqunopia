@@ -100,7 +100,7 @@ export class Renderer {
     this.calls = this.triangles = 0
 
     const {phase,daylight,warm} = sky(f.time)
-    const sun = unit(vec(Math.cos(phase)*.65, .59+.15*Math.sin(phase),-.86))
+    const sun = unit(vec(Math.cos(phase)*.73, .395+.153*Math.sin(phase),-.92))
     const near = (x: number) => x - Math.round(x/4096)*4096
     const eye = vec(near(f.eye.x),f.eye.y,near(f.eye.z))
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)

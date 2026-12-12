@@ -11,22 +11,27 @@ uniform sampler2D uAtlas;
 #define day uSea.y
 #define depth uSea.x
 float sat(float x){return clamp(x,0.,1.);}
+// Match the 4096 m floating origin used for periodic surface detail.
+float cycles(float f){return floor(f*4096.+.5)/4096.;}
+vec2 cycles(vec2 f){return floor(f*4096.+.5)/4096.;}
+float wave(float f){return cycles(f/6.2831853)*6.2831853;}
 `
 
 export const optics = `
 vec3 seaHue(vec3 dir) {
   float above = sat(dir.y*.88+.46);
   float clear = exp(-depth*.009);
-  vec3 shallow = mix(vec3(.008,.156,.29),vec3(.014,.695,.82),pow(above,1.25));
+  vec3 shallow = mix(vec3(.006,.108,.282),vec3(.026,.75,.81),pow(above,1.25));
   vec3 blue = mix(vec3(.008,.035,.108),vec3(.016,.32,.59),above);
   vec3 tone = mix(blue,shallow,exp(-depth*.032));
   tone = mix(tone, tone*vec3(1.65,1.06,.68),uZone.z*.88);
   tone = mix(tone, vec3(.24,.64,.76)*(.29+above*.65),uZone.x*.63);
   tone = mix(tone, vec3(.13,.18,.25)*(.58+above*.44),uZone.y*.74);
   float mu = max(dot(dir,uSun),0.);
-  vec3 scatter = vec3(.14,.235,.245) * pow(mu,5.) + vec3(.62,.55,.32)*pow(mu,56.);
+  vec3 scatter = vec3(.123,.267,.241) * pow(mu,5.) + vec3(.72,.66,.45)*pow(mu,52.);
   vec3 gold = mix(vec3(1.),vec3(1.48,.87,.65),uSea.z);
-  return vec3(.003,.01,.023) + (tone + scatter*exp(-depth*.024)) * gold
+  vec3 moon = vec3(.052,.099,.205)*pow(above,2.)*(1.-day)*exp(-depth*.041);
+  return vec3(.003,.01,.023) + moon + (tone + scatter*exp(-depth*.024)) * gold
      * (.04+.96*clear) * (.082+.918*day);
 }
 
@@ -39,13 +44,14 @@ vec3 shafts(vec3 dir, float d) {
   vec3 up = cross(side,uSun);
   vec2 p = vec2(dot(dir,side),dot(dir,up));
   vec2 uv = p/(.28 + abs(p.y));
-  vec2 drift = uEye.xz*.009 + vec2(t*.003,-t*.002);
-  vec2 bands = texture(uAtlas,uv*vec2(.93,.059)+drift).rg;
+  vec2 drift = uEye.xz*cycles(.009) + vec2(t*.003,-t*.002);
+  vec2 bands = texture(uAtlas,uv*vec2(.84,.058)+drift).rg;
   float fine = texture(uAtlas,uv*vec2(2.27,.11)-drift*.65).g;
-  float streak = smoothstep(.38,.83,bands.x*.64+bands.y*.18+fine*.18);
+  float streak = smoothstep(.39,.78,bands.x*.65+bands.y*.16+fine*.19);
+  float layers = smoothstep(.46,.85,fine*.73+bands.y*.27);
   float around = .14 + .86*pow(max(dot(dir,uSun),0.),2.);
   float fade = (1.-exp(-d*.13))*smoothstep(-.85,.32,dir.y);
-  return vec3(.42,.92,1.) * (.26*streak+.035*fine) * k*around*fade;
+  return vec3(.51,.93,1.) * (.3*streak+.09*layers+.015*fine) * k*around*fade;
 }
 
 vec3 lampHaze(vec3 dir, float d) {
@@ -55,7 +61,7 @@ vec3 lampHaze(vec3 dir, float d) {
 
 vec3 grade(vec3 c) {
   c = max(c,vec3(0.));
-  c = c * (1.09 + .08*c)/(1.+.19*c*c);
+  c = c*(1.08+.08*c)/(1.+.16*c*c);
   return clamp(c,0.,1.);
 }
 `
@@ -76,10 +82,10 @@ out vec4 pixel;
 
 vec2 ripples(vec2 p) {
   vec2 drift = vec2(t*.014,-t*.011);
-  vec2 flow = texture(uAtlas,p*.043+drift*.19).rg-.5;
-  vec2 a = texture(uAtlas,p*vec2(.066,.128)+drift*.51+flow*.14).rg;
-  vec2 b = texture(uAtlas,p.yx*vec2(.21,.094)-drift*.77+a*.095).rg;
-  vec2 c = texture(uAtlas,p*vec2(.18,.57)+drift+b*.071).gr;
+  vec2 flow = texture(uAtlas,p*cycles(.043)+drift*.19).rg-.5;
+  vec2 a = texture(uAtlas,p*cycles(vec2(.066,.128))+drift*.51+flow*.14).rg;
+  vec2 b = texture(uAtlas,p.yx*cycles(vec2(.21,.094))-drift*.77+a*.095).rg;
+  vec2 c = texture(uAtlas,p*cycles(vec2(.18,.57))+drift+b*.071).gr;
   return (a-.5)*.57 + (b-.5)*.35 + (c-.5)*.18;
 }
 void main(){
@@ -93,14 +99,16 @@ void main(){
     vec3 n = normalize(vec3(w.x,1.,w.y));
     float facing = max(0.,dot(dir,n));
     float snell = smoothstep(.61,.689,facing);
-    float foam = smoothstep(.52,.96, dot(dir,normalize(uSun+vec3(w.x,-length(w),w.y))));
+    float foam = smoothstep(.56,.97, dot(dir,normalize(uSun+vec3(w.x,-length(w),w.y))));
     float ripple = sat(.45+1.64*w.y-.31*w.x);
-    vec3 reflectSea = mix(vec3(.006,.113,.228),vec3(.023,.69,.74),ripple);
+    vec3 reflectSea = mix(vec3(.004,.091,.196),vec3(.028,.7,.76),ripple);
     vec3 windowLight = mix(vec3(.31,.86,.98),vec3(1.13,1.17,1.14),.23+foam*.64);
-    vec3 glint = vec3(1.,.982,.84)*(.82*pow(foam,6.)*smoothstep(.4,.89,ripple)
+    vec3 glint = vec3(1.,.982,.84)*(.78*pow(foam,6.)*smoothstep(.35,.89,ripple)
        + 1.75*pow(max(dot(dir,normalize(uSun+vec3(w.x,0.,w.y)*.47)),0.),410.));
-    vec3 sea = mix(reflectSea,windowLight,snell) + glint;
+    float halo = pow(max(dot(dir,uSun),0.),21.);
+    vec3 sea = mix(reflectSea,windowLight,snell) + glint + halo*vec3(.17,.21,.19)*(.4+ripple);
     sea *= mix(vec3(1.),vec3(1.35,.81,.62),uSea.z)*(.06+.94*day);
+    sea += vec3(.063,.14,.26)*(1.-day)*(.31+ripple*.42+foam*pow(foam,8.)*.86);
     float clarity = exp(-surf*(.021+.012*uSea.w));
     col = mix(col,sea,clarity * smoothstep(.0,.17,dir.y));
   }

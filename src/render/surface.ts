@@ -53,7 +53,7 @@ void main() {
     n = place(n,a,b);
     vColor *= pose.w;
     if(mat==3 || mat==17) {
-      float w = sin(t*.97+(center.x+uEye.x)*.52+(center.z+uEye.z)*.6+point.y*3.+pose.z*.14);
+      float w = sin(t*.97+(center.x+uEye.x)*wave(.52)+(center.z+uEye.z)*wave(.6)+point.y*3.+pose.z*.14);
       float bend = center.w*flex.x;
       p.xz += vec2(.103+.087*w,.057*cos(t*.83+point.y*2.6+pose.z)) * bend;
       n.x += w*.18;
@@ -80,9 +80,9 @@ out vec4 pixel;
 float caustic(vec3 p, float h) {
   vec2 q = (p.xz-uSun.xz*p.y*.57)*.125;
   vec2 drift = vec2(t*.018,-t*.009);
-  vec2 disp = texture(uAtlas,q*.36+drift*.44).rg-.5;
+  vec2 disp = texture(uAtlas,q*(184./512.)+drift*.44).rg-.5;
   float a = texture(uAtlas,q+disp*.14+drift).b;
-  float b = texture(uAtlas,q.yx*.69-drift+disp*.13).b;
+  float b = texture(uAtlas,q.yx*(353./512.)-drift+disp*.13).b;
   return (a*.68+b*.41+1.35*a*b) * exp(-.048*h);
 }
 
@@ -130,27 +130,32 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     vec3 weights = n*n;
     weights *= weights;
     weights /= max(dot(weights,vec3(1.)),.001);
-    vec4 a = strata(p*.157,weights);
-    vec4 b = strata(p*.69+a.rgr*.08,weights);
+    vec4 a = strata(p*cycles(.157),weights);
+    vec4 b = strata(p*cycles(.69)+a.rgr*.08,weights);
     float stone = vMat==1 ? 1. : smoothstep(.51,.86,uv.y+.29*uv.x + a.g*.54 - .12);
     float grain = b.a;
-    float sediment = sin(p.x*4.8+p.z*16.2+a.r*5.8+sin(p.z*.57)*2.1+t*.003);
+    float sediment = sin(p.x*wave(4.8)+p.z*wave(16.2)+a.r*5.8+sin(p.z*wave(.57))*2.1+t*.003);
     float ripple = pow(.5+.5*sediment,3.);
-    c *= vec3(1.08,1.0,.94)*(.78+.23*a.r+.131*grain+.119*ripple);
-    vec3 mineral = mix(vec3(.091,.13,.155),vec3(.55,.49,.4),
-      smoothstep(.18,.83,a.r*.5+b.g*.5));
+    c *= vec3(1.14,.999,.905)*(.75+.248*a.r+.136*grain+.112*ripple);
+    vec3 mineral = mix(vec3(.11,.17,.20),vec3(.68,.57,.47),
+      smoothstep(.29,.72,a.r*.5+b.g*.5));
     float seam = smoothstep(.36,.48,abs(fract(.86*p.y+.2*a.g+.3*a.r)-.5));
-    mineral *= .72+.43*grain+.18*b.g-.19*seam;
-    mineral = mix(mineral, vec3(.24,.39,.225),smoothstep(.43,.88,a.g)*max(n.y,0.)*.8);
-    c = mix(c,vMat==1 ? mineral*vColor*1.84 : mineral,stone);
+    mineral *= .68+.51*grain+.22*b.g-.25*seam;
+    float lichen = smoothstep(.52,.76,a.g*.64+b.r*.36+.12*(grain-.5));
+    vec3 colony = mix(vec3(.29,.112,.21),vec3(.74,.37,.32),smoothstep(.27,.71,b.g));
+    mineral = mix(mineral,colony,lichen*.73);
+    mineral = mix(mineral, vec3(.31,.47,.262),smoothstep(.33,.78,b.g)*max(n.y,0.)*.71);
+    c = mix(c,vMat==1 ? mineral*vColor*2.19 : mineral,stone);
     n = normalize(n + vec3((b.r-.5), (a.g-.5), (b.g-.5))*(.13+.91*stone)
       + vec3(.03,0.,.093)*(1.-stone)*sediment);
   } else if (vMat==2 || vMat==4) {
-    vec4 a = texture(uAtlas,q*1.77);
+    vec4 a = texture(uAtlas,q*cycles(1.77));
     float pore = length(fract(q*46.+a.rg*.82)-.5);
-    c *= (.8+.33*a.g+.15*a.a) * (.84+.16*smoothstep(.05,.33,pore));
+    float cover = 1.-smoothstep(.016,.099,fwidth(q.x)+fwidth(q.y));
+    c *= (.86+.32*a.g+.14*a.a) * (1.-cover*(.26-.26*smoothstep(.05,.33,pore)));
+    c += vec3(.13,.04,.028)*smoothstep(.5,.84,a.g)*cover;
     n = normalize(n+(a.rgb-.45)*.35);
-    glow = vMat==2 ? .23 : .085;
+    glow = vMat==2 ? .12 : .05;
     gloss = .12;
   } else if (vMat==3 || vMat==17) {
     float vein = pow(max(0.,1.-abs(uv.x-.5)*10.),2.);
@@ -168,8 +173,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     gloss = vMat==7 ? .94 : .32;
     if (vMat==9) glow = .43;
   } else if (vMat>=10) {
-    vec4 a = texture(uAtlas,q*.091);
-    vec4 b = texture(uAtlas,q*.64);
+    vec4 a = texture(uAtlas,q*cycles(.091));
+    vec4 b = texture(uAtlas,q*cycles(.64));
     float crust = smoothstep(.6,.83,a.r*.55+b.r*.32+a.g*.2);
     if(vMat==13) { glow = 1.; return c; }
     if(vMat==14) { glow = .3; gloss = .7; }
@@ -196,19 +201,26 @@ void main() {
   float caustics = h<84. && day>.12 ? caustic(p,h) : 0.;
   vec3 sunColor = mix(vec3(1.,1.,.89),vec3(1.19,.77,.53),uSea.z);
   vec3 falloff = exp(-vec3(.029,.017,.012)*h);
-  vec3 ambient = mix(vec3(.091,.17,.24),vec3(.38,.62,.7),up);
-  vec3 light = (ambient + sunColor*diffuse*(.76+caustics*1.12)) * day * falloff;
+  vec3 ambient = mix(vec3(.16,.266,.31),vec3(.46,.71,.75),up);
+  vec3 light = (ambient + sunColor*diffuse*(.69+caustics*1.22)) * day * falloff;
   light += vec3(.013,.034,.08)*(.34+up);
+  light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
   float beam = smoothstep(.81,.984,dot(dir,uForward)) * uFrame.y / (1.+.037*d*d);
   light += vec3(1.35,1.28,1.09)*beam*(.21+max(0.,dot(-dir,n)));
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
+  if(vMat==2 || vMat==4 || vMat==3 || vMat==17) {
+    float backscatter = max(.0,dot(dir,uSun));
+    light += vec3(.44,.18,.097)*(.4+backscatter)*day*falloff;
+  }
+  if(vMat!=13 && vMat!=9 && vMat!=14)
+    glow *= .02+.98*day*exp(-.02*h);
   vec3 col = color * mix(light,vec3(1.),glow)*min(vUv.z,1.1);
   col += gloss*(glint+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
   vec3 haze = seaHue(dir);
-  float density = .018 + .019*uSea.w;
+  float density = .023 + .022*uSea.w;
   vec3 pass = exp(-vec3(1.46,.83,.72)*d*density);
   pass *= 1.-smoothstep(.53,1.,d/uFrame.z);
   col = mix(haze,col,pass);

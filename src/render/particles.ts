@@ -18,9 +18,11 @@ void main() {
   float z = dot(p,uForward);
   gl_Position=vec4(dot(p,uRight)/uScale.x,dot(p,uUp)/uScale.y,z-.104,z);
   float d = length(p);
-  gl_PointSize = clamp((1.+8.*size)/max(1.,d)+.71,.8,7.);
+  float pulse = (.5+.5*cos(t*(.48+size)+i));
+  float mote = step(.75,size)*(1.-day)*pulse*pulse*exp(-depth*.021);
+  gl_PointSize = clamp((1.+8.*size)/max(1.,d)+.71+3.4*mote,.8,8.);
   float light = day*exp(-.029*depth)+uFrame.y*pow(max(z/d,0.),18.);
-  tint = vec4(.68,.97,1.,(.14+size*.62)*(.19+light)*(1.-smoothstep(7.,16.,d))*smoothstep(.18,1.,d));
+  tint = vec4(.68-.39*mote,.97,1.,(.14+size*.62)*(.19+light+mote)*(1.-smoothstep(7.,16.,d))*smoothstep(.18,1.,d));
 }`
 
 export const dustFS = `#version 300 es
