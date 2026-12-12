@@ -2,6 +2,7 @@ import { GLTFLoader } from 'loader'
 import { MeshoptDecoder } from 'meshopt'
 import { immerse } from './physical.mjs'
 import { swimmer } from './skeleton.mjs'
+import { Surfaces } from './surfaces.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
@@ -113,11 +114,13 @@ export class Library {
 
   constructor(uniforms) {
     this.uniforms=uniforms
+    this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
 
   begin() {
     this.frame++
+    this.surfaces.expire(this.frame)
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
@@ -182,6 +185,7 @@ export class Library {
   }
 
   instance(id,offset,yaw,size,tint,kind='rigid') {
+    if(kind==='rigid' && id%10===0 && urls[id]) this.surfaces.use(this.frame)
     const sway=kind==='flow'
     const rec=this.request(id,kind!=='rigid')
     if(!rec) return false
@@ -252,6 +256,8 @@ export class Library {
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
+    this.surfaces.release()
+    this.surfaces.transferred=0
     this.requests=this.loadedBytes=this.failures=0
   }
 }

@@ -89,7 +89,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   if(fin) m.defines={...m.defines,USE_UV:1}
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
-    if(solid) weather(shader)
+    if(solid) weather(shader,m.name==='m20')
     else if(leaf) illuminateBlade(shader,m.name==='m07')
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:soft?tissue:cavity)
@@ -99,7 +99,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>solid?'deposits01':eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

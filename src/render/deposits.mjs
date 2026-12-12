@@ -44,9 +44,35 @@ for(int j=0;j<uCount;j++) {
 }
 `
 
-export function weather(shader) {
+// Use the authored projection for tangent-space relief and the local
+// drainage field to break repetition. Covered metal becomes dielectric.
+const oxide=`
+#ifdef USE_NORMALMAP_TANGENTSPACE
+if(uWear>0.) {
+  vec2 seam=vNormalMapUv*1.13+.023*(drift.gb-.5);
+  vec3 paint=texture(uWearColor,seam).rgb;
+  vec3 indent=texture(uWearNormal,seam).rgb*2.-1.;
+  float etched=texture(uWearRough,seam).r;
+  float attack=smoothstep(.007,.129,paint.r-paint.b);
+  float weight=uWear*(1.-smoothstep(7.,22.,length(relativePosition)));
+  float patina=(.19+.75*smoothstep(.27,.78,film.g*.56+drift.b*.49));
+  float worn=weight*(1.-.81*silt)*patina;
+  vec3 exposed=diffuseColor.rgb*(.47+paint*2.32);
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(exposed,paint,attack*.82),worn);
+  metalnessFactor*=1.-worn*attack;
+  roughnessFactor=mix(roughnessFactor,etched,worn);
+  normal=normalize(normal+tbn*vec3(indent.xy,0.)*(.52+patina)*weight*(1.-.56*silt));
+}
+#endif
+`
+
+export function weather(shader,alloy) {
+  if(alloy) shader.fragmentShader=`
+    uniform float uWear;
+    uniform sampler2D uWearColor,uWearNormal,uWearRough;
+  `+shader.fragmentShader
   shader.fragmentShader=shader.fragmentShader
-    .replace('#include <lights_physical_fragment>',deposits+'\n#include <lights_physical_fragment>')
+    .replace('#include <lights_physical_fragment>',deposits+(alloy?oxide:'')+'\n#include <lights_physical_fragment>')
     .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+surrounding)
     .replace('#include <opaque_fragment>',`
       #ifdef USE_COLOR_ALPHA

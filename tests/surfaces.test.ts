@@ -1,0 +1,94 @@
+import { test } from 'node:test'
+import { registerHooks } from 'node:module'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+import { aliases } from '../tools/libraries.mjs'
+
+const hooks=registerHooks({
+  resolve(specifier,context,next) {
+    if(specifier==='three') return {url:pathToFileURL(aliases.three).href,shortCircuit:true}
+    return next(specifier,context)
+  },
+})
+const {Surfaces}=await import('../src/render/surfaces.mjs')
+hooks.deregister()
+
+function create() {
+  const u:any={}
+  const owner={frame:1,failures:0,pending:0,textureBytes:24}
+  let closed=0,requests=0
+  const read=async(i:number)=>{requests++;return new Uint8Array(i+1)}
+  const decode=async()=>({width:1024,height:1024,close(){closed++}})
+  const set=new Surfaces(u,[0,1,2],read,owner,decode)
+  return {set,u,owner,decode,get requests(){return requests},get closed(){return closed}}
+}
+
+test('all instances share the same maps until eviction',async()=>{
+  const f=create(),{set,u,owner}=f
+  const first=set.use(1)
+  set.use(2)
+  assert.equal(owner.pending,1)
+  assert.equal(u.uWear.value,0)
+  await first
+  assert.equal(u.uWearColor.value.colorSpace,'srgb')
+  assert.equal(u.uWearNormal.value.colorSpace,'')
+  assert.equal(u.uWearRough.value.flipY,false)
+  assert.equal(u.uWear.value,1)
+  assert.equal(owner.textureBytes,24+set.bytes)
+  assert(set.bytes>16_000_000)
+  set.use(100)
+  set.expire(400)
+  assert.equal(f.requests,3)
+  assert.equal(set.transferred,6)
+  assert.equal(f.closed,0)
+  set.expire(401)
+  assert.equal(f.closed,3)
+  assert.equal(owner.textureBytes,24)
+  assert.equal(u.uWear.value,0)
+  assert.equal(u.uWearColor.value,null)
+  assert.equal(u.uWearNormal.value,null)
+  assert.equal(u.uWearRough.value,null)
+})
+
+test('reset during decode cannot resurrect a superseded set',async()=>{
+  const f=create(),{set,owner}=f
+  const gate=Promise.withResolvers<void>()
+  set.decode=async()=>{await gate.promise;return f.decode()}
+  const pending=set.use(1)
+  await Promise.resolve()
+  set.release()
+  set.decode=f.decode
+  await set.use(2)
+  gate.resolve()
+  await pending
+  assert.equal(owner.pending,0)
+  assert.equal(owner.failures,0)
+  assert.equal(f.closed,3)
+  assert.equal(f.u.uWear.value,1)
+  assert.equal(owner.textureBytes,set.bytes+24)
+  set.release()
+  assert.equal(f.closed,6)
+  assert.equal(owner.textureBytes,24)
+})
+
+test('partial failure falls back, closes the other maps and retries after a cooldown',async()=>{
+  const f=create(),{set,owner}=f
+  set.decode=async(data:Uint8Array)=>{
+    if(data.length===2) throw new Error('Truncated image')
+    return f.decode()
+  }
+  await set.use(1)
+  assert.equal(owner.failures,1)
+  assert.equal(owner.pending,0)
+  assert.equal(owner.textureBytes,24)
+  assert.equal(f.u.uWear.value,0)
+  assert.equal(f.closed,2)
+  set.decode=f.decode
+  await set.use(240)
+  assert.equal(f.requests,3)
+  await set.use(241)
+  assert.equal(f.requests,6)
+  assert.equal(f.u.uWear.value,1)
+  set.release()
+  assert.equal(f.closed,5)
+})
