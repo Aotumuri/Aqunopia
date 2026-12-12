@@ -152,9 +152,26 @@ export class Library {
       const {scene}=await loader.parseAsync(bytes,'')
       const assets=inventory(scene,this.uniforms,rec.soft,lease)
       if(signal.aborted) return assets.dispose()
-      rec.assets=assets
-      this.meshBytes+=assets.meshBytes
-      this.textureBytes+=assets.textureBytes
+      // Do not expose or account a half-linked batch. The active tier
+      // remains available until its replacement can draw.
+      let group
+      try {
+        if(this.prepare) {
+          if(rec.kind!=='single') group=new Colonies(assets.root,b=>{this.meshBytes+=b},
+            rec.kind==='flow'?this.uniforms:null)
+          await this.prepare(assets.root,group)
+          if(signal.aborted) return
+        }
+        rec.group=group
+        rec.assets=assets
+        this.meshBytes+=assets.meshBytes
+        this.textureBytes+=assets.textureBytes
+      } finally {
+        if(!rec.assets) {
+          group?.dispose()
+          assets.dispose()
+        }
+      }
     } catch {
       rec.lease?.release()
       if(!signal.aborted) {
@@ -166,11 +183,12 @@ export class Library {
     } finally { this.pending-- }
   }
 
-  request(id,soft=false) {
+  request(id,kind='single') {
     if(!urls[id]) return
     let rec=this.records.get(id)
     if(!rec || this.frame>=rec.retry) {
-      rec={id,soft,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
+      const soft=kind==='tissue'||kind==='flow'
+      rec={id,kind,soft,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
       this.records.set(id,rec)
       void this.load(rec)
     }
@@ -200,7 +218,7 @@ export class Library {
   instance(id,offset,yaw,size,tint,kind='rigid') {
     if(kind==='rigid' && id%10===0 && urls[id]) this.surfaces.use(this.frame)
     const sway=kind==='flow'
-    const rec=this.request(id,kind!=='rigid')
+    const rec=this.request(id,kind)
     if(!rec) return false
     const group=this.group(rec,sway)
     group.plant(offset,yaw,size,tint)
@@ -229,7 +247,7 @@ export class Library {
     // A single translucent draw at range. During the overlap always
     // cover the full animal, even if either asynchronous fetch is late.
     if(motion.detail!==undefined && (!rec || motion.detail<1)) {
-      const far=this.request(130,true)
+      const far=this.request(130,'tissue')
       if(far) {
         const group=this.group(far,false)
         const weight=rec?1-motion.detail:1

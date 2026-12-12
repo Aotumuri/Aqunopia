@@ -27,6 +27,18 @@ export class Colonies {
     })
   }
 
+  // A compile-only stand-in must include both instance attributes. Leave
+  // the persistent buffers unallocated until a complete batch is requested.
+  sample() {
+    const preview=new T.Group()
+    for(const {source} of this.parts) {
+      const obj=new T.InstancedMesh(source.geometry,source.material,1)
+      obj.setColorAt(0,this.color)
+      preview.add(obj)
+    }
+    return preview
+  }
+
   resize() {
     const capacity=Math.max(4,this.capacity*2)
     for(const part of this.parts) {

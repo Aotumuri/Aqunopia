@@ -51,6 +51,21 @@ export class Stage {
   constructor(canvas) {
     const r=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
     this.gl=r.getContext()
+    if(r.extensions.has('KHR_parallel_shader_compile')) this.library.prepare=async(root,group)=>{
+      if(!this.scene.environment || this.gl.isContextLost()) return
+      const current=r.getRenderTarget()
+      const sample=group?.sample()
+      try {
+        let ready
+        try {
+          r.setRenderTarget(this.target)
+          ready=r.compileAsync(sample??root,this.camera,this.scene)
+        } finally { r.setRenderTarget(current) }
+        await ready
+      } finally {
+        if(sample) for(const mesh of sample.children) mesh.dispose()
+      }
+    }
     r.autoClear=false
     r.sortObjects=false
     r.info.autoReset=false

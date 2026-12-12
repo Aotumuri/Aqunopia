@@ -205,3 +205,22 @@ test('a moving local beam culls remote repeats while every sampled angle stays i
   batch.dispose()
   lamp.shadow.dispose()
 })
+
+test('material preparation uses the same instancing variant without retaining a visible batch',()=>{
+  const root=new T.Group(),mesh=new T.Mesh()
+  root.add(mesh)
+  let bytes=0
+  const batch=new Colonies(root,(n:number)=>{bytes+=n})
+  const preview=batch.sample()
+  assert.equal(bytes,0)
+  assert.equal(batch.submit(new T.Scene()),0)
+  assert(preview.children[0].instanceColor)
+  assert.equal(preview.children[0].material,mesh.material)
+  assert.equal(preview.children[0].geometry,mesh.geometry)
+  preview.children[0].dispose()
+  batch.plant({x:0,y:0,z:0},0,1,[1,1,1])
+  assert.equal(batch.submit(new T.Scene()),1)
+  assert.equal(bytes,4*76)
+  batch.dispose()
+  assert.equal(bytes,0)
+})
