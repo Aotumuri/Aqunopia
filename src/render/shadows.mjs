@@ -73,7 +73,7 @@ export class Shadows {
     let key=0
     for(const o of scene.children) {
       if(!o.castShadow && !o.isGroup) continue
-      key=(Math.imul(key,31)+(o.geometry?.id??o.id)*11+(o.geometry?.instanceCount??0))|0
+      key=(Math.imul(key,31)+(o.geometry?.id??o.id)*11+(o.count??o.geometry?.instanceCount??0))|0
     }
     const patch=sun.position
     const eye=u.uEye.value

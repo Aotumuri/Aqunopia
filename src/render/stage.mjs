@@ -137,13 +137,14 @@ export class Stage {
     r.setRenderTarget(target)
     r.clear()
     scene.add(this.water,this.dust)
-    if(this.library.instances.length) {
+    const active=this.library.populate(scene) || this.library.instances.length>0
+    if(active) {
       this.rig??=new Rig()
       this.rig.light(r,scene,this.uniforms,this.library.instances)
     } else {
       scene.environment=null
     }
-    this.shadows.attach(r,scene,this.uniforms,this.library.instances.length?this.rig:null,!!target)
+    this.shadows.attach(r,scene,this.uniforms,active?this.rig:null,!!target)
     r.render(scene,camera)
     if(target) {
       r.setRenderTarget(null)

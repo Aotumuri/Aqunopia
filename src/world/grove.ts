@@ -1,4 +1,5 @@
 import { dist2, smooth, vec, type Vec } from '../core/math.ts'
+import { colony } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
 import { growTile, type Garden, type Plant, type PlantFilter } from './garden.ts'
 import type { Obstacles } from './solids.ts'
@@ -57,7 +58,8 @@ export class Grove {
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
-        batches.add(shallowRock ? {...plant,model:'limestone'} : plant,fade*growth)
+        if(!colony(r,plant,fade*growth,d2))
+          batches.add(shallowRock ? {...plant,model:'limestone'} : plant,fade*growth)
         if (d2<324) this.nearest.push(plant)
       }
     }

@@ -34,16 +34,28 @@ vec3 underWater(vec3 light,vec3 viewPos) {
 #undef t
 `
 
-export function immerse(m,u) {
+// Soft growing tissue carries warm light around the curved limb.
+// Diffuse color already contains the baked accessibility at each vertex.
+const tissue=`
+float sunHeight=max(0.,uSea.x-(-vViewPosition*mat3(viewMatrix)).y);
+float wrap=clamp(.55+dot(normal,mat3(viewMatrix)*uSun)*.44,0.,1.);
+float back=max(0.,dot(-normalize(vViewPosition),mat3(viewMatrix)*uSun));
+outgoingLight+=diffuseColor.rgb*vec3(1.,.57,.36)*uSea.y
+  *exp(-.044*sunHeight)*(.39+.42*wrap+.62*back*back);
+#include <opaque_fragment>
+`
+
+export function immerse(m,u,soft=false) {
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
+    if(soft) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',tissue)
     shader.fragmentShader=shader.fragmentShader
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>'ocean01'
+  m.customProgramCacheKey=()=>soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the
@@ -91,7 +103,7 @@ export class Rig {
     const {x:h,y:day,z:warm}=u.uSea.value
     const daylight=day*Math.exp(-.022*h)
     const lamps=this.local(u,instances)
-    const distance=instances[0].obj.position.length()
+    const distance=instances[0]?.obj.position.length()??Infinity
     key.castShadow=key.intensity>0 && distance<25 && !!r.getRenderTarget()
     // Exchange budgeted maps only when neither contributes. Use the same
     // weights on built-in and procedural receivers.
@@ -122,6 +134,10 @@ export class Rig {
 
   local(u,instances) {
     const {key,fill}=this
+    if(!instances.length) {
+      key.intensity=fill.intensity=0
+      return 0
+    }
     const primary=instances[0].obj
     key.target.position.copy(primary.position)
     key.target.position.y+=1.52

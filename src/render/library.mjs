@@ -1,6 +1,7 @@
 import { GLTFLoader } from 'loader'
 import { MeshoptDecoder } from 'meshopt'
 import { immerse } from './physical.mjs'
+import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
 
@@ -37,7 +38,7 @@ async function read(url,signal) {
   return response.arrayBuffer()
 }
 
-function inventory(root,u) {
+function inventory(root,u,soft) {
   const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set()
   let meshBytes=0,textureBytes=0
   root.traverse(o=>{
@@ -51,7 +52,7 @@ function inventory(root,u) {
     }
     if(materials.has(m)) return
     materials.add(m)
-    immerse(m,u)
+    immerse(m,u,soft)
     for(const value of Object.values(m)) {
       if(!value?.isTexture) continue
       textures.add(value)
@@ -105,6 +106,7 @@ export class Library {
   meshBytes=0
   textureBytes=0
   instances=[]
+  populations=new Map()
   frame=0
 
   constructor(uniforms) {
@@ -115,8 +117,10 @@ export class Library {
   begin() {
     this.frame++
     this.instances.length=0
+    this.populations.clear()
     for(const rec of this.records.values()) {
       rec.draws=0
+      if(rec.group) rec.group.count=0
       if(this.frame-rec.used>300) this.drop(rec)
     }
   }
@@ -130,7 +134,7 @@ export class Library {
       if(signal.aborted) return
       this.loadedBytes+=bytes.byteLength
       const {scene}=await this.loader.parseAsync(bytes,'')
-      const assets=inventory(scene,this.uniforms)
+      const assets=inventory(scene,this.uniforms,rec.soft)
       if(signal.aborted) return assets.dispose()
       rec.assets=assets
       this.meshBytes+=assets.meshBytes
@@ -143,11 +147,11 @@ export class Library {
     } finally { this.pending-- }
   }
 
-  place(scene,id,offset,yaw,roll,scale) {
+  request(id,soft=false) {
     if(!urls[id]) return
     let rec=this.records.get(id)
     if(!rec || this.frame>=rec.retry) {
-      rec={id,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
+      rec={id,soft,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
       this.records.set(id,rec)
       void this.load(rec)
     }
@@ -163,6 +167,28 @@ export class Library {
       rec=other
       rec.used=this.frame
     }
+    return rec
+  }
+
+  plant(id,offset,yaw,size,tint) {
+    const rec=this.request(id,true)
+    if(!rec) return false
+    rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b})
+    rec.group.plant(offset,yaw,size,tint)
+    return true
+  }
+
+  populate(scene) {
+    for(const rec of this.records.values()) {
+      const n=rec.group?.submit(scene)
+      if(n) this.populations.set(rec.id,n)
+    }
+    return this.populations.size>0
+  }
+
+  place(scene,id,offset,yaw,roll,scale) {
+    const rec=this.request(id)
+    if(!rec) return
     const slot=rec.draws++
     const item=rec.objects[slot]??=actor(rec.assets.root.clone(),rec.id)
     const obj=item.obj
@@ -178,6 +204,7 @@ export class Library {
   drop(rec) {
     this.records.delete(rec.id)
     rec.controller.abort()
+    rec.group?.dispose()
     for(const {obj} of rec.objects) obj.removeFromParent()
     if(rec.assets) {
       this.meshBytes-=rec.assets.meshBytes
@@ -189,6 +216,7 @@ export class Library {
   reset() {
     for(const rec of this.records.values()) this.drop(rec)
     this.instances.length=0
+    this.populations.clear()
     this.requests=this.loadedBytes=this.failures=0
   }
 }
