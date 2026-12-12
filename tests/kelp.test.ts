@@ -1,10 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { load,T } from '../tools/skins.mjs'
 import { vec } from '../src/core/math.ts'
 import { seedKey,naturalBed,OFFICIAL } from '../src/world/ocean.ts'
 import { ground } from '../src/world/ground.ts'
 import { growTile } from '../src/world/garden.ts'
-import { anchorSize, forestPlant, frondLength, fronds, waterColumn } from '../src/world/kelp.ts'
+import { anchorSize, forestPlant, frondLength, fronds, frondVisible, waterColumn } from '../src/world/kelp.ts'
 
 const seed=seedKey(OFFICIAL)
 const bed=ground(naturalBed(seed))
@@ -43,4 +44,27 @@ test('the canopy remains detailed when the holdfast is far beneath the eye',()=>
   renderer.visible=()=>false
   assert(fronds(renderer,a,1,1))
   assert.equal(calls.length,0)
+})
+
+test('culling envelopes include both authored varieties, all tiers and the full current amplitude',async()=>{
+  for(const id of [70,71,72,80,81,82]) {
+    const root=await load(id)
+    root.updateMatrixWorld(true)
+    const envelopes=[]
+    const view={visible:(p,r)=>{ envelopes.push({p,r});return false }}
+    frondVisible(view,vec(),1,0,id<80)
+    assert.equal(envelopes.length,3)
+    root.traverse(part=>{
+      if(!part.isMesh) return
+      const pos=part.geometry.attributes.position
+      const v=new T.Vector3()
+      for(let i=0;i<pos.count;i++) {
+        v.fromBufferAttribute(pos,i).applyMatrix4(part.matrixWorld)
+        // Maximum displacement of the two perpendicular motion components.
+        const pad=Math.max(v.y,0)*Math.hypot(.035+.047+.0036,.024+.006)
+        assert(envelopes.some(({p,r})=>v.distanceTo(p)+pad<=r))
+        assert(v.distanceTo(vec(0,.5,0))+pad<.781)
+      }
+    })
+  }
 })
