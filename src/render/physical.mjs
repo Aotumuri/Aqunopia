@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { uniforms, optics } from './water.ts'
 import { lighting } from './lights.ts'
+import { weather } from './deposits.mjs'
 import { illuminateBlade } from './blades.mjs'
 import { focusLight } from './surface.ts'
 
@@ -80,12 +81,14 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 
 export function immerse(m,u,soft=false,swimming=false) {
   const leaf=soft && (m.name==='m06' || m.name==='m07')
+  const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21')
   const eye=swimming && m.name==='m02'
   const fin=swimming && m.name==='m03'
   if(fin) m.defines={...m.defines,USE_UV:1}
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
-    if(leaf) illuminateBlade(shader,m.name==='m07')
+    if(solid) weather(shader)
+    else if(leaf) illuminateBlade(shader,m.name==='m07')
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
@@ -94,7 +97,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>solid?'deposits01':eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the
