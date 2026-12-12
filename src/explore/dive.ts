@@ -1,0 +1,137 @@
+import { add, distance, dist2, look, madd, PI, scale, vec, type Vec } from '../core/math.ts'
+import { animals } from '../geometry/animals.ts'
+import { swimmers } from '../geometry/fish.ts'
+import { reefs } from '../geometry/reef.ts'
+import { garden } from '../geometry/garden.ts'
+import { Pelagic } from '../life/pelagic.ts'
+import { Batches } from '../render/batches.ts'
+import type { Quality } from '../render/quality.ts'
+import type { Renderer } from '../render/renderer.ts'
+import type { Options, Session } from '../state/session.ts'
+import { Grove } from '../world/grove.ts'
+import { ground } from '../world/ground.ts'
+import { climate, current, habitat, oceanBed, seaLevel, seedKey } from '../world/ocean.ts'
+import { free, Obstacles, type WaterSpace } from '../world/solids.ts'
+import { TerrainStream } from '../render/stream.ts'
+import type { Composition, Layer } from './layer.ts'
+import { manual, Motion } from './motion.ts'
+import { Pilot } from './pilot.ts'
+import { firstSurface, Survey, viewSubject, type Subject } from './survey.ts'
+
+export class Dive {
+  r: Renderer
+  world: Session
+  sea: WaterSpace
+  seed: number
+  grove: Grove
+  stream: TerrainStream
+  groups: Batches
+  life: Pelagic
+  survey: Survey
+  motion = new Motion()
+  pilot = new Pilot()
+  layer?: Layer
+  lifeDt = 0
+
+  constructor(r: Renderer, world: Session, composition: Composition) {
+    this.world = world
+    this.r = r
+    const seed = this.seed = seedKey(world.seed)
+    const bed = oceanBed(seed,composition.shape?.(seed,oceanBed(seed)))
+    this.sea = {floor:ground(bed),obstacles:new Obstacles(),surface:seaLevel(world.time)-.29}
+    this.layer = composition.layer?.({session:world,seed,sea:this.sea,renderer:r})
+    this.groups = new Batches(r,{...reefs,...garden,...swimmers,...animals})
+    this.stream = new TerrainStream(r,seed,bed)
+    this.grove = new Grove(seed,this.sea.floor,this.sea.obstacles,p=>this.layer?.occupied(p)??false)
+    this.life = new Pelagic(seed,this.sea,world.stock)
+    this.survey = new Survey(world.samples)
+    this.arrive(world.pose.p)
+  }
+
+  get position() { return this.world.pose.p }
+  get depth() { return seaLevel(this.world.time)-this.position.y }
+  get water() { const {x,y,z} = this.position; return habitat(this.seed,x,z,y) }
+  get climate() { const {x,y,z} = this.position; return climate(this.water,y,this.sea.floor(x,z)) }
+
+  // Restore only into open water. A changed local cache or a damaged archive
+  // must never strand the observer. The same check protects incoming loads.
+  private arrive(position: Vec) {
+    this.world.pose.p = {...position}
+    this.layer?.update()
+    this.grove.update(position)
+    if (!free(this.sea,position,.29)) this.world.pose.p = this.findOpen(position)
+    this.life.refresh(this.position,this.world.time)
+    this.pilot.start(null,this.world)
+    this.motion.stop()
+  }
+
+  private findOpen(pos: Vec) {
+    const y = Math.min(this.sea.surface-.31,Math.max(pos.y,this.sea.floor(pos.x,pos.z)+.6))
+    for (let i=0;i<360;i++) {
+      const p = madd(vec(pos.x,y,pos.z),look(i*2.4,Math.sin(i*5.3)*PI/2),i*.093)
+      if(free(this.sea,p,.31)) return p
+    }
+    throw new Error('position')
+  }
+
+  step(dt: number, keys: Set<string>, options: Options) {
+    const {world,sea,pilot,life,survey} = this
+    world.time += dt
+    const t = world.time, p = this.position
+    sea.surface = seaLevel(t)-.29
+    this.layer?.update()
+    this.grove.update(p)
+    const flow = this.layer?.flow(p) ?? vec()
+    const drift = current(this.seed,p.x,p.z,p.y,t)
+    const command = pilot.mode ? pilot.tick({session:world,sea,survey,animals:life.animals,drift},dt)
+      : manual(keys,world.pose,dt)
+    const idle = command.speed===0 || dist2(command.direction,vec())<.001
+    const natural = pilot.mode==='drift' ? drift : scale(drift,idle?.016:.081)
+    this.motion.move(sea,world.pose,command,add(natural,flow),dt)
+    this.lifeDt += dt
+    if(this.lifeDt>=1/32) {
+      life.step(this.position,t,Math.min(.1,this.lifeDt),options.gentle)
+      this.lifeDt = 0
+    }
+    survey.update(world.pose,t,sea,this.r.sx,this.r.sy)
+  }
+
+  draw(quality: Quality, options: Options) {
+    const {r,world,groups} = this
+    const {yaw,pitch,lamp,p} = world.pose
+    r.begin({eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water:this.water,quality,force:0})
+    this.stream.draw()
+    this.grove.draw(groups,quality,world.time)
+    this.life.draw(groups,quality.population,options.gentle,world.time)
+    this.layer?.draw(groups)
+    groups.flush()
+    r.end(quality)
+  }
+
+  focus(): Subject {
+    const items: Subject[] = this.layer?.observe() ?? []
+    for(const a of this.life.animals)
+      if(distance(a.p,this.position)<45) items.push({p:a.p,subject:a.kind,size:a.size})
+    for (const a of this.grove.nearest)
+      items.push({p:madd(a.p,vec(0,1,0),a.size*.35),subject:a.model,size:a.size})
+    const found = viewSubject(this.world.pose,items,this.sea)
+    if(found) return {...found,p:{...found.p}}
+    const {p,yaw,pitch} = this.world.pose
+    const hit = firstSurface(p,look(yaw,pitch),this.sea,27)
+    return {p:hit?.p??{...p},subject:this.climate,size:0}
+  }
+
+  interact() {
+    if(!this.layer?.available()) return
+    const result = this.layer.interact()
+    if(result.position && free(this.sea,result.position,.29)) this.arrive(result.position)
+    return result
+  }
+
+  dispose() {
+    this.stream.dispose()
+    this.groups.dispose()
+    this.grove.dispose()
+    this.layer?.dispose()
+  }
+}
