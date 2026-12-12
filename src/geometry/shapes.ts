@@ -1,4 +1,4 @@
-import { add, cross, lerp, madd, offset, PI, sub, TAU, unit, UP, vec, type Vec, type Color } from '../core/math.ts'
+import { add, cross, dist2, dot, lerp, madd, offset, PI, sub, TAU, unit, UP, vec, type Vec, type Color } from '../core/math.ts'
 import { Mesh, type PatchOptions } from './mesh.ts'
 
 export function oval(mesh: Mesh, center: Vec, r: Vec, color: Color, mat: number, sides = 12,
@@ -14,8 +14,16 @@ export function pipe(mesh: Mesh, points: Vec[], widths: number[], color: Color, 
   const frames: [Vec,Vec][] = []
   let last = UP
   for (let i = 0; i < points.length; i++) {
-    const tangent = unit(sub(points[Math.min(i+1,points.length-1)],points[Math.max(i-1,0)]))
-    if (!i && Math.abs(tangent.y) > .93) last = vec(1,0,0)
+    // A cap and its rim share a centre. Skip coincident stations so a
+    // zero tangent cannot collapse the entire sweep onto its axis.
+    let left = Math.max(i-1,0), right = Math.min(i+1,points.length-1)
+    while (left > 0 && !dist2(points[left],points[i])) left--
+    while (right+1 < points.length && !dist2(points[right],points[i])) right++
+    const origin = dist2(points[right],points[left]) ? points[left] : points[i]
+    const tangent = unit(sub(points[right],origin))
+    if (!dot(tangent,tangent)) return
+    if (Math.abs(dot(tangent,last)) > (i ? .9999 : .93))
+      last = Math.abs(tangent.y) > .93 ? vec(1,0,0) : UP
     const b = unit(cross(tangent,last))
     last = unit(cross(b,tangent))
     frames.push([last,b])
