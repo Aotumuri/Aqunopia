@@ -3,6 +3,13 @@ import type { Vec } from '../core/math.ts'
 import type { BufferMesh } from './gl.ts'
 import type { Frame, Renderer } from './renderer.ts'
 
+export interface Stroke {
+  beat: number
+  effort: number
+  bank: number
+  breath: number
+}
+
 export interface ModelPose {
   readonly id: number
   joint(index:number,roll?:number,x?:number,y?:number,z?:number): boolean
@@ -16,11 +23,13 @@ export class Stage {
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly pending: number, readonly requests: number, readonly failures: number
+    readonly school: ReadonlyArray<{id:number}>
     readonly instances: ReadonlyArray<{id:number}>
     plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean
     readonly populations: ReadonlyMap<number,number>
     reset(): void
   }
+  swim(id:number,offset:Vec,yaw:number,pitch:number,scale:number,motion:Stroke): boolean
   place(id: number, offset: Vec, yaw: number, roll: number, scale: number): ModelPose | undefined
   buffer(data: Geometry, instanced: boolean): BufferMesh
   begin(view: Renderer, frame: Frame, width: number, height: number): void

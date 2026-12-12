@@ -1,6 +1,7 @@
 import { GLTFLoader } from 'loader'
 import { MeshoptDecoder } from 'meshopt'
 import { immerse } from './physical.mjs'
+import { swimmer } from './skeleton.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
@@ -52,7 +53,7 @@ function inventory(root,u,soft) {
     }
     if(materials.has(m)) return
     materials.add(m)
-    immerse(m,u,soft)
+    immerse(m,u,soft,o.isSkinnedMesh)
     for(const value of Object.values(m)) {
       if(!value?.isTexture) continue
       textures.add(value)
@@ -106,6 +107,7 @@ export class Library {
   meshBytes=0
   textureBytes=0
   instances=[]
+  school=[]
   populations=new Map()
   frame=0
 
@@ -117,6 +119,7 @@ export class Library {
   begin() {
     this.frame++
     this.instances.length=0
+    this.school.length=0
     this.populations.clear()
     for(const rec of this.records.values()) {
       rec.draws=0
@@ -198,6 +201,17 @@ export class Library {
     return this.populations.size>0
   }
 
+  swim(scene,id,offset,yaw,pitch,scale,motion) {
+    const rec=this.request(id)
+    if(!rec) return false
+    const slot=rec.draws++
+    const item=rec.objects[slot]??=swimmer(rec.assets.root,rec.id,b=>{this.textureBytes+=b})
+    item.pose(offset,yaw,pitch,scale,motion)
+    scene.add(item.obj)
+    this.school.push(item)
+    return true
+  }
+
   place(scene,id,offset,yaw,roll,scale) {
     const rec=this.request(id)
     if(!rec) return
@@ -217,7 +231,10 @@ export class Library {
     this.records.delete(rec.id)
     rec.controller.abort()
     rec.group?.dispose()
-    for(const {obj} of rec.objects) obj.removeFromParent()
+    for(const item of rec.objects) {
+      if(item.dispose) item.dispose()
+      else item.obj.removeFromParent()
+    }
     if(rec.assets) {
       this.meshBytes-=rec.assets.meshBytes
       this.textureBytes-=rec.assets.textureBytes
@@ -228,6 +245,7 @@ export class Library {
   reset() {
     for(const rec of this.records.values()) this.drop(rec)
     this.instances.length=0
+    this.school.length=0
     this.populations.clear()
     this.requests=this.loadedBytes=this.failures=0
   }

@@ -45,17 +45,47 @@ outgoingLight+=diffuseColor.rgb*vec3(1.,.57,.36)*uSea.y
 #include <opaque_fragment>
 `
 
-export function immerse(m,u,soft=false) {
+// The smooth cornea carries a narrow, mobile image of the bright surface.
+// Eye and iris share a curved cap. Derivatives widen subpixel glints.
+const cornea=`
+vec3 horizon=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+float blur=max(.003,.47*length(fwidth(horizon)));
+float sunDist=length(horizon-uSun);
+float high=max(0.,horizon.y);
+float bright=exp(-sunDist*sunDist/(.013+blur*blur));
+float windowLight=smoothstep(.57-blur,.68+blur,high);
+float lightLevel=uSea.y*exp(-.034*uSea.x);
+outgoingLight+=lightLevel*(vec3(.075,.19,.235)*windowLight+vec3(2.6)*bright);
+#include <opaque_fragment>
+`
+
+const web=`
+float shaft=vUv.x*40.;
+float rib=abs(fract(shaft+.5)-.5);
+float width=max(.014,.5*fwidth(shaft));
+float k=mix(.04,.162,vUv.y);
+float ridge=(1.-smoothstep(k-width,k+width,rib))*(1.-smoothstep(.27,.69,width));
+float vein=cos(shaft*6.283185)*(1.-smoothstep(.21,.52,width));
+outgoingLight*=.947+.169*ridge+.071*vein;
+diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
+#include <opaque_fragment>
+`
+
+export function immerse(m,u,soft=false,swimming=false) {
+  const eye=swimming && m.name==='m02'
+  const fin=swimming && m.name==='m03'
+  if(fin) m.defines={...m.defines,USE_UV:1}
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
-    if(soft) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',tissue)
+    if(soft || eye || fin) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+      eye?cornea:fin?web:tissue)
     shader.fragmentShader=shader.fragmentShader
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>eye?'cornea01':fin?'fin01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

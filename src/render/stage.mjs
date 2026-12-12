@@ -120,6 +120,10 @@ export class Stage {
     return this.library.place(this.scene,id,offset,yaw,roll,scale)
   }
 
+  swim(id,offset,yaw,pitch,scale,motion) {
+    return this.library.swim(this.scene,id,offset,yaw,pitch,scale,motion)
+  }
+
   end() {
     const {r,camera,scene,target}=this
     r.info.reset()
@@ -136,7 +140,7 @@ export class Stage {
     }
     r.setRenderTarget(target)
     r.clear()
-    const active=this.library.populate(scene) || this.library.instances.length>0
+    const active=this.library.populate(scene) || this.library.instances.length>0 || this.library.school.length>0
     scene.add(this.water,this.dust)
     if(active) {
       this.rig??=new Rig()

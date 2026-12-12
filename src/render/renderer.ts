@@ -2,7 +2,7 @@ import { cross, dot, look, sub, vec, type Vec } from '../core/math.ts'
 import type { Habitat } from '../world/ocean.ts'
 import type { Light } from './lights.ts'
 import type { BufferMesh } from './gl.ts'
-import { Stage } from './stage.mjs'
+import { Stage, type Stroke } from './stage.mjs'
 import type { Quality } from './quality.ts'
 import type { Geometry } from '../geometry/mesh.ts'
 
@@ -96,6 +96,10 @@ export class Renderer {
 
   place(id: number, origin: Vec, yaw: number, roll=0, size=1) {
     return this.stage.place(id,sub(origin,this.eye),yaw,roll,size)
+  }
+
+  swim(id: number, origin: Vec, yaw: number, pitch: number, size: number, motion: Stroke) {
+    return this.stage.swim(id,sub(origin,this.eye),yaw,pitch,size,motion)
   }
 
   end() {
