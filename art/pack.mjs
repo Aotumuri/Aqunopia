@@ -1,0 +1,179 @@
+// Offline packing for original Blender static meshes. Keep the native scale
+// in metres and transform the texture coordinates back in glTF, before any
+// material evaluation. Unsupported layouts are rejected at production time.
+import assert from 'node:assert/strict'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { verifyLibraries } from '../tools/libraries.mjs'
+
+const meshopt='EXT_meshopt_compression'
+const quant='KHR_mesh_quantization'
+const transform='KHR_texture_transform'
+const align=x=>Math.ceil(x/4)*4
+
+function open(data) {
+  assert.equal(data.toString('ascii',0,4),'glTF')
+  assert.equal(data.readUInt32LE(8),data.length)
+  const end=20+data.readUInt32LE(12)
+  const g=JSON.parse(data.toString('utf8',20,end))
+  assert(!g.extensionsRequired && !g.skins && !g.animations && g.buffers.length===1)
+  const bin=data.subarray(end+8)
+  const view=i=>{
+    const v=g.bufferViews[i], start=v.byteOffset??0
+    assert(v.buffer===0 && !v.byteStride && !v.extensions)
+    return bin.subarray(start,start+v.byteLength)
+  }
+  function array(index,Type) {
+    const a=g.accessors[index]
+    assert(!a.sparse && !a.byteOffset)
+    const b=view(a.bufferView)
+    return new Type(b.buffer,b.byteOffset,b.length/Type.BYTES_PER_ELEMENT)
+  }
+  return {g,view,array}
+}
+
+function writer(g,codec) {
+  let decoded=0,offset=0
+  const data=[],views=[]
+  function append(bytes) {
+    const span={buffer:0,byteOffset:offset,byteLength:bytes.byteLength}
+    data.push(bytes,Buffer.alloc(align(bytes.byteLength)-bytes.byteLength))
+    offset+=align(bytes.byteLength)
+    return span
+  }
+  function encode(id,values,stride,mode) {
+    const a=g.accessors[id],count=a.count
+    assert.equal(count*stride,values.byteLength)
+    const bytes=new Uint8Array(values.buffer,values.byteOffset,values.byteLength)
+    const compressed=codec.encodeGltfBuffer(bytes,count,stride,mode)
+    const v={buffer:1,byteOffset:decoded,byteLength:values.byteLength,
+      target:mode==='ATTRIBUTES'?34962:34963,
+      extensions:{[meshopt]:{...append(compressed),byteStride:stride,count,mode}}}
+    if(mode==='ATTRIBUTES') v.byteStride=stride
+    decoded+=align(values.byteLength)
+    a.bufferView=views.push(v)-1
+  }
+  function finish(view) {
+    for(const img of g.images??[]) img.bufferView=views.push(append(view(img.bufferView)))-1
+    g.bufferViews=views
+    g.buffers=[{byteLength:offset},{byteLength:decoded,extensions:{[meshopt]:{fallback:true}}}]
+    g.extensionsRequired=[meshopt,quant,transform]
+    g.extensionsUsed=[...new Set([...(g.extensionsUsed??[]),...g.extensionsRequired])]
+    const json=Buffer.from(JSON.stringify(g))
+    const length=align(json.length)
+    const start=Buffer.alloc(28+length,32)
+    start.write('glTF')
+    start.writeUInt32LE(2,4)
+    start.writeUInt32LE(start.length+offset,8)
+    start.writeUInt32LE(length,12)
+    start.write('JSON',16)
+    json.copy(start,20)
+    start.writeUInt32LE(offset,20+length)
+    start.writeUInt32LE(0x004e4942,24+length)
+    return {bytes:Buffer.concat([start,...data]),decoded}
+  }
+  return {encode,finish}
+}
+
+function applyScale(g,scale,uv) {
+  for(const node of g.nodes) {
+    if(node.mesh===undefined) continue
+    assert(!node.children && !node.matrix && !node.skin)
+    node.scale=(node.scale??[1,1,1]).map(v=>v*scale)
+  }
+  for(const m of g.materials) {
+    for(const source of [m,m.pbrMetallicRoughness??{}]) {
+      for(const [slot,map] of Object.entries(source)) {
+        if(!slot.endsWith('Texture')) continue
+        assert(!map.extensions && !map.texCoord)
+        map.extensions={[transform]:{scale:[uv,uv]}}
+      }
+    }
+  }
+}
+
+function factors(source,primitives) {
+  function limit(key) {
+    let extent=0
+    for(const {attributes:a} of primitives) {
+      for(const x of source.array(a[key],Float32Array)) extent=Math.max(extent,Math.abs(x))
+    }
+    assert(Number.isFinite(extent) && extent>0)
+    return Math.ceil(extent*4)/4
+  }
+  return [limit('POSITION'),limit('TEXCOORD_0')]
+}
+
+function attribute(source,id,key,scale,uv,remap,encode) {
+  const a=source.g.accessors[id]
+  assert.equal(a.componentType,5126)
+  const [width,components,range,span]={
+    POSITION:[3,4,32767,scale],TEXCOORD_0:[2,2,32767,uv],
+    NORMAL:[3,4,127,1],TANGENT:[4,4,127,1],
+  }[key]
+  const raw=source.array(id,Float32Array)
+  assert.equal(raw.length,a.count*width)
+  const output=range>127 ? new Int16Array(a.count*components) : new Int8Array(a.count*components)
+  const min=Array(width).fill(range),max=Array(width).fill(-range)
+  let error=0
+  for(let i=0;i<a.count;i++) {
+    let delta=0
+    for(let j=0;j<width;j++) {
+      const old=raw[i*width+j],v=Math.round(old*range/span)
+      assert(Number.isInteger(v) && Math.abs(v)<=range)
+      output[remap[i]*components+j]=v
+      min[j]=Math.min(min[j],v)
+      max[j]=Math.max(max[j],v)
+      delta+=(old-v/range*span)**2
+    }
+    error=Math.max(error,delta)
+  }
+  if(a.min) a.min=min
+  if(a.max) a.max=max
+  a.normalized=true
+  a.componentType=range>127?5122:5120
+  encode(id,output,components*output.BYTES_PER_ELEMENT,'ATTRIBUTES')
+  return Math.sqrt(error)
+}
+
+export async function pack(data) {
+  verifyLibraries()
+  const { MeshoptEncoder:codec }=await import('../vendor/meshopt_encoder.module.js')
+  await codec.ready
+  const source=open(data),{g}=source
+  const primitives=g.meshes.flatMap(m=>m.primitives)
+  const [scale,uv]=factors(source,primitives)
+  const sink=writer(g,codec)
+  const errors={},seen=new Set()
+  for(const p of primitives) {
+    assert(!p.targets && (p.mode??4)===4)
+    const a=g.accessors[p.indices]
+    assert([5123,5125].includes(a.componentType))
+    const Type=a.componentType===5123 ? Uint16Array : Uint32Array
+    const indices=Uint32Array.from(source.array(p.indices,Type))
+    const [remap,count]=codec.reorderMesh(indices,true,true)
+    for(const [key,id] of Object.entries(p.attributes)) {
+      assert(!seen.has(id) && g.accessors[id].count===count)
+      seen.add(id)
+      const delta=attribute(source,id,key,scale,uv,remap,sink.encode)
+      errors[key]=Math.max(delta,errors[key]??0)
+    }
+    assert(!seen.has(p.indices))
+    seen.add(p.indices)
+    sink.encode(p.indices,Type.from(indices),Type.BYTES_PER_ELEMENT,'TRIANGLES')
+  }
+  assert.equal(seen.size,g.accessors.length)
+  applyScale(g,scale,uv)
+  return {...sink.finish(source.view),errors}
+}
+
+if(process.argv[1]===fileURLToPath(import.meta.url)) {
+  const [, ,input,output]=process.argv
+  assert(input && output && input!==output)
+  const t=performance.now()
+  const {bytes,decoded,errors}=await pack(await readFile(input))
+  await mkdir(dirname(output),{recursive:true})
+  await writeFile(output,bytes)
+  console.log({bytes:bytes.length,decoded,errors,ms:Math.round(performance.now()-t)})
+}

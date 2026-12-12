@@ -9,6 +9,7 @@ const pins = new Map([
   ['vendor/three/build/three.module.min.js','20d3c112761a519c7780a5ccc9f72a40937fa83b'],
   ['vendor/three/examples/jsm/loaders/GLTFLoader.js','38f8c14fb500631f01d39cd54c202eefddcf0987'],
   ['vendor/three/examples/jsm/utils/BufferGeometryUtils.js','c84dc7b2bbc99849373e17a6efae609e326f9536'],
+  ['vendor/meshopt_encoder.module.js','9ea6e18cd3ad0cca013a13ac7a603f0d196ad65a'],
   ['vendor/meshopt_decoder.module.js','a7ecf4bb33213ab408aec6edd0a1f810012ecf74'],
   ['licenses/three-r180.txt','cf781430404b0ae0ba7d8dea3457a3515dd7c9b9'],
   ['licenses/meshoptimizer-0.24.txt','a5c3b1ccca7bbe958d17644bde2ec1fc6f14c19d'],
@@ -21,7 +22,7 @@ export const aliases = {
 }
 
 export function approved(file) {
-  return pins.has(file) && file.endsWith('.js')
+  return pins.has(file) && file.endsWith('.js') && !file.endsWith('/meshopt_encoder.module.js')
 }
 
 // Match the exact Git blob IDs of the reviewed upstream releases, including
