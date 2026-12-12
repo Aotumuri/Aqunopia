@@ -1,5 +1,5 @@
 import { build, transform } from 'esbuild'
-import { mkdir, readFile, writeFile, readdir, lstat } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,14 +22,4 @@ export async function compile(entry,worker) {
     inputs:[...new Set([...thread.inputs,...main.inputs])] }
 }
 
-// Refuse stray files and symlinks instead of cleaning a possibly unrelated directory.
-export async function emit(dir,files) {
-  await mkdir(dir,{recursive:true})
-  if(!(await lstat(dir)).isDirectory()) throw new Error('Check distribution directory')
-  for(const path of await readdir(dir)) {
-    const stat = await lstat(join(dir,path))
-    if (!Object.hasOwn(files,path) || !stat.isFile() || stat.nlink!==1)
-      throw new Error('Check distribution files')
-  }
-  for (const [path,data] of Object.entries(files)) await writeFile(join(dir,path),data)
-}
+export { emit } from './output.mjs'
