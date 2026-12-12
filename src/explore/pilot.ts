@@ -3,6 +3,7 @@ import type { Animal } from '../life/behavior.ts'
 import type { Session } from '../state/session.ts'
 import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Command } from './motion.ts'
+import { scenicGoal, type Column } from './scenery.ts'
 import { rotate } from './motion.ts'
 import { bearing, detour, terrainBearing } from './route.ts'
 import type { Survey } from './survey.ts'
@@ -14,6 +15,7 @@ export interface PilotInput {
   survey: Survey
   drift: Vec
   animals: Animal[]
+  grove?: { columns: (eye:Vec)=>Column[] }
 }
 
 export class Pilot {
@@ -53,6 +55,10 @@ export class Pilot {
       this.goal = s.target ?? undefined
       return
     }
+    if (this.mode==='scenic') {
+      this.goal=scenicGoal(sea,survey,p,heading(this.direction),s.time,input.grove?.columns(p)??[])
+      return
+    }
     if (this.mode==='life') {
       let best = -Infinity
       this.focus = undefined
@@ -74,10 +80,6 @@ export class Pilot {
       if (this.mode==='depth') {
         end.y = Math.max(h+3,p.y-16)
         rating += clamp((p.y-h)/20,-3,2) - h*.015
-      }
-      if (this.mode==='scenic') {
-        rating -= Math.min(2,Math.abs(end.y-h-5)*.13)
-        rating += Math.min(1,Math.abs(h-sea.floor(end.x+4,end.z))*.23)
       }
       if (!free(sea,end,.6)) continue
       if (unobstructed(sea,p,end,.45)) rating+=2

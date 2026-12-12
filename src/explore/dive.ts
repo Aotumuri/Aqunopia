@@ -88,7 +88,7 @@ export class Dive {
     this.grove.update(p)
     const flow = this.layer?.flow(p) ?? vec()
     const drift = current(this.seed,p.x,p.z,p.y,t)
-    const command = pilot.mode ? pilot.tick({session:world,sea,survey,animals:life.animals,drift},dt)
+    const command = pilot.mode ? pilot.tick({session:world,sea,survey,animals:life.animals,grove:this.grove,drift},dt)
       : manual(keys,world.pose,dt)
     const idle = command.speed===0 || dist2(command.direction,vec())<.001
     const natural = pilot.mode==='drift' ? drift : scale(drift,idle?.016:.081)
