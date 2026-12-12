@@ -110,7 +110,7 @@ export class App implements Host {
     if(!this.active) return
     const elapsed=this.last ? ms-this.last : 0
     this.last=ms
-    if(this.options.tier==='auto') this.adaptive.frame(elapsed)
+    if(this.options.tier==='auto') this.adaptive.frame(elapsed,Math.min(innerWidth,innerHeight))
     const d=this.dive
     let left=Math.min(.2,elapsed/1000)
     while(left>0) {

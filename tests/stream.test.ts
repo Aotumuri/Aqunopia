@@ -29,3 +29,16 @@ test('quality recovery is slower than reduction and explicit overrides win', () 
   assert.equal(adaptive.tier,'high')
   assert.equal(adaptive.quality({tier:'low',tuning:{density:.75}}).density,.75)
 })
+
+test('sustained extreme frame times reduce fill cost while one stall does not',()=>{
+  const a=new Adaptive()
+  const current=()=>a.quality({tier:'auto',tuning:{}}).ratio
+  a.frame(4000)
+  for(let i=0;i<30;i++) a.frame(16)
+  assert.equal(a.tier,'high')
+  for(let i=0;i<150;i++) a.frame(460,900)
+  assert.equal(a.tier,'low')
+  assert(current()>=350/900 && current()<presets.low.ratio)
+  assert.equal(a.quality({tier:'auto',tuning:{ratio:1.4}}).ratio,1.4)
+  assert.deepEqual(a.quality({tier:'high',tuning:{}}),presets.high)
+})
