@@ -12,19 +12,25 @@ vec2 drain=vec2(site.x+site.z,site.y);
 vec2 ledge=site.xz+site.y*vec2(.375,.25);
 vec4 drift=texture(uAtlas,ledge*cycles(.0574));
 vec4 film=texture(uAtlas,(drain+drift.rg*.154)*cycles(vec2(.41,.057)));
-vec4 dust=texture(uAtlas,(ledge+film.bg*.039)*cycles(.517));
+// Blue holds a solar focus pattern. Reusing it for sediment paints
+// luminous cells even on unlit surfaces at depth.
+vec4 dust=texture(uAtlas,(ledge+.039*film.gr)*cycles(.517));
+vec4 grit=texture(uAtlas,(ledge+.13*drift.rg+.018*dust.rg)*cycles(2.431));
 float upright=smoothstep(.29,.932,topNormal.y);
 float wet=smoothstep(.43,.74,.47*drift.g+.32*film.r+.27*dust.g);
 float tarnish=smoothstep(.503,.784,.397*drift.r+.406*film.g+.236*dust.r);
-float silt=upright*smoothstep(.27,.72,.5*drift.r+.32*dust.b+.259*dust.g);
-vec3 salt=mix(vec3(.158,.136,.101),vec3(.425,.412,.32),dust.g);
+float layer=.451*drift.r+.25*dust.g+.17*film.r+.113*grit.g+.068*dust.a;
+float silt=upright*smoothstep(.404,.681,layer);
+vec3 salt=mix(vec3(.104,.091,.074),vec3(.327,.31,.25),.64*dust.g+.36*grit.a);
 vec3 growth=mix(vec3(.036,.063,.048),vec3(.117,.229,.186),wet);
-diffuseColor.rgb*=.69+.27*film.r+.38*dust.a+.213*drift.r;
+diffuseColor.rgb*=.477+.337*film.r+.281*dust.a+.218*grit.a+.246*drift.r;
 diffuseColor.rgb=mix(diffuseColor.rgb,growth,tarnish*.59);
-diffuseColor.rgb=mix(diffuseColor.rgb,salt,silt*.78);
+diffuseColor.rgb=mix(diffuseColor.rgb,salt,silt*.69);
 roughnessFactor=mix(roughnessFactor,.872,max(silt,tarnish*.69));
 metalnessFactor*=1.-max(silt,tarnish*.83);
-normal=normalize(normal+mat3(viewMatrix)*(dust.rgb-vec3(.5))*(.038+.227*tarnish));
+vec3 erosion=vec3(dust.rg,grit.g)-.5;
+vec3 particulate=vec3(grit.ar,dust.a)-.5;
+normal=normalize(normal+mat3(viewMatrix)*(erosion*(.08+.27*tarnish)+particulate*(.046+.256*silt)));
 `
 
 // Evaluate selected local emitters with the same physical BRDF as the
@@ -59,13 +65,13 @@ for(int j=0;j<uCount;j++) {
 const oxide=`
 #ifdef USE_NORMALMAP_TANGENTSPACE
 if(uWear>0.) {
-  vec2 seam=vNormalMapUv*1.13+.023*(drift.gb-.5);
+  vec2 seam=vNormalMapUv*1.13+.023*(drift.gr-.5);
   vec3 paint=texture(uWearColor,seam).rgb;
   vec3 indent=texture(uWearNormal,seam).rgb*2.-1.;
   float etched=texture(uWearRough,seam).r;
   float attack=smoothstep(.007,.129,paint.r-paint.b);
   float weight=uWear*(1.-smoothstep(7.,22.,length(relativePosition)));
-  float patina=(.19+.75*smoothstep(.27,.78,film.g*.56+drift.b*.49));
+  float patina=(.19+.75*smoothstep(.27,.78,film.g*.56+drift.r*.49));
   float worn=weight*(1.-.81*silt)*patina;
   vec3 exposed=diffuseColor.rgb*(.47+paint*2.32);
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(exposed,paint,attack*.82),worn);

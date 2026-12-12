@@ -194,7 +194,7 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     else if (vMat==12 || vMat==15) { c *= .61+.37*a.r+.33*b.a; }
     else { gloss = .16; c *= .9+.15*b.r; }
     c = mix(c,vec3(.117,.214,.18),crust*.8);
-    n = normalize(n+(b.rgb-.5)*(.046+crust*.63));
+    n = normalize(n+(b.rga-.5)*(.046+crust*.63));
   }
   return c;
 }
@@ -223,7 +223,10 @@ void main() {
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
   light *= 1.-occlusion*(uShade==1?.34:.64);
   float beam = smoothstep(.79,.991,dot(dir,uForward)) * uFrame.y / (1.+.0096*d*d);
-  light += vec3(1.35,1.28,1.09)*beam*(.21+max(0.,dot(-dir,n)));
+  // Finite flood source. Preserve the relief of pale sediment and
+  // avoid a discontinuity against neighboring physical receivers.
+  float coverage = .16+.82*max(0.,dot(-dir,n));
+  light += vec3(.926,.874,.781)*beam*coverage;
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
