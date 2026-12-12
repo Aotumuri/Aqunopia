@@ -133,6 +133,9 @@ export class Rig {
   map=environment()
 
   constructor() {
+    // Follow the eye in the floating frame. The default light origin
+    // is one metre above it, which aims the beam into the floor.
+    this.lamp.position.set(0,0,0)
     const shadow=this.key.shadow
     shadow.mapSize.set(1024,1024)
     shadow.normalBias=.006
