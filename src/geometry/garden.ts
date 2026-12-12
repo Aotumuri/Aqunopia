@@ -1,6 +1,7 @@
 import { add, clamp, offset, PI, TAU, tint, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
+import { karst } from './karst.ts'
 import { encrust } from './encrusting.ts'
 import { oval, pipe, polar } from './shapes.ts'
 
@@ -120,6 +121,9 @@ function bells(lod: number) {
 }
 
 export const garden = {
+  crest: (lod: number)=>karst(lod,946),
+  lip: (lod: number)=>karst(lod,226),
+  knoll: (lod: number)=>karst(lod,708),
   boulder: (lod: number)=>crag(lod,392,false),
   limestone: (lod: number)=>crag(lod,392,false,true),
   pillar: (lod: number)=>crag(lod,512,true),

@@ -1,4 +1,5 @@
 import { add, clamp, cross, distance, dist2, dot, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { gap, type Envelope } from './envelope.ts'
 import type { Bed } from './ocean.ts'
 
 type Shape = 'block' | 'round' | 'oval' | 'beam' | 'disc'
@@ -11,7 +12,7 @@ interface Face {
   c: number
   s: number
 }
-export type Solid = { form: Shape, p: Vec, r: Vec, c: number, s: number } | Face
+export type Solid = { form: Shape, p: Vec, r: Vec, c: number, s: number } | Face | Envelope
 
 export const block = (p: Vec,r: Vec,yaw = 0): Solid =>
   ({ form:'block',p,r,c:Math.cos(yaw),s:Math.sin(yaw) })
@@ -50,6 +51,7 @@ export function separation(solid: Solid, p: Vec) {
   if(solid.form==='face') return faceGap(solid,p)
   const {p:o,r,c,s,form} = solid
   const dx = p.x-o.x, y = p.y-o.y, dz = p.z-o.z
+  if (solid.form==='hull') return gap(solid,dx,y,dz)
   if (form === 'beam') {
     const a = r.x-o.x, b = r.y-o.y, d = r.z-o.z
     const f = clamp((a*dx+b*y+d*dz)*s)

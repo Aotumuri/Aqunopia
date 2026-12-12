@@ -2,6 +2,7 @@ import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { habitat, TILE, type Bed } from './ocean.ts'
+import { boundary } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
 
 export interface Plant extends Instance {
@@ -28,10 +29,13 @@ export function growTile(seed: number, bed: Bed, tx: number, tz: number, exclude
   function place(model: string, p: Vec, size: number, fixed = false, priority = rand(), yaw = rand()*TAU) {
     if (p.y + size*.95 > -.53 || excluded?.(p)) return
     const phase = rand()*TAU, tone = .82+rand()*.35
-    items.push({model,p,size,yaw,phase,tone,priority,pitch:0,fixed})
+    const plant={model,p,size,yaw,phase,tone,priority,pitch:0,fixed}
+    items.push(plant)
     lo = Math.min(lo,p.y-size)
     hi = Math.max(hi,p.y+size*1.6)
-    if (fixed) {
+    const hull=boundary(plant)
+    if(hull) solids.push(hull)
+    else if (fixed) {
       const isRock = model==='boulder' || model==='pillar'
       const height = isRock ? (model==='pillar'?1.12:.67) : .49
       const center = isRock ? p : offset(p,0,.39*size,0)

@@ -1,4 +1,6 @@
-import { sub } from '../core/math.ts'
+import { profiles } from './profiles.ts'
+import { envelope } from './envelope.ts'
+import { sub, type Vec } from '../core/math.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Plant } from './garden.ts'
 
@@ -14,14 +16,38 @@ const morphs: Readonly<Record<string,readonly [number,Tint]>>={
   violet:[10,[.46,.94,5.04]],
 }
 
+function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
+
+export function outcrop(p:Vec,phase:number) {
+  if(!inShelf(p)) return 'limestone'
+  return phase<2?'crest':phase<4?'lip':'knoll'
+}
+
+const fields:Record<number,keyof typeof profiles>={
+  10:'branch',20:'fan',30:'sponge',40:'whorl',
+}
+const expansion=(base:number)=>base===40 ? 1.27 : 1
+
+export function boundary(plant:Plant) {
+  const {model,p,size,yaw,phase}=plant
+  if(!inShelf(p)) return
+  if(model==='boulder') {
+    const stone=outcrop(p,phase)
+    if(stone!=='limestone') return envelope(p,profiles[stone],size,yaw)
+  }
+  const base=morphs[model]?.[0]
+  if(!base || (!plant.fixed && size<.74)) return
+  const variation=plant.fixed?1:1.085
+  return envelope(p,profiles[fields[base]],size*expansion(base)*variation,yaw)
+}
+
 // The first nursery follows the opening shelf. Keep the same generation
 // and collision anchors, including when detailed art is still streaming.
 export function colony(r:Renderer,plant:Plant,scale:number,distanceSq:number) {
   const {p,model,size,yaw,phase,tone}=plant
   const variant=morphs[model]
-  if(!variant || p.x*p.x+p.z*p.z>32*32) return false
-  const expansion=variant[0]===40 ? 1.27 : 1
-  const extent=size*scale*expansion
+  if(!variant || !inShelf(p)) return false
+  const extent=size*scale*expansion(variant[0])
   const pixels=extent*r.canvas.height/(2*r.sy*Math.sqrt(Math.max(.01,distanceSq)))
   if(pixels<27 || !r.visible(p,extent*1.35)) return false
   const [base,palette]=variant
