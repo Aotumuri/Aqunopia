@@ -183,7 +183,7 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     }
     if (vMat==6) { c *= .95+.05*sin(uv.x*71.); glow = .195; }
     gloss = vMat==7 ? .94 : .32;
-    if (vMat==9) glow = .43;
+    if (vMat==9) glow = .067;
   } else if (vMat>=10) {
     vec4 a = texture(uAtlas,q*cycles(.091));
     vec4 b = texture(uAtlas,q*cycles(.64));

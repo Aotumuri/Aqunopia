@@ -225,7 +225,19 @@ export class Library {
   }
 
   swim(scene,id,offset,yaw,pitch,scale,motion) {
-    const rec=this.request(id)
+    const rec=motion.detail===0?null:this.request(id)
+    // A single translucent draw at range. During the overlap always
+    // cover the full animal, even if either asynchronous fetch is late.
+    if(motion.detail!==undefined && (!rec || motion.detail<1)) {
+      const far=this.request(130,true)
+      if(far) {
+        const group=this.group(far,false)
+        const weight=rec?1-motion.detail:1
+        group.plant(offset,yaw,scale,[motion.beat/(2*Math.PI)%1,motion.effort,weight],motion.bank)
+        group.casts=false
+        if(!rec) return true
+      } else if(rec) motion={...motion,detail:1}
+    }
     if(!rec) return false
     const slot=rec.draws++
     const item=rec.objects[slot]??=swimmer(rec.assets.root,rec.id,b=>{this.textureBytes+=b})

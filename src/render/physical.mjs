@@ -138,8 +138,14 @@ export function immerse(m,u,soft=false,swimming=false) {
   const lens=!soft && !swimming && (m.name==='m22' || m.name==='m23')
   const guided=!soft && !swimming && m.name==='m25'
   if(guided) m.side=T.FrontSide
-  const gel=swimming && /^m3[0-3]$/.test(m.name)
-  if(gel) {
+  const distant=soft && m.name==='m34'
+  const gel=distant || swimming && /^m3[0-3]$/.test(m.name)
+  if(distant) {
+    m.side=T.DoubleSide
+    m.depthWrite=false
+    m.forceSinglePass=true
+  } else if(gel) {
+    m.opacity=1
     if(m.name==='m31') {m.transparent=true;m.depthWrite=false}
     if(m.name!=='m32') m.side=T.FrontSide
   }

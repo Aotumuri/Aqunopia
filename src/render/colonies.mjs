@@ -55,9 +55,11 @@ export class Colonies {
     this.capacity=capacity
   }
 
-  plant(offset,yaw,size,tint) {
+  plant(offset,yaw,size,tint,bank=0) {
     if(this.count===this.capacity) this.resize()
-    this.frame.makeRotationY(yaw).scale(this.size.setScalar(size)).setPosition(offset.x,offset.y,offset.z)
+    this.frame.makeRotationY(yaw)
+    if(bank) this.frame.multiply(this.transform.makeRotationX(bank))
+    this.frame.scale(this.size.setScalar(size)).setPosition(offset.x,offset.y,offset.z)
     this.color.fromArray(tint)
     for(const {obj,matrix} of this.parts) {
       obj.setMatrixAt(this.count,this.transform.multiplyMatrices(this.frame,matrix))

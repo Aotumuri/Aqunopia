@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { undulate } from './bell.mjs'
+import { fadeBell, undulate } from './bell.mjs'
 import { silhouette } from './occlusion.mjs'
 
 // Clone the bone tree exactly once per swimmer. Material groups share this
@@ -40,6 +40,7 @@ function cloneSkin(root,account) {
 
 export function swimmer(root,id,account) {
   const {obj,dispose}=cloneSkin(root,account)
+  const fade=id>=120 && id<=122?fadeBell(obj):null
   const joints=[],angle=new T.Euler(),delta=new T.Quaternion()
   obj.traverse(bone=>{
     if(!bone.isBone || !/^b\d+$/.test(bone.name)) return
@@ -55,12 +56,15 @@ export function swimmer(root,id,account) {
     bone.quaternion.copy(rest).multiply(delta).multiply(basis)
   }
   return {
-    id,obj,dispose,
+    id,obj,dispose(){fade?.dispose();dispose()},
     pose(offset,yaw,pitch,scale,motion){
       obj.position.copy(offset)
       obj.rotation.set(motion.bank,yaw,pitch,'YZX')
       obj.scale.setScalar(scale)
-      if(id>=120 && id<=122) undulate(turn,motion)
+      if(fade) {
+        fade.set(motion.detail)
+        undulate(turn,motion)
+      }
       else if(id>=110 && id<=112) glide(turn,motion,pitch)
       else flutter(turn,motion)
     },

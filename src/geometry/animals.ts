@@ -90,11 +90,11 @@ function turtle(lod: number) {
 function jelly(lod: number) {
   const mesh = new Mesh(), rnd = random(112)
   const sides = [32,16,9][lod]
-  const violet: Color = [.545,.358,.937]
+  const opal: Color = [.153,.094,.116]
   mesh.patch(sides,[12,8,5][lod],(u,v)=>{
     const a = u*TAU, b = v*1.72
-    return polar(a,(.002+.36*Math.sin(b))*(1+.045*Math.cos(a*8)),.297*Math.cos(b)+.013*Math.sin(a*16))
-  },(u,v)=>blend(violet,[.54,.942,1.],.41+.23*Math.cos(8*u*TAU)+v*.23),Mat.mantle,{wrap:true})
+    return polar(a,(.002+.36*Math.sin(b))*(1+.045*Math.cos(a*8)),.038+.197*Math.cos(b)+.009*Math.sin(a*16))
+  },(u,v)=>blend(opal,[.126,.231,.312],.41+.23*Math.cos(8*u*TAU)+v*.23),Mat.mantle,{wrap:true})
   const n = lod===2?6:13
   for(let i=0;i<n;i++) {
     const a = i*TAU/n
@@ -102,7 +102,7 @@ function jelly(lod: number) {
     const k = lod?7:14
     const path = Array.from({length:k},(_,j)=>add(polar(a,.098+.12*Math.sin(3*i)**2,-j*length/(k-1)),
       vec(.038*Math.sin(.94*j+i),0,.051*Math.cos(.72*j+i))))
-    pipe(mesh,path,path.map((_,j)=>.017*(1-j/k)),[.35,.763,.885],Mat.mantle,4,{bend:(_u,v)=>.14*v})
+    pipe(mesh,path,path.map((_,j)=>.017*(1-j/k)),[.261,.129,.113],Mat.mantle,4,{bend:(_u,v)=>.14*v})
   }
   return mesh.finish()
 }

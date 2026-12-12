@@ -8,6 +8,7 @@ export interface Stroke {
   effort: number
   bank: number
   breath: number
+  detail?: number
 }
 
 export interface ModelPose {
