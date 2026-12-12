@@ -71,8 +71,8 @@ def blade(g,origin,theta,age,rng):
         teeth=math.sin(267*v-5*phase+edge)**4
         notch=smooth(.71,.99,math.sin(52*v+phase*edge))
         w=width*(.024+math.sin(v*3.139)**.641)*(.81+.21*math.sin(3*v+.71))
-        w*=1.+.142*ripple-.067*teeth-.23*age*notch
-        fall=.04*math.sin(TAU*(u*4.+v))+.19*edge*edge+.18*edge*ripple
+        w*=1.+.142*ripple-.043*teeth-.19*age*notch
+        fall=.021*math.sin(TAU*(u*2.37+v))+.19*edge*edge+.172*edge*ripple
         side=tangent*math.cos(q)+Y*math.sin(q)
         normal=Y*math.cos(q)-tangent*math.sin(q)
         position=p+side*(edge*w)+normal*(w*fall)
@@ -82,7 +82,7 @@ def blade(g,origin,theta,age,rng):
     def pigment(u,v):
         k=shade*(.693+.37*v+.157*abs(u*2.-1.)**2)
         return tuple(min(1.,a*k) for a in burnt)
-    n,m=((8,29),(4,11),(1,5))[g.lod]
+    n,m=((7,33),(3,10),(1,4))[g.lod]
     g.patch(n,m,BLADE,blade_point,pigment)
 
 
@@ -94,10 +94,10 @@ def build(folder,kind,lod):
     phase=rng.random()*TAU
     crown=.94 if kind=='floating' else .41
     at=lambda v:stipe(v,phase,crown)
-    count=(132,73,38)[lod]
+    count=(132,67,27)[lod]
     g.layer(0,(.827,.801,.714))
     path=[at(i/count) for i in range(count+1)]
-    g.tube(path,[(.00076-.000352*i/count)*(1.+lod*.325) for i in range(count+1)],AXIS,n=(10,6,4)[lod])
+    g.tube(path,[(.00076-.000352*i/count)*(1.+lod*.371) for i in range(count+1)],AXIS,n=(10,6,3)[lod])
     number=59 if kind=='floating' else 52
     for j in range(number):
         height=.018+.953*(j+rng.random()*.44)/number

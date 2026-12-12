@@ -81,11 +81,11 @@ def rosette(g,rng):
         height=rng.uniform(.137,.403)
         if g.lod==2 and j%2: continue
         def tissue(u,v):
-            w=(u*2-1)*(.02+math.sin(v*3.139)**.57)*(.068+.025*math.sin(j+26*v))
+            w=(u*2-1)*(.02+math.sin(v*3.139)**.57)*(.068+.018*math.sin(j+26*v))
             p=origin+radial(a)*(length*v)+lateral*w
             p.y+=math.sin(v*2.981)*height+.024*math.sin(13*v+j)*v+w*math.sin(11*v+j)
             return p
-        g.patch((7,3,2)[g.lod],(19,8,4)[g.lod],0,tissue,
+        g.patch((7,3,2)[g.lod],(35,10,4)[g.lod],0,tissue,
                 lambda u,v:blend((.137,.204,.118),(.682,.805,.621),v))
 
 
