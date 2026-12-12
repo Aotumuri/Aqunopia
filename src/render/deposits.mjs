@@ -82,13 +82,39 @@ if(uWear>0.) {
 #endif
 `
 
-export function weather(shader,alloy) {
+// Fast flowing water clears loose sediment. Keep fine abrasions attached
+// to the local UV frame as these surfaces move through the light field.
+const burnished=`
+vec3 relativePosition=-vViewPosition*mat3(viewMatrix);
+vec3 topNormal=normal*mat3(viewMatrix);
+#ifdef USE_NORMALMAP_TANGENTSPACE
+vec2 st=vNormalMapUv;
+vec4 stain=texture(uAtlas,st*.88);
+vec4 flecks=texture(uAtlas,st*3.07);
+float oxide=smoothstep(.54,.79,stain.r*.52+stain.g*.24+flecks.g*.24);
+float radial=length(st);
+float bands=radial*213.;
+float cutoff=1.-smoothstep(.12,.65,fwidth(bands));
+float groove=sin(bands*6.2831853+flecks.r*.36)*cutoff;
+float film=.44*stain.g+.33*flecks.r+.23*flecks.a;
+vec3 rubbed=diffuseColor.rgb*vec3(1.23,1.43,1.51)*(.69+.83*film+.041*groove);
+diffuseColor.rgb=mix(rubbed,vec3(.184,.089,.028),oxide*.58);
+roughnessFactor=clamp(roughnessFactor*.78+.164*film+.16*oxide+.041*groove,.176,.683);
+metalnessFactor=mix(.886,.27,oxide);
+vec2 radialDir=st*inversesqrt(max(.000001,dot(st,st)));
+normal=normalize(normal+tbn*vec3(radialDir*groove*.022+(flecks.rg-.5)*.088,0.));
+#endif
+`
+
+export function weather(shader,kind) {
+  const alloy=kind==='m20'
+  const coating=kind==='m24'?burnished:deposits
   if(alloy) shader.fragmentShader=`
     uniform float uWear;
     uniform sampler2D uWearColor,uWearNormal,uWearRough;
   `+shader.fragmentShader
   shader.fragmentShader=volumeSampling+shader.fragmentShader
-    .replace('#include <lights_physical_fragment>',deposits+(alloy?oxide:'')+'\n#include <lights_physical_fragment>')
+    .replace('#include <lights_physical_fragment>',coating+(alloy?oxide:'')+'\n#include <lights_physical_fragment>')
     .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+surrounding)
     .replace('#include <opaque_fragment>',`
       #ifdef USE_COLOR_ALPHA
