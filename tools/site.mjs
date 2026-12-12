@@ -1,3 +1,4 @@
+import { aliases, verifyLibraries } from './libraries.mjs'
 import { build, transform } from 'esbuild'
 import { readFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
@@ -7,18 +8,20 @@ const source = fileURLToPath(new URL('../src/',import.meta.url))
 
 async function bundle(entry,define = {}) {
   const result = await build({entryPoints:[resolve(entry)],bundle:true,write:false,
-    format:'iife',platform:'browser',target:'es2022',charset:'utf8',minify:true,
+    format:'iife',platform:'browser',target:'es2022',charset:'utf8',minify:true,alias:aliases,
     sourcemap:false,legalComments:'none',metafile:true,logLevel:'silent',define})
   return {code:result.outputFiles[0].text,inputs:Object.keys(result.metafile.inputs).map(p=>resolve(p))}
 }
 
 export async function compile(entry,worker) {
+  const notices = verifyLibraries()
   const thread = await bundle(worker)
   const main = await bundle(entry,{WORKER_CODE:JSON.stringify(thread.code)})
   const css = (await Promise.all(['ocean.css','ui/panels.css'].map(p=>readFile(join(source,p),'utf8')))).join('\n')
   const style = await transform(css,{loader:'css',minify:true,legalComments:'none',target:'es2022'})
   const html = await readFile(join(source,'index.html'),'utf8')
-  return { files:{'app.js':main.code,'index.html':html,'ocean.css':style.code},
+  return { files:{'app.js':main.code,'index.html':html,'ocean.css':style.code,'licenses.txt':notices},
+    deferred:new Set(['licenses.txt']),
     inputs:[...new Set([...thread.inputs,...main.inputs])] }
 }
 
