@@ -120,7 +120,7 @@ class Anatomy(Form):
         n=self.resolution(sides)
         self.patch(n,max(4,n//2),LENS,at,lambda u,v:color,seal=True)
 
-    def bind(self,materials,joints,path):
+    def bind(self,materials,joints,path,occlusion=0.):
         assert len(self.tint)==len(self.verts)==len(self.weights)
         obj=self.object('g01',materials,uv_scale=None)
         mesh=obj.data
@@ -131,6 +131,8 @@ class Anatomy(Form):
         layer=mesh.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
         rgba=np.ones((len(self.tint),4),dtype='f')
         rgba[:,:3]=np.asarray(self.tint,dtype='f')
+        if occlusion:
+            rgba[:,3]=accessibility(obj,occlusion)
         layer.data.foreach_set('color',np.clip(rgba,0,1).ravel())
         mesh.color_attributes.active_color=layer
         bpy.context.view_layer.objects.active=obj
@@ -155,3 +157,32 @@ class Anatomy(Form):
         # Skins are exported in rest position. The simulation drives the
         # authored joints rather than a baked, constantly repeating clip.
         export(Path(path),animation=True,vertex_color=True)
+
+
+def accessibility(obj,radius):
+    """Store short range light access in vertex alpha on opaque skin."""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update()
+    tree=BVHTree.FromObject(obj,bpy.context.evaluated_depsgraph_get())
+    directions=[]
+    for i in range(34):
+        z=(i+.5)/17-1.
+        r=math.sqrt(1.-z*z)
+        directions.append(Vector((math.cos(i*2.39996)*r,math.sin(i*2.39996)*r,z)))
+    results=[]
+    for v in obj.data.vertices:
+        n=v.normal
+        sides=[0.,0.]
+        total=[.0001,.0001]
+        # Thin folds can be seen on either side. Use the outward hemisphere
+        # with the greater access to incident light.
+        origins=(v.co+n*.00072,v.co-n*.00072)
+        for d in directions:
+            cosine=n.dot(d)
+            j=int(cosine<0)
+            total[j]+=abs(cosine)
+            hit=tree.ray_cast(origins[j],d,radius)[3]
+            sides[j]+=abs(cosine)*(1. if hit is None else hit/radius)
+        k=max(a/b for a,b in zip(sides,total))
+        results.append(.036+.964*min(1.,k*1.067)**1.56)
+    return results
