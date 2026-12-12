@@ -83,21 +83,31 @@ float caustic(vec3 p, float h) {
   return (a*.68+b*.41+1.35*a*b) * exp(-.048*h);
 }
 
+// Blend the dominant rock planes. A single diagonal projection turned cliffs
+// into vertical streaks whenever the two texture axes approached alignment.
+vec4 strata(vec3 p, vec3 w) {
+  return texture(uAtlas,p.zy)*w.x + texture(uAtlas,p.xz)*w.y + texture(uAtlas,p.xy)*w.z;
+}
+
 vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
   vec3 c = vColor;
   vec2 uv = vUv.xy;
   vec2 q = p.xz+vec2(.63,.85)*p.y;
   if (vMat==0 || vMat==1) {
-    vec4 a = texture(uAtlas,q*.107);
-    vec4 b = texture(uAtlas,q*.68+a.rg*.084);
-    float stone = vMat==1 ? 1. : smoothstep(.45,.77,uv.y+.37*uv.x + a.g*.65 - .06);
-    float grain = texture(uAtlas,q*.29).a;
+    vec3 weights = n*n;
+    weights *= weights;
+    weights /= max(dot(weights,vec3(1.)),.001);
+    vec4 a = strata(p*.157,weights);
+    vec4 b = strata(p*.69+a.rgr*.08,weights);
+    float stone = vMat==1 ? 1. : smoothstep(.51,.86,uv.y+.29*uv.x + a.g*.54 - .12);
+    float grain = b.a;
     float sediment = sin(p.x*4.8+p.z*16.2+a.r*5.8+sin(p.z*.57)*2.1+t*.003);
     float ripple = pow(.5+.5*sediment,3.);
-    c *= .88+.15*a.r+.093*grain+.065*ripple;
+    c *= vec3(1.08,1.0,.94)*(.78+.23*a.r+.131*grain+.119*ripple);
     vec3 mineral = mix(vec3(.091,.13,.155),vec3(.55,.49,.4),
       smoothstep(.18,.83,a.r*.5+b.g*.5));
-    mineral *= .67+.37*grain+.19*b.a;
+    float seam = smoothstep(.36,.48,abs(fract(.86*p.y+.2*a.g+.3*a.r)-.5));
+    mineral *= .72+.43*grain+.18*b.g-.19*seam;
     mineral = mix(mineral, vec3(.24,.39,.225),smoothstep(.43,.88,a.g)*max(n.y,0.)*.8);
     c = mix(c,vMat==1 ? mineral*vColor*1.84 : mineral,stone);
     n = normalize(n + vec3((b.r-.5), (a.g-.5), (b.g-.5))*(.13+.91*stone)
@@ -147,7 +157,7 @@ void main() {
   float diffuse = max(.0,dot(n,uSun));
   float caustics = h<84. && day>.12 ? caustic(p,h) : 0.;
   vec3 sunColor = mix(vec3(1.,1.,.89),vec3(1.19,.77,.53),uSea.z);
-  vec3 falloff = exp(-vec3(.043,.018,.012)*h);
+  vec3 falloff = exp(-vec3(.029,.017,.012)*h);
   vec3 ambient = mix(vec3(.091,.17,.24),vec3(.38,.62,.7),up);
   vec3 light = (ambient + sunColor*diffuse*(.76+caustics*1.12)) * day * falloff;
   light += vec3(.013,.034,.08)*(.34+up);
