@@ -1,0 +1,90 @@
+import { dist2, type Vec } from '../core/math.ts'
+import type { Geometry } from '../geometry/mesh.ts'
+import type { BufferMesh } from './gl.ts'
+import type { Renderer } from './renderer.ts'
+
+export type ModelFactory = (detail: number) => Geometry
+export interface Instance {
+  model: string
+  p: Vec
+  size: number
+  yaw: number
+  pitch: number
+  phase: number
+  tone: number
+}
+
+interface Group {
+  buffer: BufferMesh
+  data: Float32Array
+  count: number
+  used: number
+}
+
+// One submission per visible asset and tessellation level. Buffers grow geometrically.
+// Keep common assets hot during turns and release regional ones after leaving.
+export class Batches {
+  r: Renderer
+  groups = new Map<string, Group>()
+  factories: Record<string,ModelFactory>
+  frame = 0
+  instances = 0
+
+  constructor(r: Renderer, factories: Record<string,ModelFactory>) {
+    this.r = r
+    this.factories = factories
+  }
+
+  add(item: Instance, scale = 1, visibleSize = item.size) {
+    const {r} = this
+    const {p,size,model} = item
+    const distanceSq = dist2(p,r.eye)
+    if (distanceSq > (r.reach+visibleSize)**2 || !r.visible(p,visibleSize*1.45)) return
+    const ratio = distanceSq/(visibleSize*visibleSize)
+    if (ratio > 64000) return
+    const lod = ratio<75 ? 0 : ratio<780 ? 1 : 2
+    const id = model+lod
+    let group = this.groups.get(id)
+    if (!group) {
+      const buffer = r.mesh(this.factories[model](lod),true)
+      group = { buffer, data:new Float32Array(8*16), count:0, used:0 }
+      this.groups.set(id,group)
+    }
+    if (group.count*8 >= group.data.length) {
+      const bigger = new Float32Array(group.data.length*2)
+      bigger.set(group.data)
+      group.data = bigger
+    }
+    const a = group.data, k = group.count*8
+    a[k] = p.x-r.eye.x
+    a[k+1] = p.y-r.eye.y
+    a[k+2] = p.z-r.eye.z
+    a[k+3] = size*scale
+    a[k+4] = item.yaw
+    a[k+5] = item.pitch
+    a[k+6] = item.phase
+    a[k+7] = item.tone
+    group.count++
+    group.used = this.frame
+  }
+
+  flush() {
+    this.instances = 0
+    for (const [id,g] of this.groups) {
+      if (this.frame-g.used>600) {
+        g.buffer.dispose()
+        this.groups.delete(id)
+        continue
+      }
+      this.r.batch(g.buffer,g.data,g.count)
+      this.instances += g.count
+      g.count = 0
+    }
+    this.frame++
+  }
+
+  dispose() {
+    for(const g of this.groups.values()) g.buffer.dispose()
+    this.groups.clear()
+  }
+}

@@ -1,0 +1,103 @@
+import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
+import { cell, noise, random } from '../core/random.ts'
+import type { Instance } from '../render/batches.ts'
+import { habitat, TILE, type Bed } from './ocean.ts'
+import { ellipsoid, type Solid } from './solids.ts'
+
+export interface Plant extends Instance {
+  priority: number
+  fixed: boolean
+}
+
+export interface Garden {
+  items: Plant[]
+  solids: Solid[]
+  hi: number
+  lo: number
+}
+
+export type PlantFilter = (p: Vec) => boolean
+const bushes = ['antler','fan','sponge','gold','peony','lobe','violet','antler','gold']
+const plants = ['eelgrass','eelgrass','ribbon']
+
+export function growTile(seed: number, bed: Bed, tx: number, tz: number, excluded?: PlantFilter): Garden {
+  const originX = tx*TILE, originZ = tz*TILE
+  const items: Plant[] = [], solids: Solid[] = []
+  let lo = Infinity, hi = -Infinity
+  const rand = random(cell(seed,tx,tz,161))
+  function place(model: string, p: Vec, size: number, fixed = false, priority = rand(), yaw = rand()*TAU) {
+    if (p.y + size*.95 > -.53 || excluded?.(p)) return
+    const phase = rand()*TAU, tone = .82+rand()*.35
+    items.push({model,p,size,yaw,phase,tone,priority,pitch:0,fixed})
+    lo = Math.min(lo,p.y-size)
+    hi = Math.max(hi,p.y+size*1.6)
+    if (fixed) {
+      const isRock = model==='boulder' || model==='pillar'
+      const height = isRock ? (model==='pillar'?1.12:.67) : .49
+      const center = isRock ? p : offset(p,0,.39*size,0)
+      const r = size*(isRock?.96:.39)
+      solids.push(ellipsoid(center,vec(r,height*size,r)))
+    }
+  }
+  function tuft(x: number,z: number, size: number, dense: boolean) {
+    const model = bushes[Math.floor(rand()*bushes.length)]
+    const yaw = model==='fan' ? (rand()-.5)*1.64 : rand()*TAU
+    const p = vec(x,bed(x,z)-size*.08,z)
+    place(model,p,size,size>1.1,.01,yaw)
+    for (let i=0; i<(dense?6:2); i++) {
+      const a = rand()*TAU, d = size*(.38+rand()*.76)
+      const sx = x+Math.cos(a)*d, sz = z+Math.sin(a)*d
+      const h = size*(.24+rand()*.5)
+      const species = rand()<.48 ? bushes[Math.floor(rand()*bushes.length)] : plants[i%3]
+      place(species,vec(sx,bed(sx,sz)-h*.12,sz),h)
+    }
+  }
+  // Calcareous outcrops on both sides of a navigable opening.
+  for (const [x,z,h] of [[-3.85,-4,1.97],[4,-5,1.61],[-5.7,-8.8,1.24],
+    [6.1,-9.1,1.96],[-2.9,-3.25,1.28],[3.1,-3.4,1.49],[7.5,-14.5,2]]) {
+    if (Math.floor(x/TILE)!==tx || Math.floor(z/TILE)!==tz) continue
+    const p = vec(x,bed(x,z),z)
+    place('boulder',p,h,true,0)
+    place(x<0?'fan':'antler',offset(p,0,.55*h,0),h*1.25,true,0,.37)
+    tuft(x*.89,z-1.1,h*.81,true)
+  }
+
+  const count = 13
+  for (let i=0;i<count;i++) for (let j=0;j<count;j++) {
+    const x = originX + (i+rand())*TILE/count
+    const z = originZ + (j+rand())*TILE/count
+    const y = bed(x,z)
+    const d = Math.hypot(x,z)
+    if (d < 3.4 || y> -2) continue
+    const h = habitat(seed,x,z,y)
+    const p = vec(x,y,z)
+    const cluster = noise(seed+140,x,z,9)*.56 + h.rock*.74
+    const home = 1-smooth(26,48,d)
+    const path = (1-smooth(1.4,4.75,Math.abs(x-1.2*Math.sin(z*.17))))*home
+    const reach = clamp(.26+cluster*.63+.54*home-path*.92,.016,1)
+    const roll = rand()
+    if (roll > reach) {
+      if (roll>.966 && y>-55) place('star',offset(p,0,.025,0),.25+rand()*.27)
+      continue
+    }
+    if (h.forest>.31 && rand()<h.forest) {
+      const size = Math.min(-y*.86,3.3+rand()**.72*15)
+      place(rand()<.5?'kelp':'canopy',offset(p,0,-.31,0),size)
+      place('ribbon',p,1.5+rand())
+    } else if (h.heat>.52 && rand()<.26) {
+      place('vent',p,1.1+rand()*5,true)
+    } else if (h.cold>.66 && rand()<.39 && y>-190) {
+      place('frost',p,1.1+rand()*6,true)
+    } else if (y<-115 && h.food>.6 && rand()<.53) {
+      place('bells',p,.42+rand()*1.76)
+    } else if (h.reef>.29 && rand()<.29+.45*h.reef) {
+      tuft(x,z,.65+rand()**1.5*1.38,home>.41)
+    } else if (y>-74 && h.food+home>.62 && rand()<.68) {
+      place(plants[i%plants.length],offset(p,0,-.045,0),.26+rand()*1.13)
+    } else if (cluster>.37 && rand()<.36) {
+      const size = .52+rand()**3*(y < -35 ? 6.8 : 2.27)
+      place(rand()<.29?'pillar':'boulder',offset(p,0,-size*.17,0),size,true)
+    }
+  }
+  return {items,solids,lo,hi}
+}

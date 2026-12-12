@@ -1,0 +1,69 @@
+import { dist2, smooth, vec, type Vec } from '../core/math.ts'
+import { TILE, type Bed } from './ocean.ts'
+import { growTile, type Garden, type Plant, type PlantFilter } from './garden.ts'
+import type { Obstacles } from './solids.ts'
+import type { Batches } from '../render/batches.ts'
+import type { Quality } from '../render/quality.ts'
+
+type Cell = { garden: Garden, mid: Vec, radius: number, release: () => void }
+export class Grove {
+  tiles = new Map<string,Cell>()
+  seed: number
+  bed: Bed
+  obstacles: Obstacles
+  filter?: PlantFilter
+  nearest: Plant[] = []
+
+  constructor(seed: number, bed: Bed, obstacles: Obstacles, filter?: PlantFilter) {
+    this.seed = seed
+    this.bed = bed
+    this.obstacles = obstacles
+    this.filter = filter
+  }
+
+  update(eye: Vec) {
+    const a = Math.floor(eye.x/TILE), b = Math.floor(eye.z/TILE)
+    const todo: {x:number,z:number,k:string,d:number}[] = []
+    for(let x=a-3;x<=a+3;x++) for(let z=b-3;z<=b+3;z++){
+      const k = x+','+z
+      const d = Math.hypot((x+.5)*TILE-eye.x,(z+.5)*TILE-eye.z)
+      if (d<97 && !this.tiles.has(k)) todo.push({x,z,k,d})
+    }
+    todo.sort((a,b)=>a.d-b.d)
+    for (const {x,z,k,d} of todo) {
+      const garden = growTile(this.seed,this.bed,x,z,this.filter)
+      const {lo,hi} = garden
+      const mid = vec((x+.5)*TILE, garden.items.length ? (lo+hi)*.5 : 0,(z+.5)*TILE)
+      const radius = Math.hypot(TILE*.79,(hi-lo)*.5)
+      this.tiles.set(k,{garden,mid,radius,release:this.obstacles.include(garden.solids)})
+      if (d>41) break
+    }
+    for (const [k,cell] of this.tiles) if (Math.hypot(cell.mid.x-eye.x,cell.mid.z-eye.z)>110) {
+      cell.release()
+      this.tiles.delete(k)
+    }
+  }
+
+  draw(batches: Batches, quality: Quality, time: number) {
+    const {r} = batches
+    this.nearest.length = 0
+    for (const {mid,radius,garden} of this.tiles.values()) {
+      if (!garden.items.length || !r.visible(mid,radius)) continue
+      for (const plant of garden.items) {
+        const d2 = dist2(r.eye,plant.p)
+        const reach = Math.min(82,plant.size*32+14,r.reach*.88)
+        if (d2>reach*reach) continue
+        if (!plant.fixed && plant.priority>quality.density && d2>144) continue
+        const fade = 1-smooth(.64,1,d2/(reach*reach))
+        const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
+        batches.add(plant,fade*growth)
+        if (d2<324) this.nearest.push(plant)
+      }
+    }
+  }
+
+  dispose() {
+    for(const tile of this.tiles.values()) tile.release()
+    this.tiles.clear()
+  }
+}
