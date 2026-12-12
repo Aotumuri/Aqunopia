@@ -40,6 +40,8 @@ function resolveTarget(w,h) {
 export class Stage {
   scene=new T.Scene()
   camera=new T.PerspectiveCamera()
+  viewProjection=new T.Matrix4()
+  frustum=new T.Frustum()
   uniforms=ocean()
   beam=new T.Vector4()
   library=new Library(this.uniforms)
@@ -167,7 +169,11 @@ export class Stage {
     }
     r.setRenderTarget(target)
     r.clear()
-    const active=this.library.populate(scene) || this.library.instances.length>0 || this.library.school.length>0
+    camera.updateMatrixWorld()
+    this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    this.frustum.setFromProjectionMatrix(this.viewProjection)
+    const active=this.library.populate(scene,this.frustum) ||
+      this.library.instances.length>0 || this.library.school.length>0
     scene.add(this.water,this.dust)
     if(active) {
       this.rig??=new Rig()

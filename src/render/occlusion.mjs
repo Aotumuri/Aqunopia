@@ -12,6 +12,36 @@ export function silhouette(renderer,object,camera,light,geometry,depth) {
   depth.map=depth.alphaMap=null
 }
 
+function exchange(buffer,i,j) {
+  const {array,itemSize}=buffer
+  for(let k=0;k<itemSize;k++) {
+    const a=i*itemSize+k,b=j*itemSize+k,tmp=array[a]
+    array[a]=array[b]
+    array[b]=tmp
+  }
+}
+
+// The fragment and shadow passes share an instance buffer. Keep the
+// color pass in original order at the front and retain every offscreen
+// caster behind it. Only use static bounds on rigid geometry.
+export function visibleFirst(object,frustum,n) {
+  if(!n || !frustum) return n
+  const g=object.geometry
+  if(!g.boundingBox) g.computeBoundingBox()
+  let seen=0
+  for(let i=0;i<n;i++) {
+    object.getMatrixAt(i,local)
+    box.copy(g.boundingBox).applyMatrix4(local).expandByScalar(.002)
+    if(!frustum.intersectsBox(box)) continue
+    if(i!==seen) {
+      exchange(object.instanceMatrix,i,seen)
+      exchange(object.instanceColor,i,seen)
+    }
+    seen++
+  }
+  return seen
+}
+
 function describe(entries,id,m,origin) {
   const a=m.elements
   // The shadow map is expressed in light space. Floating-origin movement
@@ -23,14 +53,17 @@ function describe(entries,id,m,origin) {
 function castInstances(object,frustum,source,entries) {
   const g=object.geometry
   if(!g.boundingBox) g.computeBoundingBox()
-  const n=entries.length
+  let limit=0
   for(let i=0;i<object.userData.casters;i++) {
     object.getMatrixAt(i,local)
     box.copy(g.boundingBox).applyMatrix4(local)
-    if(frustum.intersectsBox(box)) describe(entries,g.id,local,source)
+    if(!frustum.intersectsBox(box)) continue
+    limit=i+1
+    describe(entries,g.id,local,source)
   }
   // A new submit restores castShadow before every view.
-  object.castShadow=entries.length!==n
+  object.userData.casters=limit
+  object.castShadow=limit>0
 }
 
 // Refuse reuse when a moving caster can enter the beam. The common case
@@ -39,22 +72,29 @@ export function localSignature(scene,light,eye) {
   const frustum=light.shadow.getFrustum(),p=light.position
   const target=light.target.position
   const entries=[]
+  // Dynamic casters invalidate the cached depth image, but rigid groups
+  // outside the source still do not belong in that pass.
+  let dynamic=false
   for(const object of scene.children) {
     if(object.isGroup) {
-      if(frustum.intersectsBox(box.setFromObject(object))) return null
+      if(frustum.intersectsBox(box.setFromObject(object))) dynamic=true
       continue
     }
     if(!object.castShadow || object.isLight) continue
     if(object.isInstancedMesh) {
-      if(object.customDepthMaterial) return null
-      castInstances(object,frustum,p,entries)
+      if(object.customDepthMaterial) dynamic=true
+      else castInstances(object,frustum,p,entries)
     } else {
       const g=object.geometry
-      if(!g?.boundingSphere || g.isInstancedBufferGeometry || object.isSkinnedMesh) return null
+      if(!g?.boundingSphere || g.isInstancedBufferGeometry || object.isSkinnedMesh) {
+        dynamic=true
+        continue
+      }
       sphere.copy(g.boundingSphere).applyMatrix4(object.matrix)
       if(frustum.intersectsSphere(sphere)) describe(entries,g.id,object.matrix,p)
     }
   }
+  if(dynamic) return null
   const pose=[eye.x+p.x,eye.y+p.y,eye.z+p.z,target.x-p.x,target.y-p.y,target.z-p.z,
     light.distance,light.angle].map(metric)
   return pose.join(',')+'|'+entries.sort().join('|')

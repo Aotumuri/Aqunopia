@@ -207,9 +207,9 @@ export class Library {
     return true
   }
 
-  populate(scene) {
+  populate(scene,frustum) {
     for(const rec of this.records.values()) {
-      const n=rec.group?.submit(scene)
+      const n=rec.group?.submit(scene,rec.soft?null:frustum)
       if(n) this.populations.set(rec.id,n)
     }
     return this.populations.size>0

@@ -120,6 +120,53 @@ test('a local depth pass survives floating-origin changes and tracks motion in i
   group.position.set(0,1,0)
   assert.equal(observe(5,.4,group),null)
   assert(scene.children[0].castShadow)
+  assert.equal(scene.children[0].userData.casters,1)
+  // A moving object at the head of the list prevents reuse. Independent
+  // batches should still be cropped against the shadow camera.
+  assert.equal(observe(5,.4,group),null)
+  const obj=scene.children[0]
+  obj.userData.casters=2
+  scene.children.reverse()
+  assert.equal(localSignature(scene,spot,new T.Vector3(5,0,0)),null)
+  assert.equal(obj.userData.casters,1)
   instances.dispose()
   spot.shadow.dispose()
+})
+
+test('a rigid batch clips each primitive independently without losing a hidden caster or its tint',()=>{
+  const root=new T.Group(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,30)
+  const a=new T.Mesh(new T.BoxGeometry()),b=new T.Mesh(new T.BoxGeometry())
+  b.position.x=8
+  root.add(a,b)
+  const batch=new Colonies(root,()=>{})
+  const f=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  for(const x of [-8,1,7,-1]) batch.plant({x,y:0,z:-4},0,1,[x+10,.2,.1])
+  batch.shadowCopies.push({offset:{x:9,y:1,z:0},yaw:0,size:1})
+  batch.submit(scene,f)
+  const [first,second]=scene.children
+  assert.equal(first.count,2)
+  assert.equal(second.count,1)
+  const depth=new T.MeshDepthMaterial()
+  function entries(object){
+    return Array.from({length:object.count},(_,i)=>{
+      const m=new T.Matrix4(),c=new T.Color()
+      object.getMatrixAt(i,m)
+      object.getColorAt(i,c)
+      return [m.elements[12],c.r]
+    })
+  }
+  const two=[[1,11],[-1,9]]
+  assert.deepEqual(entries(first),two)
+  assert.deepEqual(entries(second),[[0,2]])
+  for(const mesh of [first,second]) {
+    mesh.onBeforeShadow(null,mesh,null,null,mesh.geometry,depth)
+    assert.equal(mesh.count,5)
+    assert.equal(mesh.userData.casters,5)
+    if(mesh===first) assert.deepEqual(entries(mesh).sort((a,b)=>a[0]-b[0]),
+      [[-8,2],[-1,9],[1,11],[7,17],[9,1]])
+    mesh.onAfterShadow()
+  }
+  assert.deepEqual(entries(first),two)
+  assert.deepEqual(entries(second),[[0,2]])
+  batch.dispose()
 })

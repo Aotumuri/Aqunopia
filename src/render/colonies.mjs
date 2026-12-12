@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { silhouette } from './occlusion.mjs'
+import { silhouette, visibleFirst } from './occlusion.mjs'
 import { flexible } from './fronds.mjs'
 
 // The instance buffers have a different lifetime from the imported GLB.
@@ -34,10 +34,10 @@ export class Colonies {
       const obj=new T.InstancedMesh(geometry,material,capacity)
       obj.receiveShadow=true
       obj.onBeforeShadow=(r,o,c,s,g,d)=>{
-        obj.count=this.count
+        obj.count=obj.userData.casters
         silhouette(r,o,c,s,g,d)
       }
-      obj.onAfterShadow=()=>{obj.count=this.visible}
+      obj.onAfterShadow=()=>{obj.count=part.visible}
       obj.customDepthMaterial=this.depth.get(material)
       obj.frustumCulled=false
       obj.matrixAutoUpdate=false
@@ -72,12 +72,14 @@ export class Colonies {
     this.shadowCopies.length=0
   }
 
-  submit(scene) {
+  submit(scene,frustum) {
     this.visible=this.count
     for(const {offset,yaw,size} of this.shadowCopies) this.plant(offset,yaw,size,[1,1,1])
     if(!this.count) return 0
-    for(const {obj} of this.parts) {
-      obj.count=this.visible
+    for(const part of this.parts) {
+      const {obj}=part
+      obj.count=part.visible=visibleFirst(obj,frustum,this.visible)
+      if(!obj.count && !this.casts) continue
       obj.castShadow=this.casts
       obj.userData.casters=this.casts?this.count:0
       for(const a of [obj.instanceMatrix,obj.instanceColor]) {
