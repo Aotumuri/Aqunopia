@@ -106,7 +106,8 @@ export class Rig {
     // frame even if no caster moved relative to the local light.
     const shape=instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
       ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(',')).join('|')
-    if(shape!==this.signature || !key.shadow.map) {
+    if(shape!==this.signature || !key.shadow.map ||
+      instances.some(item=>item.changed && item.obj.position.lengthSq()<225)) {
       this.signature=shape
       r.shadowMap.needsUpdate=true
     }

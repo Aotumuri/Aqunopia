@@ -3,6 +3,11 @@ import type { Vec } from '../core/math.ts'
 import type { BufferMesh } from './gl.ts'
 import type { Frame, Renderer } from './renderer.ts'
 
+export interface ModelPose {
+  readonly id: number
+  joint(index:number,roll?:number,x?:number,y?:number,z?:number): boolean
+}
+
 export class Stage {
   constructor(canvas: HTMLCanvasElement)
   readonly gl: WebGL2RenderingContext
@@ -13,7 +18,7 @@ export class Stage {
     readonly instances: ReadonlyArray<{id:number}>
     reset(): void
   }
-  place(id: number, offset: Vec, yaw: number, roll: number, scale: number): boolean
+  place(id: number, offset: Vec, yaw: number, roll: number, scale: number): ModelPose | undefined
   buffer(data: Geometry, instanced: boolean): BufferMesh
   begin(view: Renderer, frame: Frame, width: number, height: number): void
   draw(model: BufferMesh, offset: Vec): void

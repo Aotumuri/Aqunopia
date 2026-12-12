@@ -71,6 +71,29 @@ function inventory(root,u) {
   }
 }
 
+// Joint values are offsets from the exported rest pose, never from the
+// previous frame. One model may be reused at another site on the next pass.
+function actor(obj,id) {
+  const joints=new Map()
+  obj.traverse(part=>{
+    if(/^g[0-9]+$/.test(part.name))
+      joints.set(Number(part.name.slice(1)),{part,position:part.position.clone()})
+  })
+  return {
+    id,obj,changed:false,
+    joint(index,roll=0,x=0,y=0,z=0) {
+      const entry=joints.get(index)
+      if(!entry) return false
+      const {part,position:p}=entry
+      if(part.rotation.z!==roll || part.position.x!==p.x+x ||
+        part.position.y!==p.y+y || part.position.z!==p.z+z) this.changed=true
+      part.rotation.z=roll
+      part.position.set(p.x+x,p.y+y,p.z+z)
+      return true
+    },
+  }
+}
+
 // Assets belong to a world session. Loading, switching tiers and leaving a
 // region must not remove the last drawable model until its replacement exists.
 export class Library {
@@ -121,7 +144,7 @@ export class Library {
   }
 
   place(scene,id,offset,yaw,roll,scale) {
-    if(!urls[id]) return false
+    if(!urls[id]) return
     let rec=this.records.get(id)
     if(!rec || this.frame>=rec.retry) {
       rec={id,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
@@ -136,24 +159,26 @@ export class Library {
         const alt=this.records.get(i)
         if(alt?.assets && (!other || Math.abs(i-id)<Math.abs(other.id-id))) other=alt
       }
-      if(!other) return false
+      if(!other) return
       rec=other
       rec.used=this.frame
     }
     const slot=rec.draws++
-    const obj=rec.objects[slot]??=(slot===0?rec.assets.root:rec.assets.root.clone())
+    const item=rec.objects[slot]??=actor(rec.assets.root.clone(),rec.id)
+    const obj=item.obj
+    item.changed=false
     obj.position.copy(offset)
     obj.rotation.set(0,yaw,roll,'YXZ')
     obj.scale.setScalar(scale)
     scene.add(obj)
-    this.instances.push({id:rec.id,obj})
-    return true
+    this.instances.push(item)
+    return item
   }
 
   drop(rec) {
     this.records.delete(rec.id)
     rec.controller.abort()
-    for(const o of rec.objects) o.removeFromParent()
+    for(const {obj} of rec.objects) obj.removeFromParent()
     if(rec.assets) {
       this.meshBytes-=rec.assets.meshBytes
       this.textureBytes-=rec.assets.textureBytes
