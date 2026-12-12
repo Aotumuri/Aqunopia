@@ -11,6 +11,8 @@ export interface Animal {
   velocity: Vec
   nest: Nest
   phase: number
+  beat: number
+  bank: number
   tone: number
   radius: number
   danger: number
@@ -139,6 +141,13 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   if (dist2(p,before)<1e-10 && length(velocity)>.032) {
     velocity = vec(-velocity.z,.12,velocity.x)
   }
+  // Integrate an actual stroke. Multiplying speed by absolute time causes
+  // visible phase jumps as soon as a swimmer changes pace.
+  const v=a.velocity
+  const turn=Math.atan2(v.x*velocity.z-v.z*velocity.x,v.x*velocity.x+v.z*velocity.z)
+  const banking=clamp(turn*.177/Math.max(dt,.001),-.49,.49)
+  a.bank+=(banking-a.bank)*ease(4.7,dt)
+  a.beat+=dt*(2.35+2.6/(.18+a.size))*(.47+.59*length(velocity)/species[a.kind].speed)
   a.velocity = velocity
   a.p = p
 }

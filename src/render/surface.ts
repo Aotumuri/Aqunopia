@@ -130,9 +130,11 @@ vec3 pigment(vec3 c, vec2 uv, int kind) {
     c = mix(ink,c,smoothstep(-.006,.009,min(d,x-.176)));
   }
   if (kind==3) {
-    float crest = .25+.37*sin(v*4.);
-    float d = min(abs(y-crest)-.212,abs(y+.18-v*.8)-.107);
-    c = mix(c,ink,(1.-smoothstep(.0,.034,d))*(1.-smoothstep(.68,.715-clamp(y*.025,-.021,.021),v)));
+    float edge = v-.701+.067*y-.086*y*y;
+    vec3 chin=vec3(.86,.925,.891);
+    c=mix(c,chin,smoothstep(-.112,-.022,edge)*(1.-smoothstep(-.179,.074,y)));
+    c=mix(c,ink,smoothstep(-.009,.019,edge));
+    c=mix(c,chin,smoothstep(.873,.948,v)*(1.-smoothstep(-.45,-.13,y)));
   }
   if (kind==4) {
     float stripe = abs(y-.26-.17*cos(7.*v));

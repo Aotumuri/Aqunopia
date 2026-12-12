@@ -63,14 +63,14 @@ function fins(mesh: Mesh, key: FishKey, at: Shape, lod: number) {
     mesh.patch(6,2,(u,v)=>vec(-.112+.11*u-.049*v,.044+.043*u+.049*v*Math.sin(u*PI),0),fin,Mat.fin)
   for (const side of fins) {
     const p = at(.28,side===1?0:PI), q = at(.72,side===1?0:PI)
-    const amplitude = side===1 ? (high?.19:.052) : .042
+    const amplitude = key==='tang'?.084:side===1 ? (high?.19:.052) : .042
     if (key!=='whale') mesh.patch([15,7,3][lod],lod?1:3,(u,v) => {
       const stem = lerp(p,q,u)
       const bow = Math.sin(u*PI)**.72
       const delta = amplitude*bow*v
       const stream = high&&side===1 ? bow**4*v*v : 0
       return offset(stem,-.107*bow*v - .185*stream,side*(delta+.037*bow+.07*stream),0)
-    },(_u,v)=>shark&&v>.91 ? ink : blend(fin,ivory,v*.22), Mat.fin)
+    },(_u,v)=>shark&&v>.91 ? ink : blend(key==='tang' && side<0?ivory:fin,ivory,v*.22), Mat.fin)
   }
   if (lod===2) return
   for(const side of [-1,1]){
@@ -98,6 +98,7 @@ function caudal(mesh: Mesh, key: FishKey, at: Shape, lod: number) {
     const z = .023*Math.sin(4*v)*s*v
     return whale ? vec(x,z,y) : vec(x,y,z)
   },(u,v) => {
+    if (key==='tang') return v<.18 ? fin : v>.65 || Math.abs(u-.5)>.44 ? ink : ivory
     if (shark && (u<.05 || u>.94) && v>.77) return ink
     return blend(fin,ivory,.068*v+.052*Math.cos(77*u))
   },whale?Mat.fluke:Mat.fin)

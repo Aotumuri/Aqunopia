@@ -14,6 +14,10 @@ export function pattern(key: FishKey,u: number,v: number): Color {
   const {back,flank,belly} = bodies[key]
   let c = y>0 ? blend(flank,back,y*y) : blend(flank,belly,-y)
   switch(key) {
+    case 'tang':
+      c=blend([.135,.342,.672],[.285,.633,.937],smooth(1,-.52,y))
+      c=blend(c,[.681,.895,.957],smooth(-.43,-.99,y))
+      return blend(c,[1,.72,.115],smooth(.153,.061,v+.116*y))
     case 'jack':
       if (Math.abs(y-.11)<.114) return [.955,.852,.431]
       break
