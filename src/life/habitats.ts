@@ -1,0 +1,93 @@
+import { clamp, dist2, offset, TAU, vec, type Vec } from '../core/math.ts'
+import { cell, random } from '../core/random.ts'
+import { habitat } from '../world/ocean.ts'
+import { free, type WaterSpace } from '../world/solids.ts'
+import { species, type SpeciesKey } from './species.ts'
+
+export interface Nest {
+  key: string
+  p: Vec
+  kind: SpeciesKey
+  count: number
+  heading: number
+  spread: number
+  phase: number
+}
+export interface Stock { [id:string]: number }
+
+export const RANGE = 52
+export const MAX_LIFE = 350
+const choose = (n: number, ...keys: SpeciesKey[]) => keys[Math.floor(keys.length*n)]
+
+// The first channel shelters several overlapping ranges, not a moving camera entourage.
+function nursery(seed: number): Nest[] {
+  const rng = random(cell(seed,0,0,881))
+  const out: Nest[] = []
+  function group(kind: SpeciesKey,x:number,y:number,z:number,heading:number,count:number,spread:number) {
+    out.push({kind,p:vec(x,y,z),heading,count,spread,key:'r'+out.length,phase:rng()*TAU})
+  }
+  group('anthias',-2.6,-5.7,-6.6,1.32,21,1.9)
+  group('butterfly',1.71,-6.17,-4.2,-1.58,4,.84)
+  group('tang',2.8,-4.91,-7.1,-1.73,6,1.5)
+  group('chromis',-2.7,-3.41,-13,1.18,37,3.1)
+  group('wrasse',-.13,-7.59,-7.16,-1.38,4,1.3)
+  group('turtle',3.3,-4.2,-10.6,-1.61,1,.1)
+  group('ray',-3.74,-3.1,-23.1,1.29,1,.2)
+  group('jack',9,-3.87,-29.6,-1.57,18,4.8)
+  return out
+}
+
+function inhabit(seed: number,p: Vec,floor: number,choice: number): SpeciesKey {
+  const h = habitat(seed,p.x,p.z,p.y)
+  if (p.y < -110) {
+    if (choice<.078 && p.y < -280 && p.y-floor>44) return 'veil'
+    return choose(choice,'shark','lantern','jelly','lantern','jelly')
+  }
+  if (p.y-floor>37) {
+    if (choice<.085) return 'whale'
+    return choose(choice,'ray','shark','barracuda','jack','jack','chromis','jelly')
+  }
+  if (h.cold>.62 || h.forest>.4) return choose(choice,'jelly','jack','wrasse','shark','ray','chromis')
+  return choose(choice,'anthias','tang','wrasse','chromis','turtle','butterfly','clown',
+    'jack','butterfly','tang','ray','anthias','clown','barracuda')
+}
+
+export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
+  const a = Math.floor(eye.x/RANGE), b = Math.floor(eye.y/RANGE), c = Math.floor(eye.z/RANGE)
+  const groups = dist2(eye,vec())<130**2 ? nursery(seed) : []
+  for(let i=a-2;i<=a+2;i++) for(let k=c-2;k<=c+2;k++) {
+    for(let j=b-2;j<=Math.min(0,b+2);j++) {
+      const rng = random(cell(seed,i,k,527+j))
+      const num = j===-1 ? 4 : 2
+      for(let m=0;m<num;m++){
+        const x = (i+rng())*RANGE, z = (k+rng())*RANGE
+        if (Math.hypot(x-eye.x,z-eye.z)>92 || (Math.hypot(x,z)<22 && j===-1)) continue
+        const floor = space.floor(x,z)
+        const lo = Math.max(floor+1.3,j*RANGE), hi = Math.min(-1.3,(j+1)*RANGE)
+        if (lo>=hi) continue
+        const p = vec(x,lo+(hi-lo)*rng(),z)
+        if (dist2(p,eye)>95**2 || (p.y-floor>68 && rng()<.58)) continue
+        const kind = inhabit(seed,p,floor,rng()), typ = species[kind]
+        if (typ.size>4 && !free(space,p,2)) continue
+        if (typ.manner==='graze') p.y = clamp(floor+1.43+rng()*4,lo,hi)
+        groups.push({kind,p,key:[i,j,k,m].join('.'),heading:rng()*TAU,phase:rng()*TAU,
+          count:Math.ceil(typ.group*(.56+rng()*.44)),spread:1.2+typ.size*1.4+typ.group*.049})
+      }
+    }
+  }
+  return groups.sort((a,b)=>dist2(a.p,eye)-dist2(b.p,eye) || a.key.localeCompare(b.key))
+}
+
+export function radius(kind: SpeciesKey,size: number) {
+  return Math.min(1.92, Math.max(.082,size*(kind==='ray'?.52:.28)))
+}
+
+export function initialPoint(n: Nest, id: number, space: WaterSpace, size: number) {
+  const rng = random(id)
+  for(let tries=0;tries<6;tries++) {
+    const scale = n.spread*Math.sqrt(rng()), a = rng()*TAU
+    const p = offset(n.p,Math.cos(a)*scale,(rng()-.5)*scale*.94,Math.sin(a)*scale)
+    if(free(space,p,radius(n.kind,size)+.045)) return p
+  }
+  return undefined
+}

@@ -1,0 +1,130 @@
+import { clamp, dist2, heading, inclination, length, look, PI, scale, smooth, vec, type Vec } from '../core/math.ts'
+import { hashSeed, random } from '../core/random.ts'
+import { current, DAY, sky } from '../world/ocean.ts'
+import { unobstructed, type WaterSpace } from '../world/solids.ts'
+import { advance, steer, type Animal, type Conditions } from './behavior.ts'
+import { initialPoint, MAX_LIFE, radius, ranges, type Nest, type Stock } from './habitats.ts'
+import { species } from './species.ts'
+import type { Batches } from '../render/batches.ts'
+
+function spawn(space: WaterSpace, seed: number, key: string, n: Nest, time: number): Animal | undefined {
+  const id = hashSeed(seed+'|'+key), rng = random(id)
+  const kind = n.kind, type = species[kind]
+  const size = type.size*(.83+rng()*.42)
+  const p = initialPoint(n,id,space,size)
+  if (!p) return
+  const velocity = scale(look(n.heading+.5*(rng()-.5),.16*(rng()-.5)),type.speed*.85)
+  return { key, kind, p, size, velocity, nest:n, phase:rng()*2*PI,
+    tone:.87+.28*rng(), radius:radius(kind,size), danger:0, born:time, next:velocity, lastMeal:time-28 }
+}
+
+const span = 9
+function bin(x: number, y: number, z: number) {
+  return Math.floor(x/span)+':'+Math.floor(y/span)+':'+Math.floor(z/span)
+}
+
+// A neighborhood is gathered once per occupied cell, not once per fish.
+function buckets(animals: Animal[]) {
+  const cells = new Map<string,Animal[]>()
+  for (const a of animals) {
+    const {x,y,z} = a.p, k = bin(x,y,z)
+    if (!cells.has(k)) cells.set(k,[])
+    cells.get(k)!.push(a)
+  }
+  const near = new Map<string,Animal[]>()
+  return (p: Vec) => {
+    const k = bin(p.x,p.y,p.z)
+    const known = near.get(k)
+    if(known) return known
+    const out: Animal[] = []
+    for (let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(let l=-1;l<=1;l++) {
+      const a = cells.get(bin(p.x+i*span,p.y+j*span,p.z+l*span))
+      if (a) out.push(...a)
+    }
+    near.set(k,out)
+    return out
+  }
+}
+
+export class Pelagic {
+  seed: number
+  space: WaterSpace
+  losses: Stock
+  animals: Animal[] = []
+  marker = vec(Infinity,0,0)
+  last = -Infinity
+  tick = 0
+  // Discrete life is simulated only close to the observer. At range a stock
+  // becomes an analytical cohort with reversible seasonal and activity changes.
+  constructor(seed: number, space: WaterSpace, losses: Stock) {
+    this.seed = seed
+    this.space = space
+    this.losses = losses
+  }
+
+  refresh(eye: Vec, time: number) {
+    for (const [key,next] of Object.entries(this.losses)) if (time>=next) delete this.losses[key]
+    const old = new Map(this.animals.map(a=>[a.key,a]))
+    const groups = ranges(this.seed,this.space,eye)
+    const active: Animal[] = []
+    for (const n of groups) {
+      const season = .88+.12*Math.cos(n.phase+time/DAY*PI)
+      const count = Math.max(1,Math.round(n.count*season))
+      for(let i=0;i<count && active.length<MAX_LIFE;i++) {
+        const key = n.key+'#'+i
+        if (this.losses[key]>time) continue
+        const a = old.get(key) ?? spawn(this.space,this.seed,key,n,time)
+        if (a) active.push(a)
+      }
+      if (active.length>=MAX_LIFE) break
+    }
+    this.animals = active
+    this.marker = {...eye}
+    this.last = time
+  }
+
+  step(eye: Vec, time: number, dt: number, gentle: boolean) {
+    if (dist2(this.marker,eye)>13**2 || time-this.last>11) this.refresh(eye,time)
+    const c: Conditions = {eye,space:this.space,time,gentle,sun:sky(time).sun,
+      drift:current(this.seed,eye.x,eye.z,eye.y,time)}
+    const near = buckets(this.animals)
+    const step = ++this.tick
+    for (let i=0;i<this.animals.length;i++) {
+      const a = this.animals[i]
+      const d = dist2(a.p,eye)
+      const period = d>43**2 ? 12 : d>18**2 ? 5 : 2
+      if ((i+step)%period===0 || d<9) steer(a,near(a.p),c,Math.min(.4,dt*(d<9?1:period)))
+    }
+    for (const a of this.animals) {
+      advance(a,c,dt)
+      const b = a.prey
+      if (b && !this.losses[b.key] && dist2(a.p,b.p)<(.36*a.size+b.radius)**2 &&
+          unobstructed(this.space,a.p,b.p,.04)) {
+        this.losses[b.key] = time+DAY*(.41+.075*b.phase)
+        a.lastMeal = time
+        a.prey = undefined
+      }
+    }
+    if (this.animals.some(a=>this.losses[a.key]))
+      this.animals = this.animals.filter(a=>!this.losses[a.key])
+  }
+
+  draw(batches: Batches,population: number,gentle: boolean,time: number) {
+    for (const a of this.animals) {
+      const d = Math.sqrt(dist2(a.p,batches.r.eye))
+      const shy = gentle && (species[a.kind].manner==='hunt' || a.size>8)
+      const reach = Math.min(batches.r.reach,37+54*a.size)
+      if (d>reach || (population<1 && d>16 && a.phase>population*2*PI)) continue
+      const far = 1-smooth(reach*.64,reach,d)
+      const enter = a.born<1 ? 1 : smooth(0,1.13,time-a.born)
+      const safe = shy ? smooth(.6+a.radius,5+a.radius,d) : smooth(.18,.39,d)
+      const factor = Math.min(far,enter,safe)
+      if(factor<.02) continue
+      const yaw = PI/2-heading(a.velocity)
+      const pitch = clamp(inclination(a.velocity),-.64,.64)
+      const speed = length(a.velocity)
+      batches.add({model:a.kind,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,phase:a.phase,
+        tone:a.tone*(.96+.04*Math.min(1,speed))},factor,a.size)
+    }
+  }
+}

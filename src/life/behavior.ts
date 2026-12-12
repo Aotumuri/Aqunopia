@@ -1,0 +1,144 @@
+import { add, clamp, dist2, dot, ease, length, lerp, look, madd, offset, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { free, sweep, type WaterSpace } from '../world/solids.ts'
+import { species, type SpeciesKey } from './species.ts'
+import type { Nest } from './habitats.ts'
+
+export interface Animal {
+  key: string
+  kind: SpeciesKey
+  size: number
+  p: Vec
+  velocity: Vec
+  nest: Nest
+  phase: number
+  tone: number
+  radius: number
+  danger: number
+  born: number
+  next: Vec
+  prey?: Animal
+  lastMeal: number
+}
+
+export interface Conditions {
+  space: WaterSpace
+  eye: Vec
+  drift: Vec
+  sun: number
+  time: number
+  gentle: boolean
+}
+
+function patrol(a: Animal, c: Conditions) {
+  const {nest:n} = a, type = species[a.kind]
+  const rhythm = c.time*.115 + n.phase*.29
+  const route = n.heading + Math.sin(rhythm)*.83
+  const range = type.manner==='pass' ? Math.max(9,a.size*2) : type.manner==='graze'? 2.3:6
+  const excursion = Math.sin(c.time*type.speed/range)
+  const target = madd(n.p,look(route),range*excursion)
+  target.y += Math.sin(rhythm+a.phase*.16)*Math.min(1.45,range*.14)
+  const guide = sub(target,a.p)
+  const bearing = look(route+Math.sin(a.phase+c.time*.48)*.27,.06*Math.sin(a.phase+c.time*.7))
+  return add(scale(guide,1/(3+n.spread)),scale(bearing,.71*Math.cos(c.time*type.speed/range)))
+}
+
+function neighbors(a: Animal, near: readonly Animal[], t: number) {
+  const type = species[a.kind], range = Math.max(2.2,a.size*4)
+  let avoid = vec(), match = vec(), center = vec(), n = 0, best = 81
+  a.prey = undefined
+  for (const b of near) {
+    if (a===b) continue
+    const d2 = dist2(a.p,b.p)
+    if (d2<1e-9 || d2>100) continue
+    const d = Math.sqrt(d2)
+    const away = scale(sub(a.p,b.p),1/d)
+    const gap = Math.min(5,(a.radius+b.radius)*2.03)
+    if (d<gap) avoid = madd(avoid,away,(gap-d)*3.2/gap)
+    if (a.nest.key===b.nest.key && d<range) {
+      match = add(match,b.velocity)
+      center = add(center,b.p)
+      n++
+    }
+    if (species[b.kind].manner==='hunt' && b.size>a.size*1.65 && d<5.6) {
+      avoid = madd(avoid,away,1.98*(1-d/5.6))
+      a.danger = Math.max(a.danger,1-d/5.6)
+    }
+    if (type.manner==='hunt' && t-a.lastMeal>31 && b.size<a.size*.48 && d2<best) {
+      best = d2
+      a.prey = b
+    }
+  }
+  let force = avoid
+  if (n) {
+    const school = add(scale(unit(match),.64),scale(sub(scale(center,1/n),a.p),.51))
+    force = madd(force,school,type.school)
+  }
+  if (a.prey) force = madd(force,unit(sub(a.prey.p,a.p)),1.32)
+  return force
+}
+
+function react(a: Animal,c: Conditions, force: Vec) {
+  const {manner} = species[a.kind]
+  const delta = sub(a.p,c.eye)
+  const d = length(delta)
+  const safe = a.radius+.64
+  const shy = manner==='shy' || manner==='graze'
+  const range = safe+(shy?2.19:.73)
+  if (d<range) {
+    a.danger = Math.max(a.danger,1-d/range)
+    const away = d<1e-6 ? look(a.phase) : scale(delta,1/d)
+    return madd(force,away,(range-d)*4.7/range)
+  }
+  if (manner==='bold' && d<6.1) return madd(force,unit(delta),-.34)
+  if (!c.gentle && manner==='hunt' && d<11 && d>3.7 && Math.sin(c.time*.19+a.phase)>.1)
+    return madd(force,unit(delta),-.91)
+  return force
+}
+
+function feeler(a: Animal,c: Conditions,direction: Vec) {
+  const r = a.radius
+  const at = madd(a.p,direction,.315+r+species[a.kind].speed*.74)
+  if (free(c.space,at,r+.13)) return direction
+  const room = c.space.surface-a.p.y
+  const left = vec(-direction.z,.24,direction.x)
+  const rise = room>2*r+1 ? 1 : -.45
+  for (const candidate of [offset(direction,0,rise*1.83,0),left,scale(left,-1),scale(direction,-1)]) {
+    const v = unit(candidate)
+    if (free(c.space,madd(a.p,v,r+.62),r)) return v
+  }
+  return unit(sub(a.nest.p,a.p))
+}
+
+export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: number) {
+  const type = species[a.kind]
+  a.danger *= Math.exp(-dt*1.61)
+  const quiet = clamp(.52+.48*type.activity*c.sun)
+  const work = .43+.56*quiet
+  let force = add(patrol(a,c),neighbors(a,near,c.time))
+  force = react(a,c,force)
+  const direction = feeler(a,c,unit(force))
+  const pulse = type.manner==='drift' ? .63+.37*Math.sin(c.time*2.4+a.phase) : 1
+  const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
+  const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
+  const agility = 1.12+2.4/(.53+a.size)
+  a.next = lerp(a.velocity,desired,ease(agility,dt))
+}
+
+export function advance(a: Animal,c: Conditions,dt: number) {
+  let velocity = a.next
+  const before = a.p
+  let p = sweep(c.space,before,scale(velocity,dt),a.radius)
+  const away = sub(p,c.eye)
+  const space = length(away)
+  const limit = .39+a.radius
+  if (space<limit) {
+    const normal = space<.001 ? look(a.phase) : unit(away)
+    p = sweep(c.space,p,scale(normal,limit-space),a.radius)
+    velocity = madd(velocity,normal,Math.max(.42,-dot(normal,velocity)*1.45))
+  }
+  if (dist2(p,before)<1e-10 && length(velocity)>.032) {
+    velocity = vec(-velocity.z,.12,velocity.x)
+  }
+  a.velocity = velocity
+  a.p = p
+}
