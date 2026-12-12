@@ -1,0 +1,66 @@
+import type { Color } from '../core/math.ts'
+
+// Length in metres, cruise speed in m/s. Fins, bodies and local behavior share the key.
+export type Manner = 'shy' | 'bold' | 'graze' | 'hunt' | 'drift' | 'pass'
+export interface Species {
+  size: number
+  speed: number
+  group: number
+  manner: Manner
+  school: number
+  activity: number
+}
+
+function kind(size: number,speed: number,group: number,manner:Manner,school: number,activity = 1): Species {
+  return {size,speed,group,manner,school,activity}
+}
+
+export const species = {
+  anthias: kind(.235,.46,25,'shy',1),
+  butterfly: kind(.29,.4,4,'graze',.42),
+  tang: kind(.34,.57,8,'bold',.66),
+  wrasse: kind(.48,.78,6,'graze',.38),
+  clown: kind(.147,.28,5,'graze',.18),
+  chromis: kind(.198,.72,41,'shy',1),
+  jack: kind(.72,1.44,18,'shy',.9),
+  barracuda: kind(1.36,1.82,3,'hunt',.4,-.62),
+  shark: kind(2.78,1.55,1,'hunt',.14,-.33),
+  ray: kind(2.65,.98,2,'pass',.21),
+  turtle: kind(1.04,.47,1,'bold',.11),
+  jelly: kind(.71,.15,8,'drift',.09,-.55),
+  lantern: kind(.32,.56,25,'shy',.84,-1),
+  whale: kind(11.6,2.1,1,'pass',.04,.05),
+  veil: kind(24,1.45,1,'pass',.02,-.84),
+}
+export type SpeciesKey = keyof typeof species
+
+export interface Body {
+  height: number
+  width: number
+  fork: number
+  fin: Color
+  back: Color
+  flank: Color
+  belly: Color
+}
+
+function form(height:number,width:number,fork:number, fin:Color,back:Color,flank:Color,belly:Color): Body {
+  return {height,width,fork,fin,back,flank,belly}
+}
+const ivory: Color = [.97,.946,.815]
+const silver: Color = [.74,.87,.87]
+const amber: Color = [1,.668,.043]
+export const bodies = {
+  anthias: form(.127,.065,.78,[1,.25,.123],[.76,.074,.12],[1,.456,.048],[1,.73,.36]),
+  butterfly: form(.249,.065,.21,amber,[.93,.725,.146],[1,.935,.65],ivory),
+  tang: form(.195,.079,.49,amber,[.046,.083,.21],[.076,.412,1],[.4,.77,.99]),
+  wrasse: form(.129,.079,.26,[.21,.88,.58],[.12,.323,.4],[.07,.695,.644],[.57,.94,.69]),
+  clown: form(.175,.091,.11,[1,.471,.071],[.79,.184,.014],[1,.363,.026],[1,.71,.245]),
+  chromis: form(.134,.058,.8,[.1,.666,.88],[.04,.364,.73],[.17,.839,.904],[.52,.97,.87]),
+  jack: form(.114,.064,1,[.91,.795,.223],[.07,.195,.29],[.49,.734,.816],silver),
+  barracuda: form(.062,.045,.87,[.397,.49,.49],[.102,.202,.26],[.454,.61,.639],silver),
+  shark: form(.095,.083,.83,[.17,.263,.323],[.121,.238,.312],[.28,.42,.47],silver),
+  lantern: form(.103,.049,.78,[.096,.29,.46],[.032,.088,.162],[.087,.183,.233],[.16,.335,.41]),
+  whale: form(.147,.113,.87,[.063,.119,.178],[.046,.096,.133],[.15,.257,.305],silver),
+}
+export type FishKey = keyof typeof bodies

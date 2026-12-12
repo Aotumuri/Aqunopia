@@ -35,6 +35,9 @@ void main() {
       p.z += sin(phase)*tail*tail*.21;
       p.y += cos(phase*.5)*flex.x*.036;
       n.x -= .53*tail*n.z*cos(phase);
+    } else if(mat==18) {
+      float tail = max(0.,.23-p.x);
+      p.y += sin(t*1.8+pose.z+p.x*5.15)*tail*tail*.26;
     } else if(mat==8) {
       p.y += flex.x*sin(t*2.22+pose.z-abs(p.z)*3.15);
       n.z -= sign(p.z)*flex.x*.5*cos(t*2.22+pose.z-abs(p.z)*3.15);
@@ -89,6 +92,36 @@ vec4 strata(vec3 p, vec3 w) {
   return texture(uAtlas,p.zy)*w.x + texture(uAtlas,p.xz)*w.y + texture(uAtlas,p.xy)*w.z;
 }
 
+vec3 pigment(vec3 c, vec2 uv, int kind) {
+  float y = cos(uv.x*6.2831853);
+  float v = uv.y;
+  vec3 ink = vec3(.025,.037,.081);
+  if (kind==2) {
+    float x = v+.084*y+.021*sin(4.*y);
+    float d = min(abs(x-.831)-.053,abs(x-.47)-.084);
+    c = mix(vec3(.99,.695,.032),vec3(.98,.941,.87),smoothstep(.33,.365,x));
+    c = mix(ink,c,smoothstep(-.006,.009,min(d,x-.176)));
+  }
+  if (kind==3) {
+    float crest = .25+.37*sin(v*4.);
+    float d = min(abs(y-crest)-.212,abs(y+.18-v*.8)-.107);
+    c = mix(c,ink,(1.-smoothstep(.0,.034,d))*(1.-smoothstep(.68,.715-clamp(y*.025,-.021,.021),v)));
+  }
+  if (kind==4) {
+    float stripe = abs(y-.26-.17*cos(7.*v));
+    c = mix(c,vec3(.96,.158,.383),1.-smoothstep(.105,.17,stripe));
+    c = mix(c,vec3(.97,.88,.28),1.-smoothstep(.05,.084,abs(y+.076)));
+    c = mix(c,vec3(.19,.29,.83),smoothstep(.65,.91,v)*(.45+.41*cos(13.*y+27.*v)));
+  }
+  if (kind==5) {
+    float x = v+.03*cos(5.*y);
+    float d = min(min(abs(x-.165),abs(x-.48)-.037),abs(x-.8));
+    c = mix(ink,c,smoothstep(.066,.078,d));
+    c = mix(vec3(1.,.98,.96),c,smoothstep(.042,.053,d));
+  }
+  return c;
+}
+
 vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
   vec3 c = vColor;
   vec2 uv = vUv.xy;
@@ -124,11 +157,14 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     c *= .74+.31*uv.y+.28*vein+.064*sin(uv.x*19.+uv.y*52.);
     glow = .102;
     gloss = .095;
-  } else if (vMat>=5 && vMat<=9) {
+  } else if ((vMat>=5 && vMat<=9) || vMat==18) {
     vec2 scales = fract(uv*vec2(54.,36.));
     float fleck = smoothstep(.43,.5,length(scales-.5));
-    if (vMat==5) c *= 1.-.082*fleck;
-    if (vMat==6) c *= .91+.09*sin(uv.x*71.);
+    if (vMat==5 || vMat==18) {
+      c = pigment(c,uv,int(vUv.z+.5))*(1.-.061*fleck);
+      glow = .19;
+    }
+    if (vMat==6) { c *= .95+.05*sin(uv.x*71.); glow = .195; }
     gloss = vMat==7 ? .94 : .32;
     if (vMat==9) glow = .43;
   } else if (vMat>=10) {
@@ -167,7 +203,8 @@ void main() {
   light += vec3(1.35,1.28,1.09)*beam*(.21+max(0.,dot(-dir,n)));
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.);
-  vec3 col = color * mix(light,vec3(1.),glow)*vUv.z;
+  if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
+  vec3 col = color * mix(light,vec3(1.),glow)*min(vUv.z,1.1);
   col += gloss*(glint+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
   vec3 haze = seaHue(dir);
