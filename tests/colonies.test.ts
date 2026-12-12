@@ -50,7 +50,16 @@ test('shadow silhouettes share a stream but are never drawn in the primary view'
   assert.equal(batch.submit(scene),1)
   const mesh=scene.children[0]
   assert.equal(mesh.count,1)
-  mesh.onBeforeShadow()
+  const color=new T.Texture()
+  const depth=new T.MeshDepthMaterial({map:color,alphaMap:color})
+  const shadow=()=>mesh.onBeforeShadow(null,mesh,null,null,mesh.geometry,depth)
+  shadow()
+  assert.equal(depth.map,null)
+  assert.equal(depth.alphaMap,null)
+  depth.alphaTest=.5
+  depth.map=color
+  shadow()
+  assert.equal(depth.map,color)
   assert.equal(mesh.count,6)
   mesh.onAfterShadow()
   assert.equal(mesh.count,1)

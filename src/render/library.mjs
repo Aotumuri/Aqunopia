@@ -1,6 +1,7 @@
 import { GLTFLoader } from 'loader'
 import { MeshoptDecoder } from 'meshopt'
 import { immerse } from './physical.mjs'
+import { silhouette } from './occlusion.mjs'
 import { swimmer } from './skeleton.mjs'
 import { Volume } from './volume.mjs'
 import { Surfaces } from './surfaces.mjs'
@@ -80,6 +81,7 @@ function inventory(root,u,soft) {
 function actor(obj,id) {
   const joints=new Map()
   obj.traverse(part=>{
+    if(part.isMesh) part.onBeforeShadow=silhouette
     if(/^g[0-9]+$/.test(part.name))
       joints.set(Number(part.name.slice(1)),{part,position:part.position.clone()})
   })

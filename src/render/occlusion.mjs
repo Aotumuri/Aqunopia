@@ -4,6 +4,14 @@ const local=new T.Matrix4(), box=new T.Box3(), sphere=new T.Sphere()
 
 const metric=x=>Math.round(x*1e4)
 
+// Three reuses an opaque depth material between objects and sessions.
+// A diffuse sampler left in that program can outlive its decoded bitmap.
+// Only a cutout needs to sample color when writing the shadow silhouette.
+export function silhouette(renderer,object,camera,light,geometry,depth) {
+  if(depth.alphaTest>0 || depth.alphaHash) return
+  depth.map=depth.alphaMap=null
+}
+
 function describe(entries,id,m,origin) {
   const a=m.elements
   // The shadow map is expressed in light space. Floating-origin movement

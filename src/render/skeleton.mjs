@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { silhouette } from './occlusion.mjs'
 
 // Clone the bone tree exactly once per swimmer. Material groups share this
 // pose and a single bone texture, but geometry and maps stay in the library.
@@ -10,6 +11,7 @@ function cloneSkin(root,account) {
   obj.traverse(o=>pairs.set(sources[i++],o))
   let bytes=0
   for(const [src,dst] of pairs) {
+    if(dst.isMesh) dst.onBeforeShadow=silhouette
     if(!src.isSkinnedMesh) continue
     const source=src.skeleton
     let skin=skins.get(source)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { silhouette } from './occlusion.mjs'
 import { flexible } from './fronds.mjs'
 
 // The instance buffers have a different lifetime from the imported GLB.
@@ -32,7 +33,10 @@ export class Colonies {
       const {geometry,material}=part.source
       const obj=new T.InstancedMesh(geometry,material,capacity)
       obj.receiveShadow=true
-      obj.onBeforeShadow=()=>{obj.count=this.count}
+      obj.onBeforeShadow=(r,o,c,s,g,d)=>{
+        obj.count=this.count
+        silhouette(r,o,c,s,g,d)
+      }
       obj.onAfterShadow=()=>{obj.count=this.visible}
       obj.customDepthMaterial=this.depth.get(material)
       obj.frustumCulled=false
