@@ -1,3 +1,4 @@
+import { substrate } from './substrate.ts'
 import { receiveShade } from './shade.ts'
 import { lighting } from './lights.ts'
 import { optics, uniforms } from './water.ts'
@@ -116,11 +117,7 @@ out vec4 pixel;
 
 ${focusLight}
 
-// Blend the dominant rock planes. A single diagonal projection turned cliffs
-// into vertical streaks whenever the two texture axes approached alignment.
-vec4 strata(vec3 p, vec3 w) {
-  return texture(uAtlas,p.zy)*w.x + texture(uAtlas,p.xz)*w.y + texture(uAtlas,p.xy)*w.z;
-}
+${substrate}
 
 vec3 pigment(vec3 c, vec2 uv, int kind) {
   float y = cos(uv.x*6.2831853);
@@ -157,27 +154,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
   vec2 uv = vUv.xy;
   vec2 q = p.xz+vec2(.63,.85)*p.y;
   if (vMat==0 || vMat==1) {
-    vec3 weights = n*n;
-    weights *= weights;
-    weights /= max(dot(weights,vec3(1.)),.001);
-    vec4 a = strata(p*cycles(.157),weights);
-    vec4 b = strata(p*cycles(.69)+a.rgr*.08,weights);
-    float stone = vMat==1 ? 1. : smoothstep(.51,.86,uv.y+.29*uv.x + a.g*.54 - .12);
-    float grain = b.a;
-    float sediment = sin(p.x*wave(4.8)+p.z*wave(16.2)+a.r*5.8+sin(p.z*wave(.57))*2.1+t*.003);
-    float ripple = pow(.5+.5*sediment,3.);
-    c *= vec3(1.14,.999,.905)*(.75+.248*a.r+.136*grain+.112*ripple);
-    vec3 mineral = mix(vec3(.11,.17,.20),vec3(.68,.57,.47),
-      smoothstep(.29,.72,a.r*.5+b.g*.5));
-    float seam = smoothstep(.36,.48,abs(fract(.86*p.y+.2*a.g+.3*a.r)-.5));
-    mineral *= .68+.51*grain+.22*b.g-.25*seam;
-    float lichen = smoothstep(.52,.76,a.g*.64+b.r*.36+.12*(grain-.5));
-    vec3 colony = mix(vec3(.29,.112,.21),vec3(.74,.37,.32),smoothstep(.27,.71,b.g));
-    mineral = mix(mineral,colony,lichen*.73);
-    mineral = mix(mineral, vec3(.31,.47,.262),smoothstep(.33,.78,b.g)*max(n.y,0.)*.71);
-    c = mix(c,vMat==1 ? mineral*vColor*2.19 : mineral,stone);
-    n = normalize(n + vec3((b.r-.5), (a.g-.5), (b.g-.5))*(.13+.91*stone)
-      + vec3(.03,0.,.093)*(1.-stone)*sediment);
+    return bottom(p,n,gloss)
+      * (vMat==0 ? vec3(1.025,.964,.965) : vec3(1.));
   } else if (vMat==2 || vMat==4) {
     vec4 a = texture(uAtlas,q*cycles(1.77));
     float pore = length(fract(q*46.+a.rg*.82)-.5);

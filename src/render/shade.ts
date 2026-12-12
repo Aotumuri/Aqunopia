@@ -10,7 +10,9 @@ uniform mat4 uProjection;
 uniform vec3 uSource;
 uniform vec2 uTexel;
 
-float filteredShade(vec2 uv,float z) {
+// Gather contact and distant blockers independently so light can reach
+// past a swimmer without detaching the shadow of a rooted object.
+vec2 depthPair(vec2 uv,float z) {
   vec2 q=uv/uTexel-.5;
   vec2 a=(floor(q)+.5)*uTexel;
   vec2 b=a+uTexel;
@@ -18,9 +20,21 @@ float filteredShade(vec2 uv,float z) {
     unpackRGBAToDepth(texture(uOccluders,vec2(b.x,a.y))),
     unpackRGBAToDepth(texture(uOccluders,vec2(a.x,b.y))),
     unpackRGBAToDepth(texture(uOccluders,b)));
-  vec4 v=step(d,vec4(z));
   vec2 f=fract(q);
-  return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y);
+  vec4 w=vec4(1.-f.x,f.x,1.-f.x,f.x)*vec4(1.-f.y,1.-f.y,f.y,f.y);
+  float cover=dot(w,step(d,vec4(z)));
+  float distant=dot(w,smoothstep(vec4(.37),vec4(2.09),(z-d)*101.5));
+  return vec2(cover,distant);
+}
+
+float filteredShade(vec2 uv,float z) {
+  vec2 central=depthPair(uv,z);
+  if(uShade!=1) return central.x;
+  vec2 a=uTexel*vec2(1.43,.63), b=vec2(-a.y,a.x);
+  float distant=depthPair(uv+a,z).y+depthPair(uv-a,z).y
+    +depthPair(uv+b,z).y+depthPair(uv-b,z).y;
+  float contact=central.x-central.y;
+  return contact+(1.-contact)*(.122*distant+.199*central.y);
 }
 
 float shadeAt(vec3 p, vec3 n) {
