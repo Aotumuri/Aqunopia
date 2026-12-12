@@ -178,7 +178,12 @@ export class Library {
   }
 
   plant(id,offset,yaw,size,tint,sway=false) {
-    const rec=this.request(id,true)
+    return this.instance(id,offset,yaw,size,tint,sway?'flow':'tissue')
+  }
+
+  instance(id,offset,yaw,size,tint,kind='rigid') {
+    const sway=kind==='flow'
+    const rec=this.request(id,kind!=='rigid')
     if(!rec) return false
     const group=this.group(rec,sway)
     group.plant(offset,yaw,size,tint)
