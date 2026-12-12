@@ -7,6 +7,13 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement)
   readonly gl: WebGL2RenderingContext
   readonly bytes: number
+  readonly library: {
+    readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
+    readonly pending: number, readonly requests: number, readonly failures: number
+    readonly instances: ReadonlyArray<{id:number}>
+    reset(): void
+  }
+  place(id: number, offset: Vec, yaw: number, roll: number, scale: number): boolean
   buffer(data: Geometry, instanced: boolean): BufferMesh
   begin(view: Renderer, frame: Frame, width: number, height: number): void
   draw(model: BufferMesh, offset: Vec): void

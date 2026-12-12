@@ -4,6 +4,8 @@ import { surfaceFS, surfaceVS } from './surface.ts'
 import { dustFS, dustVS } from './particles.ts'
 import { resolveFS } from './resolve.ts'
 import { buffer } from './buffers.mjs'
+import { Rig } from './physical.mjs'
+import { Library } from './library.mjs'
 import { ocean, advance } from './ocean.mjs'
 
 function shader(vs,fs,uniforms,options={}) {
@@ -35,6 +37,7 @@ export class Stage {
   scene=new T.Scene()
   camera=new T.PerspectiveCamera()
   uniforms=ocean()
+  library=new Library(this.uniforms)
   bytes=0
   target=null
 
@@ -64,6 +67,7 @@ export class Stage {
   begin(view,f,width,height) {
     const {r,camera}=this
     this.scene.clear()
+    this.library.begin()
     if(r.domElement.width!==width || r.domElement.height!==height)
       r.setSize(width,height,false)
     if(f.quality.detail) {
@@ -96,12 +100,22 @@ export class Stage {
     this.scene.add(model.object)
   }
 
+  place(id,offset,yaw,roll,scale) {
+    return this.library.place(this.scene,id,offset,yaw,roll,scale)
+  }
+
   end() {
     const {r,camera,scene,target}=this
     r.info.reset()
     r.setRenderTarget(target)
     r.clear()
     scene.add(this.water,this.dust)
+    if(this.library.instances.length) {
+      this.rig??=new Rig(r)
+      this.rig.light(r,scene,this.uniforms,this.library.instances)
+    } else {
+      scene.environment=null
+    }
     r.render(scene,camera)
     if(target) {
       r.setRenderTarget(null)
@@ -117,6 +131,8 @@ export class Stage {
 
   dispose() {
     this.scene.clear()
+    this.library.reset()
+    this.rig?.dispose()
     this.target?.dispose()
     this.uniforms.uAtlas.value.dispose()
     for(const obj of [this.water,this.dust,this.post]) {

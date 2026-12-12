@@ -1,0 +1,148 @@
+import * as T from 'three'
+import { uniforms, optics } from './water.ts'
+import { lighting } from './lights.ts'
+import { focusLight } from './surface.ts'
+
+// Import the same finite sightline, red attenuation, local scattering and
+// moving concentration of sunlight as the procedural parts of the scene.
+// The camera is always at the rebased origin. Standard shading is linear.
+const opticalPass=`
+${uniforms}
+${optics}
+${lighting}
+${focusLight}
+vec3 underWater(vec3 light,vec3 viewPos) {
+  vec3 p=viewPos*mat3(viewMatrix);
+  float d=max(.001,length(p));
+  vec3 dir=p/d;
+  float h=max(0.,depth-p.y);
+  float f=h<84. && day>.12 ? caustic(p+uEye,h)*day : 0.;
+  light*=1.+f*1.36;
+  // Smooth shoulder with linear shadows before encoding the display value.
+  vec3 c=max(vec3(0.),light);
+  c=(c*(2.05*c+.14))/(c*(2.14*c+.67)+.179);
+  c=pow(c,vec3(.454545));
+  float dim=smoothstep(39.,198.,depth);
+  float density=mix(.023+.022*uSea.w,.0085+.011*uSea.w,dim);
+  vec3 pass=exp(-vec3(1.46,.83,.72)*d*density)*(1.-smoothstep(.53,1.,d/uFrame.z));
+  vec3 col=mix(seaHue(dir),c,pass);
+  if(uCount>0 && depth>40.) col+=scatterLights(dir,d);
+  return grade(col+shafts(dir,d)+lampHaze(dir,d));
+}
+#undef day
+#undef depth
+#undef t
+`
+
+export function immerse(m,u) {
+  m.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,u)
+    shader.fragmentShader=shader.fragmentShader
+      .replace('void main() {',opticalPass+'\nvoid main() {')
+      .replace('#include <tonemapping_fragment>','')
+      .replace('#include <colorspace_fragment>',
+        'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
+  }
+  m.customProgramCacheKey=()=>'ocean01'
+}
+
+// Angular incident radiance. The surface has bright narrow openings, the
+// bottom returns subdued light. Keep the input in linear HDR for PMREM.
+function environment() {
+  const w=256,h=128,data=new Float32Array(w*h*4)
+  for(let j=0;j<h;j++) for(let i=0;i<w;i++){
+    const lat=(j/h-.5)*Math.PI,theta=i/w*Math.PI*2
+    const u=Math.sin(lat),x=Math.cos(theta)*Math.cos(lat),z=Math.sin(theta)*Math.cos(lat)
+    const window=2.86*Math.max(0,u)**4
+      +6.8*Math.exp(-((x-.64)**2)*107-((z+.13)**2)*4)*Math.max(0,u)
+    const wall=Math.exp(-((u-.37)**2)*171-((z-.83)**2)*8)
+    const k=(i+j*w)*4
+    data[k]=.057+window*.38+wall*.66
+    data[k+1]=.115+window*.75+wall*.43
+    data[k+2]=.141+window*.91+wall*.31
+    data[k+3]=1
+  }
+  const map=new T.DataTexture(data,w,h,T.RGBAFormat,T.FloatType)
+  map.mapping=T.EquirectangularReflectionMapping
+  map.needsUpdate=true
+  return map
+}
+
+export class Rig {
+  ambient=new T.HemisphereLight(0x9ddfff,0x334452)
+  sun=new T.DirectionalLight()
+  lamp=new T.SpotLight(0xfff7df,0,44,.619,.79,1.53)
+  key=new T.SpotLight(0xffffff,0,13,1.29,.63,1.78)
+  fill=new T.PointLight(0xffffff,0,14,1.8)
+  map=environment()
+
+  constructor(r) {
+    const shadow=this.key.shadow
+    shadow.mapSize.set(1024,1024)
+    shadow.normalBias=.006
+    shadow.bias=-.000134
+    shadow.camera.near=.29
+    this.key.castShadow=true
+    r.shadowMap.enabled=true
+    r.shadowMap.type=T.PCFShadowMap
+    r.shadowMap.autoUpdate=false
+  }
+
+  light(r,scene,u,instances) {
+    const {sun,ambient,lamp,key,fill}=this
+    const {x:h,y:day,z:warm}=u.uSea.value
+    const daylight=day*Math.exp(-.022*h)
+    const lamps=this.local(u,instances)
+    scene.environment=this.map
+    scene.environmentIntensity=.02+daylight*.73+lamps*.33
+    ambient.intensity=.093+.78*daylight+.33*lamps
+    sun.position.copy(u.uSun.value)
+    sun.color.setRGB((1.+.26*warm)*Math.exp(-.017*h),1-.21*warm,1.-.4*warm)
+    sun.intensity=daylight*2.36
+    lamp.intensity=u.uFrame.value.y*37
+    lamp.target.position.copy(u.uForward.value)
+    scene.add(ambient,sun,key,key.target,fill,lamp,lamp.target)
+    // A cached light map is stable in world space. Rebase its lookup every
+    // frame even if no caster moved relative to the local light.
+    const shape=instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
+      ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(',')).join('|')
+    if(shape!==this.signature || !key.shadow.map) {
+      this.signature=shape
+      r.shadowMap.needsUpdate=true
+    }
+    key.updateMatrixWorld()
+    key.target.updateMatrixWorld()
+    key.shadow.updateMatrices(key)
+  }
+
+  local(u,instances) {
+    const {key,fill}=this
+    const primary=instances[0].obj
+    key.target.position.copy(primary.position)
+    key.target.position.y+=1.52
+    const lights=[]
+    for(let i=0;i<u.uCount.value;i++) {
+      const p=new T.Vector3().fromArray(u.uLights.value,i*4)
+      const radius=1/u.uLights.value[i*4+3]
+      const color=new T.Color().fromArray(u.uColors.value,i*3)
+      const power=Math.max(color.r,color.g,color.b)
+      const range=p.distanceTo(key.target.position)
+      lights.push({p,color,radius,weight:power/(1+range*range/(radius*radius*.21)),range})
+    }
+    lights.sort((a,b)=>b.weight-a.weight)
+    for(const [index,l] of [key,fill].entries()) {
+      const item=lights[index]
+      if(!item){ l.intensity=0;continue }
+      l.position.copy(item.p)
+      l.color.copy(item.color)
+      l.intensity=Math.min(420,item.radius**1.78*(index?.37:.88))
+      l.distance=item.radius*1.24
+    }
+    return Math.min(1,lights[0]?.weight??0)
+  }
+
+  dispose() {
+    this.map.dispose()
+    this.key.shadow.dispose()
+  }
+}

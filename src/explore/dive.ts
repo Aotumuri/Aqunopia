@@ -137,5 +137,6 @@ export class Dive {
     this.groups.dispose()
     this.grove.dispose()
     this.layer?.dispose()
+    this.r.assets?.reset()
   }
 }

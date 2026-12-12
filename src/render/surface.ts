@@ -76,6 +76,17 @@ void main() {
     ((far+near)*z-2.*near*far)/(far-near),z);
 }`
 
+export const focusLight = `
+float caustic(vec3 p, float h) {
+  vec2 q = (p.xz-uSun.xz*p.y*.57)*.125;
+  vec2 drift = vec2(t*.018,-t*.009);
+  vec2 disp = texture(uAtlas,q*(184./512.)+drift*.44).rg-.5;
+  float a = texture(uAtlas,q+disp*.14+drift).b;
+  float b = texture(uAtlas,q.yx*(353./512.)-drift+disp*.13).b;
+  return (a*.68+b*.41+1.35*a*b) * exp(-.048*h);
+}
+`
+
 export const surfaceFS = `#version 300 es
 ${uniforms}
 ${optics}
@@ -85,14 +96,7 @@ in vec3 vUv;
 flat in int vMat;
 out vec4 pixel;
 
-float caustic(vec3 p, float h) {
-  vec2 q = (p.xz-uSun.xz*p.y*.57)*.125;
-  vec2 drift = vec2(t*.018,-t*.009);
-  vec2 disp = texture(uAtlas,q*(184./512.)+drift*.44).rg-.5;
-  float a = texture(uAtlas,q+disp*.14+drift).b;
-  float b = texture(uAtlas,q.yx*(353./512.)-drift+disp*.13).b;
-  return (a*.68+b*.41+1.35*a*b) * exp(-.048*h);
-}
+${focusLight}
 
 // Blend the dominant rock planes. A single diagonal projection turned cliffs
 // into vertical streaks whenever the two texture axes approached alignment.

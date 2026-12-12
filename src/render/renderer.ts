@@ -32,7 +32,8 @@ export class Renderer {
   reach = 0
   calls = 0
   triangles = 0
-  get gpuBytes() { return this.stage.bytes }
+  get assets() { return this.stage.library }
+  get gpuBytes() { return this.stage.bytes+this.assets.meshBytes+this.assets.textureBytes }
   maxSide: number
 
   constructor(canvas: HTMLCanvasElement) {
@@ -77,6 +78,10 @@ export class Renderer {
 
   batch(model: BufferMesh, items: Float32Array, count: number) {
     if(count) this.stage.batch(model,items,count)
+  }
+
+  place(id: number, origin: Vec, yaw: number, roll=0, size=1) {
+    return this.stage.place(id,sub(origin,this.eye),yaw,roll,size)
   }
 
   end() {
