@@ -109,8 +109,26 @@ function factors(source,primitives) {
   return [limit('POSITION'),limit('TEXCOORD_0')]
 }
 
+function color(source,id,remap,encode) {
+  const a=source.g.accessors[id]
+  assert(a.type==='VEC4' && a.normalized && a.componentType===5123)
+  const raw=source.array(id,Uint16Array)
+  assert.equal(raw.length,a.count*4)
+  const output=new Uint8Array(raw.length)
+  let error=0
+  for(let i=0;i<a.count;i++) for(let j=0;j<4;j++) {
+    const old=raw[4*i+j]/65535, v=Math.round(old*255)
+    output[4*remap[i]+j]=v
+    error=Math.max(error,Math.abs(old-v/255))
+  }
+  a.componentType=5121
+  encode(id,output,4,'ATTRIBUTES')
+  return error
+}
+
 function attribute(source,id,key,scale,uv,remap,encode) {
   const a=source.g.accessors[id]
+  if(key==='COLOR_0') return color(source,id,remap,encode)
   assert.equal(a.componentType,5126)
   const [width,components,range,span]={
     POSITION:[3,4,32767,scale],TEXCOORD_0:[2,2,32767,uv],

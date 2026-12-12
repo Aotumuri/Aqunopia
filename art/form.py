@@ -141,7 +141,7 @@ def begin():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def export(path, animation=False, tangents=True, compressed=False):
+def export(path, animation=False, tangents=True, compressed=False, vertex_color=False):
     path = Path(path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.view_layer.update()
@@ -149,6 +149,7 @@ def export(path, animation=False, tangents=True, compressed=False):
         filepath=str(path), export_format='GLB', export_extras=False,
         export_lights=False, export_cameras=False, export_yup=True,
         export_skins=animation, export_animations=animation,
+        export_vertex_color='ACTIVE' if vertex_color else 'MATERIAL',
         export_tangents=tangents, export_texcoords=True, export_normals=True,
         export_apply=not animation, export_materials='EXPORT',
         export_meshopt_compression_enable=compressed, export_meshopt_extension='EXT_meshopt_compression')
