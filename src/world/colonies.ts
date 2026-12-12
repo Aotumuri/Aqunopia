@@ -6,6 +6,7 @@ import type { Plant } from './garden.ts'
 
 type Tint = readonly [number,number,number]
 const morphs: Readonly<Record<string,readonly [number,Tint]>>={
+  lobe:[50,[1.01,1.13,.98]],
   peony:[40,[1.11,.98,1.06]],
   indigo:[40,[.39,1.16,3.78]],
   gold:[40,[1.19,2.09,.63]],
@@ -24,7 +25,7 @@ export function outcrop(p:Vec,phase:number) {
 }
 
 const fields:Record<number,keyof typeof profiles>={
-  10:'branch',20:'fan',30:'sponge',40:'whorl',
+  10:'branch',20:'fan',30:'sponge',40:'whorl',50:'lobe',
 }
 const expansion=(base:number)=>base===40 ? 1.27 : 1
 

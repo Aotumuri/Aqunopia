@@ -36,6 +36,6 @@ test('rock and colony envelopes are current and contain every vertex after scale
       for(let j=0;j<a.length;j+=STRIDE) if(a[j+9]===Mat.stone) add(a[j],a[j+1],a[j+2])
     }
   })
-  for(const [key,base] of [['branch',10],['fan',20],['sponge',30],['whorl',40]] as const)
+  for(const [key,base] of [['branch',10],['fan',20],['sponge',30],['whorl',40],['lobe',50]] as const)
     check(key,add=>{for(let i=0;i<3;i++) sculpture(base+i,add)})
 })
