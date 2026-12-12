@@ -1,7 +1,7 @@
-import { add, clamp, dist2, dot, ease, length, lerp, look, madd, offset, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look, madd, offset, scale, sub, unit, vec, type Vec } from '../core/math.ts'
 import { free, sweep, type WaterSpace } from '../world/solids.ts'
 import { species, type SpeciesKey } from './species.ts'
-import type { Nest } from './habitats.ts'
+import { turningRadius, type Nest } from './habitats.ts'
 
 export interface Animal {
   key: string
@@ -98,7 +98,7 @@ function react(a: Animal,c: Conditions, force: Vec) {
 }
 
 function feeler(a: Animal,c: Conditions,direction: Vec) {
-  const r = a.radius
+  const r = turningRadius(a.kind,a.size)
   const at = madd(a.p,direction,.315+r+species[a.kind].speed*.74)
   if (free(c.space,at,r+.13)) return direction
   const room = c.space.surface-a.p.y
@@ -126,28 +126,51 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   a.next = lerp(a.velocity,desired,ease(agility,dt))
 }
 
+// Apply angular inertia on each physics step. A steering sample can span
+// several steps and may point directly behind a slowing swimmer.
+function banked(a: Animal,target: Vec,dt: number) {
+  if(a.kind!=='tang' && a.kind!=='ray') return target
+  const ray=a.kind==='ray'
+  const speed=length(target)
+  const yaw=heading(a.velocity),pitch=inclination(a.velocity)
+  const delta=(speed>.002?heading(target):yaw)-yaw
+  const arc=Math.atan2(Math.sin(delta),Math.cos(delta))
+  const limit=dt*(ray?.71:4.15)
+  const rise=dt*(ray?.35:2.28)
+  const turn=yaw+clamp(arc,-limit,limit)
+  const lift=clamp(inclination(target),ray?-.41:-.63,ray?.41:.63)
+  const axis=look(turn,pitch+clamp(lift-pitch,-rise,rise))
+  return scale(axis,Math.max(speed,ray?.186:.047))
+}
+
 export function advance(a: Animal,c: Conditions,dt: number) {
-  let velocity = a.next
+  const aimed=banked(a,a.next,dt)
+  let velocity=aimed
   const before = a.p
-  let p = sweep(c.space,before,scale(velocity,dt),a.radius)
+  const r=turningRadius(a.kind,a.size)
+  let p = sweep(c.space,before,scale(velocity,dt),r)
   const away = sub(p,c.eye)
   const space = length(away)
   const limit = .39+a.radius
   if (space<limit) {
     const normal = space<.001 ? look(a.phase) : unit(away)
-    p = sweep(c.space,p,scale(normal,limit-space),a.radius)
+    p = sweep(c.space,p,scale(normal,limit-space),r)
     velocity = madd(velocity,normal,Math.max(.42,-dot(normal,velocity)*1.45))
   }
   if (dist2(p,before)<1e-10 && length(velocity)>.032) {
     velocity = vec(-velocity.z,.12,velocity.x)
   }
+  if(velocity!==aimed) velocity=banked(a,velocity,dt)
   // Integrate an actual stroke. Multiplying speed by absolute time causes
   // visible phase jumps as soon as a swimmer changes pace.
   const v=a.velocity
   const turn=Math.atan2(v.x*velocity.z-v.z*velocity.x,v.x*velocity.x+v.z*velocity.z)
   const banking=clamp(turn*.177/Math.max(dt,.001),-.49,.49)
   a.bank+=(banking-a.bank)*ease(4.7,dt)
-  a.beat+=dt*(2.35+2.6/(.18+a.size))*(.47+.59*length(velocity)/species[a.kind].speed)
+  const speed=length(velocity)
+  a.beat+=a.kind==='ray'
+    ? dt*2*Math.PI*(.189+.223*speed/(.914*a.size))
+    : dt*(2.35+2.6/(.18+a.size))*(.47+.59*speed/species[a.kind].speed)
   a.velocity = velocity
   a.p = p
 }

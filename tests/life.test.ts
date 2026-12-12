@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { vec, distance, length } from '../src/core/math.ts'
+import { vec, distance, length, heading, inclination, scale } from '../src/core/math.ts'
 import { animals } from '../src/geometry/animals.ts'
 import { swimmers } from '../src/geometry/fish.ts'
 import { validate } from '../src/geometry/mesh.ts'
 import { Pelagic } from '../src/life/pelagic.ts'
+import { advance } from '../src/life/behavior.ts'
 import { species } from '../src/life/species.ts'
 import { MAX_LIFE } from '../src/life/habitats.ts'
 import { ground } from '../src/world/ground.ts'
@@ -49,6 +50,29 @@ test('a reef shoal swims, steers around solids and tolerates close inspection', 
   }
   assert(distance(a.p,first)>.4)
   assert.equal(clipped,0)
+})
+
+test('near swimmers cannot pivot in one step even when steering reverses',()=>{
+  const {sea,eye,space}=setup()
+  const c={space,eye,drift:vec(),sun:1,time:3,gentle:false}
+  for(const [kind,yaw,pitch] of [['tang',4.15,2.28],['ray',.71,.35]] as const) {
+    const a=sea.animals.find(f=>f.kind===kind)!
+    assert(a)
+    const initial=a.beat
+    a.next=scale(a.velocity,-1)
+    a.next.y=.3
+    for(let i=0;i<20;i++) {
+      const v=a.velocity
+      const dt=i%2?.019:.05
+      const beat=a.beat
+      advance(a,c,dt)
+      const delta=heading(a.velocity)-heading(v)
+      assert(Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))<=dt*yaw+1e-6)
+      assert(Math.abs(inclination(a.velocity)-inclination(v))<=dt*pitch+1e-6)
+      assert(a.beat>beat && Number.isFinite(a.bank))
+    }
+    assert(a.beat>initial+.5)
+  }
 })
 
 test('the initial stock is immediately visible when restoring late in a cycle',()=>{
