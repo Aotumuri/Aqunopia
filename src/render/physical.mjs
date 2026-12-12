@@ -30,7 +30,7 @@ vec3 underWater(vec3 light,vec3 viewPos) {
   vec3 pass=exp(-extinction(dim)*d)*(1.-smoothstep(.53,1.,d/uFrame.z));
   vec3 col=mix(seaHue(dir),c,pass);
   if(uCount>0 && depth>40.) col+=scatterLights(dir,d);
-  return grade(col+shafts(dir,d)+lampHaze(dir,d));
+  return grade(col+shafts(dir,d)+lampHaze(dir,d),dir);
 }
 #undef day
 #undef depth
@@ -193,6 +193,8 @@ function environment() {
   return map
 }
 
+const lunarTint=new T.Color(.41,.786,1.)
+
 export class Rig {
   ambient=new T.HemisphereLight(0x9ddfff,0x334452)
   sun=new T.DirectionalLight()
@@ -233,8 +235,15 @@ export class Rig {
     scene.environmentIntensity=.02+daylight*.73+lamps*.33
     ambient.intensity=.093+.78*daylight+.33*lamps
     sun.position.copy(u.uSun.value)
+    const night=u.uLunar?.value
     sun.color.setRGB((1.+.26*warm)*Math.exp(-.017*h),1-.21*warm,1.-.4*warm)
     sun.intensity=daylight*2.36
+    if(night?.w>0) {
+      const blend=1-T.MathUtils.smoothstep(day,.071,.18)
+      sun.position.lerp(night,blend).normalize()
+      sun.color.lerp(lunarTint,blend)
+      sun.intensity+=.127*night.w
+    }
     lamp.intensity=u.uFrame.value.y*37
     lamp.target.position.copy(u.uForward.value)
     scene.add(ambient,sun,key,key.target,fill,lamp,lamp.target)

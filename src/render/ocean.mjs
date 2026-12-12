@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { seaLevel, sky } from '../world/ocean.ts'
-import { unit, vec } from '../core/math.ts'
+import { smooth, unit, vec } from '../core/math.ts'
 import { collect, fixture, localWeight } from './lights.ts'
 import { waterTexture } from './atlas.ts'
 
@@ -21,6 +21,7 @@ export function ocean() {
   const values={
     uRight:new T.Vector3(),uUp:new T.Vector3(),uForward:new T.Vector3(),
     uEye:new T.Vector3(),uSun:new T.Vector3(),uScale:new T.Vector2(),
+    uMoon:new T.Vector4(),uLunar:new T.Vector4(),
     uIncident:new T.Vector3(),uFocused:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
@@ -28,6 +29,16 @@ export function ocean() {
     uCount:0,uLights:new Float32Array(24),uColors:new Float32Array(18),uAtlas:atlas(),
   }
   return Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
+}
+
+// Incident directions lie in air. Use the same refraction limit for
+// both sources, with the evening glow rising opposite the setting sun.
+export function nocturne(phase) {
+  const altitude=-Math.sin(phase)
+  const w=smooth(-.04,.36,altitude)
+  const above=unit(vec(-.82*Math.cos(phase),Math.max(0,altitude)*.89,.74))
+  const x=above.x/1.333,z=above.z/1.333
+  return {above,below:vec(x,Math.sqrt(1-x*x-z*z),z),w}
 }
 
 export function advance(u,view,f) {
@@ -41,6 +52,9 @@ export function advance(u,view,f) {
   u.uEye.value.set(near(f.eye.x),f.eye.y,near(f.eye.z))
   u.uSun.value.copy(sun)
   u.uIncident.value.copy(incident)
+  const {above,below,w}=nocturne(phase)
+  u.uMoon.value.set(above.x,above.y,above.z,w)
+  u.uLunar.value.set(below.x,below.y,below.z,w*Math.exp(-.021*Math.max(0,-f.eye.y)))
   u.uRight.value.copy(view.right)
   u.uUp.value.copy(view.up)
   u.uForward.value.copy(view.forward)

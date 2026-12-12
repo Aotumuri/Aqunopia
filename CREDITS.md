@@ -62,3 +62,10 @@ for attachment, shape and reinforcing ridges, consulted on 2026-12-13, were
 and [the glass sponge ridge study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8424341/).
 No third-party photographs, geometry or research datasets are distributed
 or sampled in the asset.
+
+Night optics and the surface plankton layer use original code. The
+[reef twilight study](https://pubmed.ncbi.nlm.nih.gov/21307063/) and
+[Scripps on bioluminescent waves](https://scripps.ucsd.edu/news/red-tides-and-bioluminescence)
+were consulted on 2026-12-13 as references for lighting and behaviour.
+No photographs, recordings, code or numerical datasets from these sources
+are embedded in the work.

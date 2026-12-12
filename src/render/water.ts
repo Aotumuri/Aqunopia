@@ -12,6 +12,7 @@ uniform vec4 uZone; // cold, heat, forest, canopy
 uniform sampler2D uAtlas;
 uniform sampler2D uFocus, uWaves;
 uniform vec3 uIncident;
+uniform vec4 uMoon, uLunar;
 uniform highp int uFocused;
 #define t uFrame.x
 #define day uSea.y
@@ -44,9 +45,14 @@ vec3 seaHue(vec3 dir) {
   tone = mix(tone, vec3(.13,.18,.25)*(.58+above*.44),uZone.y*.74);
   float mu = max(dot(dir,uSun),0.);
   vec3 scatter = vec3(.123,.267,.241) * pow(mu,5.) + vec3(.72,.66,.45)*pow(mu,52.);
+  scatter*=1.-uMoon.w;
   scatter*=mix(vec3(1.),vec3(1.76,1.29,.79),uZone.w);
   vec3 gold = mix(vec3(1.),vec3(1.48,.87,.65),uSea.z);
   vec3 moon = vec3(.052,.099,.205)*pow(above,2.)*(1.-day)*exp(-depth*.041);
+  if(uLunar.w>.001) {
+    float alignment=max(0.,dot(dir,uLunar.xyz));
+    moon+=uLunar.w*vec3(.064,.192,.253)*(.43*above+pow(alignment,11.)+.84*pow(alignment,92.));
+  }
   float dim = smoothstep(63.,363.,depth);
   vec3 residual = mix(vec3(.003,.01,.023),vec3(.011,.048,.088)*(.56+.97*above),dim);
   return residual + moon + (tone + scatter*exp(-depth*.024)) * gold
@@ -56,10 +62,11 @@ vec3 seaHue(vec3 dir) {
 // Integrate low frequency stripes in two planes perpendicular to the sun.
 // Directional foreshortening broadens their feet without screen-space billboards.
 vec3 shafts(vec3 dir, float d) {
-  float k = day*exp(-.039*depth);
+  float k = mix(day,.21,uMoon.w)*exp(-.039*depth);
   if (k<.008 || uFrame.w<.5) return vec3(0.);
-  vec3 side = normalize(cross(uSun,vec3(0.,1.,0.)));
-  vec3 up = cross(side,uSun);
+  vec3 source=normalize(mix(uSun,uLunar.xyz,uMoon.w));
+  vec3 side = normalize(cross(source,vec3(0.,1.,0.)) + vec3(.00001,0.,.0));
+  vec3 up = cross(side,source);
   vec2 p = vec2(dot(dir,side),dot(dir,up));
   vec2 uv = p/(.28 + abs(p.y));
   vec2 drift = uEye.xz*cycles(.009) + vec2(t*.003,-t*.002);
@@ -71,18 +78,18 @@ vec3 shafts(vec3 dir, float d) {
   // sun pattern on the bed. Use filtered flux, so narrow hot spots do
   // not turn into screen-aligned lines when the observer moves.
   float flux=0.;
-  if(uFocused>0) {
+  if(uFocused>0 && uMoon.w<.99) {
     vec2 origin=(uEye.xz+uSun.xz*(depth/uSun.y))*(1./16.);
     vec2 stepUV=(dir.xz-uSun.xz*(dir.y/uSun.y))*(min(d,19.)/48.);
     for(int i=0;i<3;i++) {
       float f=textureLod(uFocus,origin+stepUV*(float(i)+.57),3.67).r;
       flux+=max(.0,f-.127);
     }
-    flux=min(.168,flux*1.34)*(1.-smoothstep(26.,54.,depth));
+    flux=(1.-uMoon.w)*min(.168,flux*1.34)*(1.-smoothstep(26.,54.,depth));
   }
-  float around = .19 + .81*pow(max(dot(dir,uSun),0.),2.);
+  float around = mix(.19,.026,uMoon.w) + .81*pow(max(dot(dir,source),0.),2.);
   float fade = (1.-exp(-d*.13))*smoothstep(-.85,.32,dir.y);
-  return mix(vec3(.63,.94,1.),vec3(1.54,1.58,.98),uZone.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
+  return mix(mix(vec3(.63,.94,1.),vec3(1.54,1.58,.98),uZone.w),vec3(.18,.72,1.),uMoon.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
 }
 
 vec3 lampHaze(vec3 dir, float d) {
@@ -90,8 +97,17 @@ vec3 lampHaze(vec3 dir, float d) {
   return vec3(.093,.129,.151)*beam*beam*uFrame.y*(1.-exp(-.08*d))*(.28+uSea.w*.93);
 }
 
-vec3 grade(vec3 c) {
+vec3 grade(vec3 c,vec3 dir) {
   c = max(c,vec3(0.));
+  // Partial adaptation in the upper water column. Preserve existing
+  // highlights, lamp visibility and the darkness beyond the lit zone.
+  if(uLunar.w>.001) {
+    float cone=smoothstep(.81,.99,dot(dir,uForward));
+    float gain=uLunar.w*(1.-.49*uFrame.y*cone*cone);
+    float signal=dot(c,vec3(.213,.715,.072));
+    c=mix(c,vec3(signal),.31*gain);
+    c*=1.+gain*vec3(.44,1.042,1.26)/(1.+3.4*signal);
+  }
   c *= 1.08;
   vec3 excess = max(vec3(0.),c-.67);
   return min(c,vec3(.67)) + .33*excess/(.33+excess);
@@ -124,5 +140,5 @@ void main(){
   }
   if(uCount>0 && depth>40.) col += scatterLights(dir,distanceToWater);
   col += shafts(dir,distanceToWater) + lampHaze(dir,distanceToWater);
-  pixel = vec4(grade(col),1.);
+  pixel = vec4(grade(col,dir),1.);
 }`

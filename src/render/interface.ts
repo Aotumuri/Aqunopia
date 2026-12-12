@@ -64,10 +64,26 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   float toward=pow(max(dot(dir,uSun),0.),34.);
   vec3 tint=mix(vec3(1.),vec3(1.5,.74,.49),uSea.z);
   vec3 surface=mix(reflected,sky,skyWeight);
-  surface*=tint*day*mix(vec3(1.),vec3(1.36,1.049,.719),uZone.w);
-  surface+=vec3(.041,.069,.137)*(1.-day)*(.37+.52*skyWeight+spot);
+  surface*=tint*day*(1.-.64*uMoon.w)*mix(vec3(1.),vec3(1.36,1.049,.719),uZone.w);
+  surface+=vec3(.041,.069,.137)*(1.-day)*(.37+.52*skyWeight+spot*(1.-uMoon.w));
+  if(uLunar.w>.001) {
+    // Patches of mechanically disturbed plankton follow the crests.
+    // Coherent drift follows the water instead of camera translation.
+    vec2 current=vec2(-.0021,.0014)*t;
+    vec2 bank=texture(uAtlas,hit*cycles(.0621)+current).rg;
+    float activeBank=smoothstep(.49,.764,bank.x*.61+bank.y*.39);
+    float shear=smoothstep(.167,.386,length(slope)+.131*cap.g);
+    float activeCells=.439+smoothstep(-.17,.34,tiny.r+cap.r*.54);
+    surface+=vec3(.009,.458,.671)*uMoon.w*activeBank*shear*activeCells;
+    float mu=clamp(dot(exitDir,uMoon.xyz),0.,1.);
+    float nearMoon=pow(mu,39.);
+    float diskLight=pow(mu,1040.);
+    float bluePath=pow(max(dot(dir,uLunar.xyz),0.),24.);
+    surface+=uMoon.w*(vec3(.051,.119,.164)*bluePath+
+      skyWeight*(vec3(.038,.108,.17)*(.34+1.46*nearMoon)+vec3(.68,.89,1.)*2.41*diskLight));
+  }
   float sheen=pow(max(.0,dot(dir,uSun)),5.);
-  surface+=vec3(.27,.43,.34)*(toward+.42*sheen)*day;
+  surface+=vec3(.27,.43,.34)*(toward+.42*sheen)*day*(1.-uMoon.w);
   float rangeFade=smoothstep(.007,.135,dir.y)*(1.-smoothstep(58.,123.,plane));
   vec3 clarity=exp(-mix(vec3(.062,.031,.022),vec3(.112,.057,.086),uZone.w)*max(.0,plane)*(.83+uSea.w*.69));
   return mix(water,surface,clarity*rangeFade);

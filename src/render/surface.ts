@@ -221,6 +221,7 @@ void main() {
   if(uCount>0) light += radiance(vPoint,n,dir,gloss)*(.71+.83*dim);
   light += (vec3(.013,.034,.08)+dim*vec3(.044,.113,.134))*(.34+up);
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
+  light += vec3(.096,.165,.226)*uLunar.w*max(.0,dot(n,uLunar.xyz));
   light *= 1.-occlusion*(uShade==1?.34:.64);
   float beam = smoothstep(.79,.991,dot(dir,uForward)) * uFrame.y / (1.+.0096*d*d);
   // Finite flood source. Preserve the relief of pale sediment and
@@ -246,5 +247,5 @@ void main() {
   col = mix(haze,col,pass);
   col += vHaze;
   col += shafts(dir,d) + lampHaze(dir,d);
-  pixel = vec4(grade(col),1.);
+  pixel = vec4(grade(col,dir),1.);
 }`

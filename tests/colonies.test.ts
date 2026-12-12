@@ -12,6 +12,7 @@ const hooks=registerHooks({
 })
 const T=await import('three')
 const { Colonies }=await import('../src/render/colonies.mjs')
+const { nocturne }=await import('../src/render/ocean.mjs')
 const { Rig }=await import('../src/render/physical.mjs')
 const { localSignature }=await import('../src/render/occlusion.mjs')
 hooks.deregister()
@@ -223,4 +224,20 @@ test('material preparation uses the same instancing variant without retaining a 
   assert.equal(bytes,4*76)
   batch.dispose()
   assert.equal(bytes,0)
+})
+
+test('the night source stays inside the refracted window through both twilights',()=>{
+  let prior=nocturne(0).w
+  for(let i=0;i<=2048;i++) {
+    const phase=i*Math.PI/1024
+    const {above,below,w}=nocturne(phase)
+    for(const d of [above,below]) assert(Math.abs(Math.hypot(d.x,d.y,d.z)-1)<1e-9)
+    assert(Math.abs(below.x*1.333-above.x)<1e-9)
+    assert(Math.abs(below.z*1.333-above.z)<1e-9)
+    assert(below.y>.66 && below.y<=1)
+    assert(w>=0 && w<=1 && Math.abs(w-prior)<.012)
+    prior=w
+  }
+  assert.equal(nocturne(Math.PI/2).w,0)
+  assert.equal(nocturne(3*Math.PI/2).w,1)
 })

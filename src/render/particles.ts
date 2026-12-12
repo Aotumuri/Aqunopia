@@ -3,7 +3,7 @@ import { uniforms } from './water.ts'
 export const dustVS = `#version 300 es
 ${uniforms}
 out vec4 tint;
-uniform int uAmbientCount;
+uniform int uAmbientCount, uSurfaceCount;
 uniform vec4 uLift[4];
 uniform vec4 uForce;
 float hash(float p) {
@@ -34,9 +34,37 @@ void lift(int k) {
   tint=vec4(mix(vec3(.51,.82,.91),vec3(.93,.85,.67),a),
     density*(.132+.33*glint+.31*size)*uForce[slot]);
 }
+// An advected layer of short-lived blue points in the first few metres.
+// Their density follows the local crest field seen through the interface.
+void plankton(float i) {
+  float size=hash(i+1219.);
+  vec2 flow=vec2(.034,-.022)*t;
+  vec2 p=mod(vec2(hash(i+800.),hash(i+1742.))*32.+flow-uEye.xz+16.,32.)-16.;
+  float h=hash(i+520.);
+  h=.119+3.76*h*h;
+  vec2 q=p+uEye.xz;
+  vec2 bank=textureLod(uAtlas,q*cycles(.0621)+vec2(-.0021,.0014)*t,1.).rg;
+  vec2 slope=uFocused>0 ? textureLod(uWaves,q*(1./16.),1.).xy-.5 : (bank-.5)*.71;
+  float surfaceNoise=length(slope);
+  float colony=smoothstep(.421,.68,bank.x*.61+bank.y*.39);
+  float crest=smoothstep(.062,.282,surfaceNoise);
+  float pulse=smoothstep(.27,.95,cos(i*3.89+t*(1.03+.98*size)));
+  vec3 offset=vec3(p.x,depth-h,p.y);
+  offset+=vec3(.112*sin(t*.49+q.y*wave(1.)),.043*sin(t*.77+q.x*wave(1.)),.132*cos(t*.389+q.x*wave(1.)));
+  float z=dot(offset,uForward),d=length(offset);
+  gl_Position=vec4(dot(offset,uRight)/uScale.x,dot(offset,uUp)/uScale.y,z-.104,z);
+  float fade=smoothstep(.17,.73,d)*(1.-smoothstep(8.,15.4,d));
+  float glow=colony*fade*uMoon.w*(.37+.631*size)*(.077+1.51*pulse+.84*crest);
+  gl_PointSize=clamp((2.7+size*5.2)/max(1.25,d)+1.77*glow+.83,1.,8.);
+  tint=vec4(.084,.731,.99,min(.96,glow));
+}
 void main() {
   if(gl_VertexID>=uAmbientCount) {
     lift(gl_VertexID-uAmbientCount);
+    return;
+  }
+  if(gl_VertexID>=uAmbientCount-uSurfaceCount) {
+    plankton(float(gl_VertexID-uAmbientCount+uSurfaceCount));
     return;
   }
   float i = float(gl_VertexID+1);
@@ -50,9 +78,21 @@ void main() {
   float d = length(p);
   float pulse = (.5+.5*cos(t*(.48+size)+i));
   float mote = step(.75,size)*(1.-day)*pulse*pulse*exp(-depth*.021);
+  float h=depth-p.y;
+  float glow=0.;
+  if(uLunar.w>.001 && h>0. && h<13.) {
+    vec2 st=(p.xz+uEye.xz)*cycles(.0621)+vec2(-.0021,.0014)*t;
+    vec2 bank=textureLod(uAtlas,st,1.).rg;
+    float shear=smoothstep(.47,.7,bank.x*.61+bank.y*.39);
+    float spark=smoothstep(.82,.995,pulse)*smoothstep(.32,.71,size);
+    glow=shear*spark*uMoon.w*(1.-smoothstep(2.,13.,h));
+  }
   gl_PointSize = clamp((1.+8.*size)/max(1.,d)+.71+3.4*mote,.8,8.);
+  gl_PointSize+=glow*3.2;
   float light = day*exp(-.029*depth)+uFrame.y*pow(max(z/d,0.),18.);
   tint = vec4(.68-.39*mote,.97,1.,(.14+size*.62)*(.19+light+mote)*(1.-smoothstep(7.,16.,d))*smoothstep(.18,1.,d));
+  tint.rgb=mix(tint.rgb,vec3(.069,.82,1.),glow);
+  tint.a=(tint.a+glow*(1.-smoothstep(3.,14.,d)))*smoothstep(.0,.24,h);
 }`
 
 export const dustFS = `#version 300 es
