@@ -44,16 +44,38 @@ function current(shader,u) {
       vec3 cosP=cos(vec3(phase,swirl,ripple));
       vec2 flow=vec2(.035+.047*sinP.x+.0036*sinP.z,.024*sinP.y+.006*sinP.x);
       vec2 slope=flow+h*vec2(-.17249*cosP.x-.124956*cosP.z,-.19752*cosP.y-.02202*cosP.x);
-      mat3 rotation=mat3(instanceMatrix)*(1./max(.01,length(instanceMatrix[1].xyz)));
+      float size=max(.01,length(instanceMatrix[1].xyz));
+      mat3 rotation=mat3(instanceMatrix)*(1./size);
       vec3 drift=vec3(flow.x,0.,flow.y)*rotation;
       vec3 tangentY=vec3(slope.x,0.,slope.y)*rotation;
       vec3 tangentX=vec3(h*.04374*cosP.z,0.,0.)*rotation;
+      // Water displaced by the visitor pushes nearby tissue back
+      // toward its stipe. Use one direction per instance to keep both
+      // edges of a blade together when the camera crosses its midline.
+      vec3 point=position+h*drift;
+      vec3 delta=(instanceMatrix[3].xyz*rotation)+point*size;
+      vec3 bend=vec3(0.);
+      vec3 gradient=vec3(0.);
+      float rr=dot(delta,delta);
+      if(rr<2.25) {
+        float height=clamp(-instanceMatrix[3].y/size,0.,1.);
+        vec2 spine=vec2(.058*height+.187*smoothstep(.83,1.,height),.008*height);
+        float atEye=dot(root,vec2(135.,-81.))+.627*clock-3.67*height;
+        vec2 water=vec2(.035+.047*sin(atEye),.024*sin(dot(root,vec2(217.,151.))+.873*clock-8.23*height)+.006*sin(atEye));
+        vec2 side=(instanceMatrix[3].xyz*rotation).xz+size*(spine+height*(vec3(water.x,0.,water.y)*rotation).xz);
+        vec2 push=side*inversesqrt(.029+dot(side,side));
+        bend=vec3(push.x,0.,push.y)*.497*smoothstep(.0,.98,height*size);
+        float weight=1.-rr/2.25;
+        gradient=-4./2.25*weight*delta;
+        point+=bend*(weight*weight/size);
+      }
   `).replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    transformed+=h*drift;
+    transformed=point;
   `).replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
     objectNormal.xy-=vec2(dot(objectNormal,tangentX),dot(objectNormal,tangentY));
+    objectNormal-=gradient*dot(objectNormal,bend)/(1.+dot(gradient,bend));
   `)
 }
 
