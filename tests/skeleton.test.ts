@@ -1,47 +1,6 @@
 import { test } from 'node:test'
-import { registerHooks } from 'node:module'
-import { pathToFileURL } from 'node:url'
-import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { aliases } from '../tools/libraries.mjs'
-import { validateGlb } from '../tools/assets.mjs'
-
-const hooks=registerHooks({
-  resolve(key,context,next) {
-    if(Object.hasOwn(aliases,key))
-      return {url:pathToFileURL(aliases[key]).href,shortCircuit:true}
-    return next(key,context)
-  },
-})
-const T=await import('three')
-const { GLTFLoader }=await import('loader')
-const { MeshoptDecoder }=await import('meshopt')
-const { swimmer }=await import('../src/render/skeleton.mjs')
-hooks.deregister()
-
-// Exercise the shipped mesh, vertex attributes and bind matrices. Leave the
-// embedded bitmap decoding to the WebGL browser passes.
-async function load(id:number) {
-  const data=await readFile(new URL('../assets/'+id+'.glb',import.meta.url))
-  const raw=validateGlb(data)
-  const gltf=JSON.parse(raw)
-  delete gltf.images
-  delete gltf.textures
-  for(const mat of gltf.materials) {
-    delete mat.normalTexture
-    delete mat.pbrMetallicRoughness?.baseColorTexture
-  }
-  data.write(JSON.stringify(gltf).padEnd(raw.length),20)
-  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const {scene}=await loader.parseAsync(Uint8Array.from(data).buffer,'')
-  return scene
-}
-
-function meshes(obj) {
-  const parts=[]
-  obj.traverse(o=>{if(o.isSkinnedMesh) parts.push(o)})
-  return parts
-}
+import { load, meshes, swimmer, T } from '../tools/skins.mjs'
 
 function point(obj,x:number) {
   obj.updateMatrixWorld(true)
@@ -78,5 +37,55 @@ for(const id of [100,101,102]) test('skinned groups share one pose only inside s
   a.dispose()
   assert(!skin.boneTexture)
   b.dispose()
+  assert.equal(bytes,0)
+})
+
+for(const id of [110,111,112]) test('reef ray wings rise symmetrically and lag at the tips '+id,async()=>{
+  const root=await load(id)
+  let bytes=0
+  const actor=swimmer(root,id,n=>{bytes+=n})
+  const m=meshes(actor.obj)[0]
+  const position=m.geometry.getAttribute('position')
+  function station(x:number,z:number) {
+    let k=0,best=Infinity
+    for(let i=0;i<position.count;i++) {
+      const diff=(position.getX(i)-x)**2+(position.getZ(i)-z)**2
+      if(diff<best) { best=diff;k=i }
+    }
+    return ()=>m.getVertexPosition(k,new T.Vector3())
+  }
+  const tip=station(-.192,1),other=station(-.192,-1),shoulder=station(0,.411)
+  const center=station(0,0)
+  const axis=[],wing=[],peaks=[]
+  const origin=center()
+  for(let i=0;i<48;i++) {
+    const beat=i*2*Math.PI/48
+    actor.pose({x:0,y:0,z:0},0,0,1,{beat,effort:1,bank:0,breath:0})
+    actor.obj.updateMatrixWorld(true)
+    const right=tip(),left=other()
+    assert(center().distanceTo(origin)<1e-5)
+    assert(Math.abs(right.y-left.y)<.002)
+    assert(Math.abs(right.z+left.z)<.002)
+    assert(Math.abs(right.z)<=1.04 && Math.abs(right.z)>.52)
+    axis.push(shoulder().y)
+    wing.push(right.y)
+    peaks.push(right.distanceTo(origin))
+  }
+  assert(Math.max(...peaks)<1.13)
+  assert(Math.max(...wing)>.35 && Math.min(...wing)<-.21)
+  assert(wing.indexOf(Math.max(...wing))>axis.indexOf(Math.max(...axis)))
+  const line=meshes(actor.obj).find(o=>o.geometry.getAttribute('position').array.some(
+    (value:number,i:number)=>i%3===0 && value<-1.25))
+  const positions=line.geometry.getAttribute('position')
+  let last=0
+  for(let i=1;i<positions.count;i++)
+    if(positions.getX(i)<positions.getX(last)) last=i
+  for(const pitch of [-.41,.41]) {
+    actor.pose({x:0,y:0,z:0},0,pitch,1,{beat:0,effort:1,bank:0,breath:0})
+    actor.obj.updateMatrixWorld(true)
+    const tail=line.getVertexPosition(last,new T.Vector3()).applyMatrix4(line.matrixWorld)
+    assert(Math.abs(tail.y)<.32,'tail should not track full body pitch')
+  }
+  actor.dispose()
   assert.equal(bytes,0)
 })

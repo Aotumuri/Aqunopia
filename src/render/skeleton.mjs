@@ -57,7 +57,8 @@ export function swimmer(root,id,account) {
       obj.position.copy(offset)
       obj.rotation.set(motion.bank,yaw,pitch,'YZX')
       obj.scale.setScalar(scale)
-      flutter(turn,motion)
+      if(id>=110 && id<=112) glide(turn,motion,pitch)
+      else flutter(turn,motion)
     },
   }
 }
@@ -80,4 +81,30 @@ function flutter(turn,{beat,effort,bank,breath}) {
     turn(14+i,0,side*(.011+.056*inhale),0)
   }
   turn(16,0,0,-.017-.057*(1.+Math.cos(breath+1.77)))
+}
+
+// Successive rotations keep the span finite as the disc bends. A lag
+// along the chord pitches the leading edge into the next stroke.
+function glide(turn,{beat,effort,bank,breath},pitch) {
+  const thrust=Math.min(1,.5+.53*effort)
+  for(let i=0;i<2;i++) {
+    const side=1-2*i
+    for(let j=0;j<7;j++) {
+      const k=j/6
+      const phase=beat-1.76*k
+      const stroke=(.181+.047*Math.cos(k*5.1))*thrust
+      const fold=(.038+.84*stroke*Math.sin(phase))*(1.-.46*bank*side)
+      const twist=.054*Math.cos(phase-.24)*thrust
+      turn(1+i*10+j,-side*fold,0,twist)
+    }
+    turn(31+2*i,side*.091*Math.sin(breath),-.039*side,.096*Math.cos(breath))
+    turn(32+2*i,side*.119*Math.cos(breath-.62),0,.11*Math.cos(breath-.89))
+  }
+  // A supple filament streams behind, with much less pitch than the disc.
+  // Spread that response across the first three caudal joints.
+  for(let j=0;j<6;j++) {
+    const follow=j===0?.41:j===1?.36:j===2?.244:0
+    turn(21+j,0,bank*.29+.054*Math.sin(beat*.744-.61*j),.043*Math.cos(beat-.55*j)-pitch*follow)
+  }
+  turn(30,0,0,-.047-.041*Math.cos(breath))
 }

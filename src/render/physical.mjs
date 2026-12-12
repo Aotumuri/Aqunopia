@@ -59,6 +59,13 @@ outgoingLight+=lightLevel*(vec3(.075,.19,.235)*windowLight+vec3(2.6)*bright);
 #include <opaque_fragment>
 `
 
+const cavity=`
+#ifdef USE_COLOR_ALPHA
+outgoingLight*=vColor.a;
+#endif
+#include <opaque_fragment>
+`
+
 const web=`
 float shaft=vUv.x*40.;
 float rib=abs(fract(shaft+.5)-.5);
@@ -77,15 +84,15 @@ export function immerse(m,u,soft=false,swimming=false) {
   if(fin) m.defines={...m.defines,USE_UV:1}
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
-    if(soft || eye || fin) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-      eye?cornea:fin?web:tissue)
+    if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+      eye?cornea:fin?web:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>eye?'cornea01':fin?'fin01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>eye?'cornea01':fin?'fin01':swimming?'cavity01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the
