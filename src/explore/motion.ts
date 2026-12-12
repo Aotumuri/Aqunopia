@@ -1,0 +1,49 @@
+import { add, clamp, ease, length, lerp, look, PI, scale, TAU, vec, wrap, type Vec } from '../core/math.ts'
+import { MAX_COORD } from '../world/ocean.ts'
+import { sweep, type WaterSpace } from '../world/solids.ts'
+import type { Pose } from '../state/session.ts'
+
+export const MIN = .35, MAX = 18
+export interface Command {
+  direction: Vec
+  speed: number
+}
+
+export function rotate(pose: Pose, dx: number, dy: number) {
+  pose.yaw = wrap(pose.yaw+dx,TAU)
+  pose.pitch = clamp(pose.pitch+dy,-PI*.497,PI*.497)
+}
+export function shift(pose: Pose, delta: number) {
+  pose.speed = clamp(pose.speed*Math.exp(delta),MIN,MAX)
+}
+
+export function manual(keys: Set<string>,pose: Pose,dt: number): Command {
+  const axis = (a: string,b: string) => Number(keys.has(a))-Number(keys.has(b))
+  const x = axis('KeyD','KeyA'), y = axis('Space','KeyC')+axis('KeyE','KeyQ'), z = axis('KeyW','KeyS')
+  rotate(pose,dt*1.3*axis('ArrowRight','ArrowLeft'),dt*1.1*axis('ArrowUp','ArrowDown'))
+  const direction = add(scale(look(pose.yaw,pose.pitch),z),scale(look(pose.yaw+PI/2),x))
+  direction.y += y
+  const faster = keys.has('ShiftLeft') || keys.has('ShiftRight')
+  return { direction:scale(direction,1/Math.max(1,length(direction))), speed:Math.min(MAX,pose.speed*(faster?2.4:1)) }
+}
+
+export class Motion {
+  velocity = vec()
+  speed = 0
+
+  move(space: WaterSpace, pose: Pose, command: Command, drift: Vec, dt: number) {
+    const steer = scale(command.direction,Math.min(MAX,command.speed))
+    const flow = scale(drift,Math.min(.82/(length(drift)||1),1))
+    const desired = add(steer,flow)
+    this.velocity = lerp(this.velocity,desired,ease(length(steer)>.1 ? 4.5 : 5.7,dt))
+    if(length(this.velocity)>MAX) this.velocity = scale(this.velocity, MAX/length(this.velocity))
+    const start = pose.p
+    const next = sweep(space,start,scale(this.velocity,dt))
+    next.x = clamp(next.x,-MAX_COORD,MAX_COORD)
+    next.z = clamp(next.z,-MAX_COORD,MAX_COORD)
+    this.speed = Math.hypot(next.x-start.x,next.y-start.y,next.z-start.z)/Math.max(.00001,dt)
+    pose.p = next
+  }
+
+  stop() { this.velocity = vec(); this.speed = 0 }
+}

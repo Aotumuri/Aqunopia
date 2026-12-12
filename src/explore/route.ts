@@ -1,0 +1,63 @@
+import { add, distance, dot, look, madd, scale, unit, vec, type Vec } from '../core/math.ts'
+import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
+
+type Node = { p: Vec, parent?: Node, distance: number, score: number }
+const neighbors: Vec[] = []
+for (let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(let k=-1;k<=1;k++)
+  if (i*i+j*j+k*k>0 && i*i+j*j+k*k<=2) neighbors.push(vec(i,j,k))
+
+// A bounded local search is reserved for blocked approaches. Its destination
+// is a short look-ahead point. Never materialize a world-scale route.
+export function detour(space: WaterSpace, origin: Vec, goal: Vec, maxNodes = 180) {
+  const cell = 1.7, r = .43
+  const root: Node = {p:origin, distance:0, score:distance(origin,goal)}
+  const best = new Map<string,number>()
+  const open = [root]
+  let closest = root, inspected = 0
+  while(open.length && inspected++ < maxNodes) {
+    let min = 0
+    for (let i=1;i<open.length;i++) if(open[i].score<open[min].score) min = i
+    const current = open[min]
+    open[min] = open[open.length-1]
+    open.pop()
+    const h = distance(current.p,goal)
+    if(h<distance(closest.p,goal)) closest = current
+    if(h<cell && unobstructed(space,current.p,goal,r)) {
+      closest = {p:goal,parent:current,distance:current.distance+h,score:0}
+      break
+    }
+    for(const d of neighbors) {
+      const p = madd(current.p,d,cell)
+      const k = [Math.round((p.x-origin.x)/cell),Math.round((p.y-origin.y)/cell),
+        Math.round((p.z-origin.z)/cell)].join(',')
+      const cost = current.distance + distance(p,current.p)
+      if ((best.get(k) ?? Infinity)<=cost || !free(space,p,r) || !unobstructed(space,current.p,p,r)) continue
+      best.set(k,cost)
+      open.push({p,parent:current,distance:cost,score:cost+distance(p,goal)*1.23})
+    }
+  }
+  const path: Vec[] = []
+  for(let node: Node | undefined=closest;node?.parent;node=node.parent) path.push(node.p)
+  return path.reverse()
+}
+
+export function bearing(space: WaterSpace,start: Vec,desired: Vec,prior: Vec,reach: number) {
+  let best = -Infinity, choice = vec()
+  const options = [desired,unit(add(desired,prior)),prior]
+  for(const pitch of [0,.53,-.53,1.23,-1.23]) {
+    const count = Math.abs(pitch)>1?4:10
+    for(let i=0;i<count;i++) options.push(look(i*Math.PI*2/count,pitch))
+  }
+  for (const v of options) {
+    const direction = unit(v)
+    let clear = 0
+    for(let d=.42;d<=reach;d+=.53) {
+      if(!free(space,madd(start,direction,d),.34)) break
+      clear = d
+    }
+    if(clear<.65) continue
+    const score = dot(desired,direction)*1.32 + dot(prior,direction)*.47 + 1.76*clear/reach
+    if (score>best) { best = score; choice = scale(direction,Math.min(1,clear/2.25)) }
+  }
+  return choice
+}
