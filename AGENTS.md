@@ -11,3 +11,12 @@ Run npm ci, npm test, npm run build and npm start. Serve only dist/.
 - Record every third-party input in CREDITS.md with license and redistribution
   terms. Review staged changes and commit small coherent units. Keep personal
   files, local paths, generated output and credentials out of the repository.
+
+## Art and performance
+
+Study underwater photography. Use credible scale, anatomy, articulation,
+material response, cast shade and contact. Inspect near, mid and distant
+views in motion. Treat early procedural models as a comparison baseline.
+Measure startup, initial and later transfers, frame pacing, generation and
+CPU/GPU memory separately. Classify software rendering explicitly.
+Declare every shipped resource and credit every external input before use.

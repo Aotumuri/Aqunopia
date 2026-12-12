@@ -16,3 +16,14 @@ Checked on 2026-12-12 against the upstream license text. The tools below are unm
 Both license families allow commercial projects, modification and redistribution subject to their terms. Apache redistribution also requires identifying changes, retaining applicable notices and including the license. No trademark rights are assumed.
 
 For every new input record its name, author, original link, date, changes, license and required credit here before use. Confirm web delivery, redistribution of originals in the repository and any changes separately. Preserve upstream license files where applicable.
+
+## Model production and evaluation
+
+| Tool | Source | Review on 2026-12-12 | Use and distribution |
+| --- | --- | --- | --- |
+| Blender 5.3.1 · Blender Foundation and contributors | [Blender](https://www.blender.org/) · [glTF exporter manual](https://docs.blender.org/manual/en/5.3/addons/scene_gltf2.html) | GPL v3 or later per installed license. Preserve source and license obligations if redistributing the program. | Unmodified local authoring, geometry generation and baking. Only our original artwork is eligible for delivery. No bundled demonstration content. |
+| Three.js r180 · Three.js authors | [Official release](https://github.com/mrdoob/three.js/tree/r180) | [MIT](licenses/three-r180.txt). Commercial use, editing and distribution allowed with notice. | Unmodified core, module, GLTFLoader and BufferGeometryUtils for local comparison. Retain the license in any distribution that uses them. |
+| FFmpeg 8.0.1 · FFmpeg developers | [Source and license](https://ffmpeg.org/legal.html) | Local build reports GPL v3 or later with version3 and gpl enabled. | Offline capture encoding only. No library linking or program redistribution. |
+
+Reference footage is observed for physical and artistic study only. No frames,
+textures or models from those references are part of this project.
