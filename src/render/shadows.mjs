@@ -8,7 +8,7 @@ export class Shadows {
   sun=new T.DirectionalLight(0xffffff,0)
   source=null
   values={
-    uShade:{value:0},uProjection:{value:new T.Matrix4()},
+    uShade:{value:0},uShadeWeight:{value:0},uProjection:{value:new T.Matrix4()},
     uSource:{value:new T.Vector3()},uTexel:{value:new T.Vector2()},
     uOccluders:{value:null},
   }
@@ -38,6 +38,7 @@ export class Shadows {
       if(rig?.key.castShadow) {
         this.source=rig.key
         this.values.uShade.value=2
+        this.values.uShadeWeight.value=rig.key.shadow.intensity
         this.values.uSource.value.copy(rig.key.position)
       }
       return
@@ -63,6 +64,8 @@ export class Shadows {
     scene.add(sun,sun.target)
     this.source=sun
     this.values.uShade.value=1
+    const direct=T.MathUtils.smoothstep(sea.y,.18,.33)*(1-T.MathUtils.smoothstep(sea.x,70,87))
+    sun.shadow.intensity=this.values.uShadeWeight.value=direct*(rig?.dayShadow??1)
     this.values.uSource.value.copy(light)
     // Stationary inspection and paused worlds can reuse a map exactly.
     // Refresh on any changed stream or transform, also at animation cadence.

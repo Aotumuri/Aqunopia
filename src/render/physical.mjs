@@ -91,7 +91,12 @@ export class Rig {
     const {x:h,y:day,z:warm}=u.uSea.value
     const daylight=day*Math.exp(-.022*h)
     const lamps=this.local(u,instances)
-    key.castShadow=key.intensity>0 && instances[0].obj.position.lengthSq()<625 && !!r.getRenderTarget()
+    const distance=instances[0].obj.position.length()
+    key.castShadow=key.intensity>0 && distance<25 && !!r.getRenderTarget()
+    // Exchange budgeted maps only when neither contributes. Use the same
+    // weights on built-in and procedural receivers.
+    key.shadow.intensity=1-T.MathUtils.smoothstep(distance,17,25)
+    this.dayShadow=key.intensity>0 ? T.MathUtils.smoothstep(distance,25,33) : 1
     scene.environment=this.map
     scene.environmentIntensity=.02+daylight*.73+lamps*.33
     ambient.intensity=.093+.78*daylight+.33*lamps

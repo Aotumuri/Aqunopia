@@ -4,6 +4,7 @@ export const receiveShade=`
 precision highp float;
 #include <packing>
 uniform highp int uShade;
+uniform float uShadeWeight;
 uniform highp sampler2D uOccluders;
 uniform mat4 uProjection;
 uniform vec3 uSource;
@@ -35,7 +36,7 @@ float shadeAt(vec3 p, vec3 n) {
   float weight=smoothstep(.0,.104,min(min(edge.x,edge.y),edge.z*3.));
   if(weight<.001) return 0.;
   float z=q.z-(sun?.00018:.00025);
-  return filteredShade(q.xy,z)*weight;
+  return filteredShade(q.xy,z)*weight*uShadeWeight;
 }
 `
 
