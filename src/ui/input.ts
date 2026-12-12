@@ -13,6 +13,7 @@ const motion = new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','Space','KeyC'
 export function input(host: Host) {
   const canvas = at<HTMLCanvasElement>('#sea')
   const dialog = at<HTMLDialogElement>('#panel')
+  const cover = at('#curtain')
   const keys = new Set<string>()
   let pointer: number | undefined, down = false
   const manual = () => {
@@ -22,7 +23,7 @@ export function input(host: Host) {
   window.addEventListener('blur',clear)
   window.addEventListener('keyup',e=>keys.delete(e.code))
   window.addEventListener('keydown',e=>{
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+    if (!cover.hidden || dialog.open || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
     if (e.code==='Space' && e.target instanceof HTMLButtonElement) return
     if (motion.has(e.code)) {
       if(host.paused) return

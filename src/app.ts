@@ -179,11 +179,13 @@ export class App implements Host {
     this.stop()
     const veil=at('.veil')
     veil.hidden=false
-    at('main')!.inert=true
+    this.r.canvas.inert=this.hud.root.inert=true
     void this.save().then(saved=>{
-      document.querySelector('main')!.inert=false
       curtain(this.tr,'cover',()=>{
         at('#curtain').hidden=veil.hidden=true
+        this.controls.clear()
+        this.r.canvas.inert=this.hud.root.inert=false
+        this.r.canvas.focus({preventScroll:true})
         this.blocked=false
         this.resume()
       },saved?undefined:this.shelf.db?'saveFailed':'localOnly')

@@ -132,6 +132,6 @@ export class Hud {
     if(paused) this.target.textContent=tr('paused')
     else if(target) this.target.textContent = tr('goal')+'  ·  '+degree(heading(sub(target,p)))+
       '  ·  '+distance(target,p).toFixed(0)+' m'
-    at('#context').hidden=!d.layer?.available()
+    at('#context').hidden=paused || !d.layer?.available()
   }
 }
