@@ -85,3 +85,47 @@ test('paired parts sharing indices receive an identical vertex remap',async()=>{
   }
   for(let k=0;k<4;k++) assert.deepEqual(payload(k),payload(k+5))
 })
+
+test('preserve a moving skin in bind space and normalize every joint blend',async()=>{
+  const {bytes}=fixture()
+  const end=20+bytes.readUInt32LE(12)
+  const g=JSON.parse(bytes.toString('utf8',20,end))
+  const pieces=[bytes.subarray(end+8)]
+  function add(type:string,componentType:number,count:number,data:Uint8Array|Float32Array) {
+    const v={buffer:0,byteOffset:g.buffers[0].byteLength,byteLength:data.byteLength}
+    g.buffers[0].byteLength+=data.byteLength
+    pieces.push(Buffer.from(data.buffer))
+    return g.accessors.push({type,componentType,count,bufferView:g.bufferViews.push(v)-1})-1
+  }
+  const attrs=g.meshes[0].primitives[0].attributes
+  attrs.JOINTS_0=add('VEC4',5121,4,new Uint8Array([0,1,0,0,0,1,0,0,1,0,0,0,0,1,0,0]))
+  attrs.WEIGHTS_0=add('VEC4',5126,4,new Float32Array([1,0,0,0,.5,.5,0,0,.7,.3,0,0,.35,.65,0,0]))
+  const bind=new Float32Array(32)
+  for(let i=0;i<16;i+=5) bind[i]=bind[i+16]=1
+  bind[28]=-.16
+  const inverse=add('MAT4',5126,2,bind)
+  g.nodes=[{mesh:0,skin:0},{children:[2]},{translation:[.16,0,0]}]
+  g.skins=[{joints:[1,2],inverseBindMatrices:inverse}]
+  const json=Buffer.from(JSON.stringify(g))
+  const size=Math.ceil(json.length/4)*4
+  const raw=Buffer.concat([bytes.subarray(0,20),json,Buffer.alloc(size-json.length,32),bytes.subarray(end,end+8),...pieces])
+  raw.writeUInt32LE(raw.length,8)
+  raw.writeUInt32LE(size,12)
+  raw.writeUInt32LE(g.buffers[0].byteLength,20+size)
+  const packed=await pack(raw)
+  assert.equal(packed.errors.POSITION,0)
+  assert.equal(packed.errors.JOINTS_0,0)
+  assert(packed.errors.WEIGHTS_0<.004)
+  const b=packed.bytes,start=28+b.readUInt32LE(12)
+  const result=JSON.parse(b.toString('utf8',20,start-8))
+  assert.equal(result.nodes[0].scale,undefined)
+  const v=result.bufferViews[result.accessors[inverse].bufferView]
+  assert.deepEqual(b.subarray(start+v.byteOffset,start+v.byteOffset+v.byteLength),Buffer.from(bind.buffer))
+  const a=result.accessors[attrs.WEIGHTS_0]
+  assert(a.normalized && a.componentType===5121)
+  const e=result.bufferViews[a.bufferView].extensions.EXT_meshopt_compression
+  const out=new Uint8Array(16)
+  await MeshoptDecoder.ready
+  MeshoptDecoder.decodeGltfBuffer(out,4,4,b.subarray(start+e.byteOffset,start+e.byteOffset+e.byteLength),e.mode)
+  for(let i=0;i<16;i+=4) assert.equal(out[i]+out[i+1]+out[i+2]+out[i+3],255)
+})

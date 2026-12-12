@@ -1,4 +1,4 @@
-// Offline packing for original Blender static meshes. Keep the native scale
+// Offline packing for original Blender meshes. Keep the native scale
 // in metres and transform the texture coordinates back in glTF, before any
 // material evaluation. Unsupported layouts are rejected at production time.
 import assert from 'node:assert/strict'
@@ -18,7 +18,7 @@ function open(data) {
   assert.equal(data.readUInt32LE(8),data.length)
   const end=20+data.readUInt32LE(12)
   const g=JSON.parse(data.toString('utf8',20,end))
-  assert(!g.extensionsRequired && !g.skins && !g.animations && g.buffers.length===1)
+  assert(!g.extensionsRequired && !g.animations && g.buffers.length===1)
   const bin=data.subarray(end+8)
   const view=i=>{
     const v=g.bufferViews[i], start=v.byteOffset??0
@@ -77,13 +77,19 @@ function writer(g,codec) {
     start.writeUInt32LE(0x004e4942,24+length)
     return {bytes:Buffer.concat([start,...data]),decoded}
   }
-  return {encode,finish}
+  function bind(index,bytes) {
+    const a=g.accessors[index]
+    assert(a.type==='MAT4' && a.componentType===5126 && a.count*64===bytes.length)
+    a.bufferView=views.push(append(bytes))-1
+  }
+  return {encode,finish,bind}
 }
 
 function applyScale(g,scale,uv) {
   for(const node of g.nodes) {
     if(node.mesh===undefined) continue
-    assert(!node.children && !node.matrix && !node.skin)
+    assert(!node.children && !node.matrix)
+    if(node.skin!==undefined) { assert.equal(scale,1);continue }
     node.scale=(node.scale??[1,1,1]).map(v=>v*scale)
   }
   for(const m of g.materials) {
@@ -106,7 +112,7 @@ function factors(source,primitives) {
     assert(Number.isFinite(extent) && extent>0)
     return Math.ceil(extent*4)/4
   }
-  return [limit('POSITION'),limit('TEXCOORD_0')]
+  return [source.g.skins?1:limit('POSITION'),limit('TEXCOORD_0')]
 }
 
 function color(source,id,remap,encode) {
@@ -126,8 +132,46 @@ function color(source,id,remap,encode) {
   return error
 }
 
+// Keep rest positions in the same metric space as the inverse bind matrices.
+// Renormalize quantized weights by distributing residuals to the largest term.
+function influence(source,id,key,remap,encode) {
+  const a=source.g.accessors[id],position=key==='POSITION',joints=key==='JOINTS_0'
+  const n=position?3:4
+  assert(a.componentType===(joints?5121:5126) && a.type==='VEC'+n)
+  const input=source.array(id,joints?Uint8Array:Float32Array)
+  const out=position?new Float32Array(input.length):new Uint8Array(input.length)
+  let error=0
+  for(let i=0;i<a.count;i++){
+    const first=remap[i]*n
+    let sum=0,at=0
+    for(let k=0;k<n;k++){
+      const x=input[i*n+k]
+      assert(Number.isFinite(x))
+      if(position || joints) out[first+k]=x
+      else {
+        assert(x>=0 && x<=1)
+        out[first+k]=Math.round(x*255)
+        sum+=out[first+k]
+        if(x>input[i*n+at]) at=k
+      }
+    }
+    if(position || joints) continue
+    assert(Math.abs(255-sum)<=2)
+    out[first+at]+=255-sum
+    for(let k=0;k<4;k++) error=Math.max(error,Math.abs(input[i*n+k]-out[first+k]/255))
+  }
+  if(!position && !joints) {
+    a.componentType=5121
+    a.normalized=true
+  }
+  encode(id,out,n*out.BYTES_PER_ELEMENT,'ATTRIBUTES')
+  return error
+}
+
 function attribute(source,id,key,scale,uv,remap,encode) {
   const a=source.g.accessors[id]
+  if(source.g.skins && ['JOINTS_0','WEIGHTS_0','POSITION'].includes(key))
+    return influence(source,id,key,remap,encode)
   if(key==='COLOR_0') return color(source,id,remap,encode)
   assert.equal(a.componentType,5126)
   const [width,components,range,span]={
@@ -188,6 +232,13 @@ export async function pack(data) {
       const delta=attribute(source,id,key,scale,uv,remap,sink.encode)
       errors[key]=Math.max(delta,errors[key]??0)
     }
+  }
+  for(const skin of g.skins??[]) {
+    const id=skin.inverseBindMatrices
+    assert.equal(g.accessors[id].count,skin.joints.length)
+    if(seen.has(id)) continue
+    sink.bind(id,source.view(g.accessors[id].bufferView))
+    seen.add(id)
   }
   assert.equal(seen.size,g.accessors.length)
   applyScale(g,scale,uv)
