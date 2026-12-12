@@ -2,12 +2,14 @@ import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { habitat, TILE, type Bed } from './ocean.ts'
+import { anchorSize, forestPlant, frondLength } from './kelp.ts'
 import { boundary } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
 
 export interface Plant extends Instance {
   priority: number
   fixed: boolean
+  understory?: boolean
 }
 
 export interface Garden {
@@ -29,12 +31,16 @@ export function growTile(seed: number, bed: Bed, tx: number, tz: number, exclude
   function place(model: string, p: Vec, size: number, fixed = false, priority = rand(), yaw = rand()*TAU) {
     if (p.y + size*.95 > -.53 || excluded?.(p)) return
     const phase = rand()*TAU, tone = .82+rand()*.35
-    const plant={model,p,size,yaw,phase,tone,priority,pitch:0,fixed}
+    const plant:Plant={model,p,size,yaw,phase,tone,priority,pitch:0,fixed}
     items.push(plant)
     lo = Math.min(lo,p.y-size)
-    hi = Math.max(hi,p.y+size*1.6)
+    const giant=forestPlant(plant)
+    hi=Math.max(hi,p.y+(giant?frondLength(plant,1.085)+.61:size*1.6))
     const hull=boundary(plant)
-    if(hull) solids.push(hull)
+    if(giant) {
+      const a=anchorSize(plant)
+      solids.push(ellipsoid(offset(p,0,.31,0),vec(a*.461,.191*a,.452*a)))
+    } else if(hull) solids.push(hull)
     else if (fixed) {
       const isRock = model==='boulder' || model==='pillar'
       const height = isRock ? (model==='pillar'?1.12:.67) : .49
@@ -42,6 +48,7 @@ export function growTile(seed: number, bed: Bed, tx: number, tz: number, exclude
       const r = size*(isRock?.96:.39)
       solids.push(ellipsoid(center,vec(r,height*size,r)))
     }
+    return plant
   }
   function tuft(x: number,z: number, size: number, dense: boolean) {
     const model = bushes[Math.floor(rand()*bushes.length)]
@@ -87,8 +94,9 @@ export function growTile(seed: number, bed: Bed, tx: number, tz: number, exclude
     }
     if (h.forest>.31 && rand()<h.forest) {
       const size = Math.min(-y*.86,3.3+rand()**.72*15)
-      place(rand()<.5?'kelp':'canopy',offset(p,0,-.31,0),size)
-      place('ribbon',p,1.5+rand())
+      const frond=place(rand()<.5?'kelp':'canopy',offset(p,0,-.31,0),size)
+      const lower=place('ribbon',p,1.5+rand())
+      if(frond && lower && forestPlant(frond)) lower.understory=true
     } else if (h.heat>.52 && rand()<.26) {
       place('vent',p,1.1+rand()*5,true)
     } else if (h.cold>.66 && rand()<.39 && y>-190) {

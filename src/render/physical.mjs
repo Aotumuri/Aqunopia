@@ -23,8 +23,7 @@ vec3 underWater(vec3 light,vec3 viewPos) {
   c=(c*(2.05*c+.14))/(c*(2.14*c+.67)+.179);
   c=pow(c,vec3(.454545));
   float dim=smoothstep(39.,198.,depth);
-  float density=mix(.023+.022*uSea.w,.0085+.011*uSea.w,dim);
-  vec3 pass=exp(-vec3(1.46,.83,.72)*d*density)*(1.-smoothstep(.53,1.,d/uFrame.z));
+  vec3 pass=exp(-extinction(dim)*d)*(1.-smoothstep(.53,1.,d/uFrame.z));
   vec3 col=mix(seaHue(dir),c,pass);
   if(uCount>0 && depth>40.) col+=scatterLights(dir,d);
   return grade(col+shafts(dir,d)+lampHaze(dir,d));
@@ -59,6 +58,18 @@ outgoingLight+=lightLevel*(vec3(.075,.19,.235)*windowLight+vec3(2.6)*bright);
 #include <opaque_fragment>
 `
 
+// A thin blade transmits warm light when seen from below. Thick stipes
+// retain the unmodified surface lobe and a weaker, diffuse wrap.
+const blade=`
+vec3 towardSun=mat3(viewMatrix)*uSun;
+float beam=max(0.,dot(-normalize(vViewPosition),towardSun));
+float trans=max(0.,-dot(towardSun,normal));
+float column=max(0.,uSea.x-(-vViewPosition*mat3(viewMatrix)).y);
+outgoingLight+=diffuseColor.rgb*vec3(1.51,1.47,.73)*uSea.y*exp(-.034*column)
+  *(.149+.86*trans+.73*beam*beam);
+#include <opaque_fragment>
+`
+
 const cavity=`
 #ifdef USE_COLOR_ALPHA
 outgoingLight*=vColor.a;
@@ -79,20 +90,21 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 `
 
 export function immerse(m,u,soft=false,swimming=false) {
+  const leaf=soft && m.name==='m06'
   const eye=swimming && m.name==='m02'
   const fin=swimming && m.name==='m03'
   if(fin) m.defines={...m.defines,USE_UV:1}
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
     if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-      eye?cornea:fin?web:soft?tissue:cavity)
+      eye?cornea:fin?web:leaf?blade:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
   }
-  m.customProgramCacheKey=()=>eye?'cornea01':fin?'fin01':swimming?'cavity01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'leaf01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

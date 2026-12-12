@@ -64,12 +64,12 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   float toward=pow(max(dot(dir,uSun),0.),34.);
   vec3 tint=mix(vec3(1.),vec3(1.5,.74,.49),uSea.z);
   vec3 surface=mix(reflected,sky,skyWeight);
-  surface*=tint*day;
+  surface*=tint*day*mix(vec3(1.),vec3(1.36,1.049,.719),uZone.w);
   surface+=vec3(.041,.069,.137)*(1.-day)*(.37+.52*skyWeight+spot);
   float sheen=pow(max(.0,dot(dir,uSun)),5.);
   surface+=vec3(.27,.43,.34)*(toward+.42*sheen)*day;
   float rangeFade=smoothstep(.007,.135,dir.y)*(1.-smoothstep(58.,123.,plane));
-  vec3 clarity=exp(-vec3(.062,.031,.022)*max(.0,plane)*(.83+uSea.w*.69));
+  vec3 clarity=exp(-mix(vec3(.062,.031,.022),vec3(.112,.057,.086),uZone.w)*max(.0,plane)*(.83+uSea.w*.69));
   return mix(water,surface,clarity*rangeFade);
 }
 `

@@ -8,6 +8,7 @@ import { Batches } from '../render/batches.ts'
 import type { Quality } from '../render/quality.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Options, Session } from '../state/session.ts'
+import { waterColumn } from '../world/kelp.ts'
 import { Grove } from '../world/grove.ts'
 import { ground } from '../world/ground.ts'
 import { climate, current, habitat, oceanBed, seaLevel, seedKey } from '../world/ocean.ts'
@@ -103,7 +104,8 @@ export class Dive {
   draw(quality: Quality, options: Options) {
     const {r,world,groups} = this
     const {yaw,pitch,lamp,p} = world.pose
-    r.begin({eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water:this.water,quality,force:0,lights:this.layer?.lights?.()})
+    r.begin({eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water:this.water,quality,
+      canopy:waterColumn(this.seed,p,this.sea.floor),lights:this.layer?.lights?.()})
     this.stream.draw()
     this.grove.draw(groups,quality,world.time)
     this.life.draw(groups,quality.population,options.gentle,world.time)

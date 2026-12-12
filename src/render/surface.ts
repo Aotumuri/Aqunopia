@@ -234,9 +234,8 @@ void main() {
   col += gloss*(glint+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
   vec3 haze = seaHue(dir);
-  float density = mix(.023 + .022*uSea.w,.0085+.011*uSea.w,dim);
   float scatter = max(.32,1.-.61*glow);
-  vec3 pass = exp(-vec3(1.46,.83,.72)*d*density*scatter);
+  vec3 pass = exp(-extinction(dim)*d*scatter);
   pass *= 1.-smoothstep(.53,1.,d/uFrame.z);
   col = mix(haze,col,pass);
   col += vHaze;

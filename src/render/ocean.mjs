@@ -45,7 +45,7 @@ export function advance(u,view,f) {
   u.uForward.value.copy(view.forward)
   u.uScale.value.set(view.sx,view.sy)
   u.uSea.value.set(seaLevel(f.time)-f.eye.y,daylight,warm,f.water.silt)
-  u.uZone.value.set(f.water.cold,f.water.heat,f.water.forest,f.force)
+  u.uZone.value.set(f.water.cold,f.water.heat,f.water.forest,f.canopy??0)
   u.uFrame.value.set(f.time,+f.lamp,view.reach,+f.quality.rays)
   const points=f.lights?.length ? collect(f.lights,f.eye) : []
   u.uCount.value=points.length

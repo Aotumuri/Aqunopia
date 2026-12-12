@@ -1,4 +1,5 @@
 import { dist2, smooth, vec, type Vec } from '../core/math.ts'
+import { fronds } from './kelp.ts'
 import { colony, outcrop } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
 import { growTile, type Garden, type Plant, type PlantFilter } from './garden.ts'
@@ -51,6 +52,7 @@ export class Grove {
     for (const {mid,radius,garden} of this.tiles.values()) {
       if (!garden.items.length || !(r.visible(mid,radius) || r.casts(mid,radius))) continue
       for (const plant of garden.items) {
+        if(plant.understory) continue
         const d2 = dist2(r.eye,plant.p)
         const reach = Math.min(82,plant.size*32+14,r.reach*.88)
         if (d2>reach*reach) continue
@@ -58,7 +60,7 @@ export class Grove {
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
-        if(!colony(r,plant,fade*growth,d2)) {
+        if(!fronds(r,plant,fade,growth) && !colony(r,plant,fade*growth,d2)) {
           const item=shallowRock ? {...plant,model:outcrop(plant.p,plant.phase)} : plant
           batches.add(item,fade*growth)
         }

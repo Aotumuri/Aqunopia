@@ -15,7 +15,7 @@ export interface Frame {
   lamp: boolean
   water: Habitat
   quality: Quality
-  force: number
+  canopy?: number
   lights?: Light[]
 }
 

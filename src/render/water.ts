@@ -8,7 +8,7 @@ uniform vec2 uScale;
 uniform vec3 uEye;
 uniform vec4 uSea; // depth, daylight, amber, turbidity
 uniform vec4 uFrame; // elapsed seconds, lamp, view distance, optical detail
-uniform vec4 uZone; // cold, heat, forest, current
+uniform vec4 uZone; // cold, heat, forest, canopy
 uniform sampler2D uAtlas;
 uniform sampler2D uFocus, uWaves;
 uniform vec3 uIncident;
@@ -24,17 +24,27 @@ float wave(float f){return cycles(f/6.2831853)*6.2831853;}
 `
 
 export const optics = `
+vec3 extinction(float dim) {
+  float density=mix(.023+.022*uSea.w,.0085+.011*uSea.w,dim);
+  vec3 clear=vec3(1.46,.83,.72)*density;
+  return mix(clear,vec3(.124,.067,.094),uZone.w);
+}
+
 vec3 seaHue(vec3 dir) {
   float above = sat(dir.y*.88+.46);
   float clear = exp(-depth*.009);
   vec3 shallow = mix(vec3(.006,.108,.282),vec3(.026,.75,.81),pow(above,1.25));
   vec3 blue = mix(vec3(.008,.035,.108),vec3(.016,.32,.59),above);
   vec3 tone = mix(blue,shallow,exp(-depth*.032));
-  tone = mix(tone, tone*vec3(1.65,1.06,.68),uZone.z*.88);
+  tone=mix(tone,tone*vec3(1.65,1.06,.68),uZone.z*.88);
+  vec3 green=mix(vec3(.026,.133,.145),vec3(.412,.741,.547),above*above);
+  green*=.45+.55*exp(-depth*.031);
+  tone=mix(tone,green,uZone.w);
   tone = mix(tone, vec3(.24,.64,.76)*(.29+above*.65),uZone.x*.63);
   tone = mix(tone, vec3(.13,.18,.25)*(.58+above*.44),uZone.y*.74);
   float mu = max(dot(dir,uSun),0.);
   vec3 scatter = vec3(.123,.267,.241) * pow(mu,5.) + vec3(.72,.66,.45)*pow(mu,52.);
+  scatter*=mix(vec3(1.),vec3(1.76,1.29,.79),uZone.w);
   vec3 gold = mix(vec3(1.),vec3(1.48,.87,.65),uSea.z);
   vec3 moon = vec3(.052,.099,.205)*pow(above,2.)*(1.-day)*exp(-depth*.041);
   float dim = smoothstep(63.,363.,depth);
@@ -72,7 +82,7 @@ vec3 shafts(vec3 dir, float d) {
   }
   float around = .19 + .81*pow(max(dot(dir,uSun),0.),2.);
   float fade = (1.-exp(-d*.13))*smoothstep(-.85,.32,dir.y);
-  return vec3(.63,.94,1.) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
+  return mix(vec3(.63,.94,1.),vec3(1.54,1.58,.98),uZone.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
 }
 
 vec3 lampHaze(vec3 dir, float d) {
