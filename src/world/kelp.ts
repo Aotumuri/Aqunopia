@@ -71,7 +71,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number) {
     // LOD is based on the width of a blade viewed from the nearest
     // point in the column, even when the holdfast lies far below.
     const pixels=projection*.0098*scale/Math.max(.23,distance)
-    const level=pixels>36 ? 0 : pixels>10 ? 1 : 2
+    const level=pixels>48 ? 0 : pixels>15 ? 1 : 2
     const warmth=Math.sin(a.phase+i*4.1)
     const tint=[a.tone*(1.07+.16*warmth),1.06*a.tone,.77+.23*warmth]
     requested=true
