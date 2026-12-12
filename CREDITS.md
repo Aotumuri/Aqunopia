@@ -23,6 +23,7 @@ For every new input record its name, author, original link, date, changes, licen
 | --- | --- | --- | --- |
 | Blender 5.3.1 · Blender Foundation and contributors | [Blender](https://www.blender.org/) · [glTF exporter manual](https://docs.blender.org/manual/en/5.3/addons/scene_gltf2.html) | GPL v3 or later per installed license. Preserve source and license obligations if redistributing the program. | Unmodified local authoring, geometry generation and baking. Only our original artwork is eligible for delivery. No bundled demonstration content. |
 | Three.js r180 · Three.js authors | [Official release](https://github.com/mrdoob/three.js/tree/r180) | [MIT](licenses/three-r180.txt). Commercial use, editing and distribution allowed with notice. | Unmodified core, module, GLTFLoader and BufferGeometryUtils for local comparison. Retain the license in any distribution that uses them. |
+| NumPy 2.3.4 · NumPy developers | [Project terms](https://numpy.org/doc/2.3/license.html) | BSD 3-Clause in the installed package. Retain the copyright, conditions and disclaimer if redistributing. | Bundled with Blender for offline procedural maps. No NumPy code in delivered artwork. |
 | FFmpeg 8.0.1 · FFmpeg developers | [Source and license](https://ffmpeg.org/legal.html) | Local build reports GPL v3 or later with version3 and gpl enabled. | Offline capture encoding only. No library linking or program redistribution. |
 
 Reference footage is observed for physical and artistic study only. No frames,
