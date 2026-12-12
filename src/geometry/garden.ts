@@ -108,6 +108,23 @@ function star(lod: number) {
   return mesh.finish()
 }
 
+// A coarse cup group for very small views and the first streamed frames.
+function basket(lod:number) {
+  const mesh=new Mesh()
+  for(const [x,y,z,h,r,dx,dz] of [
+    [-.054,-.087,.021,1.05,.133,-.209,.087],
+    [.112,-.037,-.142,.723,.097,.208,-.095],
+    [.091,-.029,.149,.391,.068,.067,.1],
+  ]) {
+    const axis=(t:number)=>vec(x+t*dx,y+h*t,z+t*dz)
+    const sides=[12,8,5][lod]
+    pipe(mesh,[axis(0),axis(.21),axis(.71),axis(.95),axis(1)],
+      [.48*r,.876*r,1.118*r,1.15*r,1.031*r],[.727,.627,.481],Mat.shell,sides)
+    pipe(mesh,[axis(.984),axis(1.008)],[.924*r,.878*r],[.31,.219,.159],Mat.shell,sides)
+  }
+  return mesh.finish()
+}
+
 function bells(lod: number) {
   const mesh = new Mesh(), rnd = random(43)
   for(let i=0;i<12;i++) {
@@ -131,5 +148,5 @@ export const garden = {
   ribbon: (lod: number)=>blades(lod,[.57,.71,.14],12,521),
   kelp: (lod: number)=>kelp(lod,37),
   canopy: (lod: number)=>kelp(lod,15),
-  star, frost, vent, bells,
+  star, frost, vent, bells, basket,
 }

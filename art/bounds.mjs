@@ -65,7 +65,7 @@ export async function bake() {
     stone(name,shape.point)
     groups[name]=shape.extent()
   }
-  for(const [name,id] of [['branch',10],['fan',20],['sponge',30],['whorl',40],['lobe',50]]) {
+  for(const [name,id] of [['branch',10],['fan',20],['sponge',30],['whorl',40],['lobe',50],['basket',140]]) {
     const shape=contacts()
     for(let i=0;i<3;i++) sculpture(id+i,shape.point)
     groups[name]=shape.extent()

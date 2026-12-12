@@ -29,6 +29,7 @@ const subjects: Record<string,Pair> = {
   ember:['アカミドリイシ','Fire acropora'], fan:['ウミウチワ','Sea fan'],
   gold:['黄金の葉状サンゴ','Gold scroll coral'],peony:['バラサンゴ','Rose coral'],
   indigo:['青紫の葉状サンゴ','Indigo scroll coral'],sponge:['筒状の海綿','Tube sponge'],
+  basket:['編み籠カイメン','Woven glass sponge'],
   lobe:['塊状サンゴ','Boulder coral'],cove:['海食洞','Sea cave'],
   outline:['輪郭','Outline'], pattern:['模様','Pattern'],signal:['脈動','Pulse'],feature:['景観','Scenery'],
 }

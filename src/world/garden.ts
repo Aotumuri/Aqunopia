@@ -23,7 +23,7 @@ export type PlantFilter = (p: Vec) => boolean
 const bushes = ['antler','fan','sponge','gold','peony','lobe','violet','ember','indigo']
 const plants = ['eelgrass','eelgrass','ribbon']
 
-export function growTile(seed: number, bed: Bed, tx: number, tz: number, excluded?: PlantFilter): Garden {
+function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: PlantFilter): Garden {
   const originX = tx*TILE, originZ = tz*TILE
   const items: Plant[] = [], solids: Solid[] = []
   let lo = Infinity, hi = -Infinity
@@ -102,7 +102,13 @@ export function growTile(seed: number, bed: Bed, tx: number, tz: number, exclude
     } else if (h.cold>.66 && rand()<.39 && y>-190) {
       place('frost',p,1.1+rand()*6,true)
     } else if (y<-115 && h.food>.6 && rand()<.53) {
-      place('bells',p,.42+rand()*1.76)
+      // Settle on gently inclined, exposed hard bottom in cool, rich water.
+      // Retain the same random draws for neighbours in established tiles.
+      const v=rand()
+      const woven=h.rock>.54 && h.heat<.41 && y< -153 && roll<.34 &&
+        supported(bed,p,.318+v*.664)
+      if(woven) place('basket',offset(p,0,-.021,0),.318+v*.664,true)
+      else place('bells',p,.42+v*1.76)
     } else if (h.reef>.29 && rand()<.29+.45*h.reef) {
       tuft(x,z,.65+rand()**1.5*1.38,home>.41)
     } else if (y>-74 && h.food+home>.62 && rand()<.68) {
@@ -113,4 +119,59 @@ export function growTile(seed: number, bed: Bed, tx: number, tz: number, exclude
     }
   }
   return {items,solids,lo,hi}
+}
+
+function supported(bed:Bed,p:Vec,size:number) {
+  // Three bulbs inside a 21 cm base. An abrupt negative step could
+  // leave one of the younger tubes standing free.
+  for(let i=0;i<8;i++) {
+    const a=TAU*i/8
+    const gap=p.y-bed(p.x+Math.cos(a)*.21*size,p.z+Math.sin(a)*.21*size)
+    if(gap>.021+.025*size || gap<-.08*size) return false
+  }
+  return true
+}
+
+type Neighbours=(x:number,z:number)=>Garden
+
+function sheltered(p:Plant,lookup:Neighbours) {
+  // Match the widest deformed rock, including one grown outside this
+  // tile. The largest deep outcrop has a scale of 7.32 m.
+  const {x,z}=p.p,reach=7.32*1.43+p.size*.54
+  for(let i=Math.floor((x-reach)/TILE);i<=Math.floor((x+reach)/TILE);i++)
+    for(let j=Math.floor((z-reach)/TILE);j<=Math.floor((z+reach)/TILE);j++)
+      for(const a of lookup(i,j).items) {
+        if(a.model!=='boulder' && a.model!=='pillar' && a.model!=='vent' && a.model!=='frost') continue
+        const span=(a.model==='boulder' || a.model==='pillar'?1.43:.71)*a.size+.54*p.size
+        if((a.p.x-x)**2+(a.p.z-z)**2<span*span) return true
+      }
+  return false
+}
+
+// Evaluate neighbours before admitting a new colony. Cache only the
+// immutable proposals, so revisits and opposite travel orders agree.
+export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
+  const drafts=new Map<string,Garden>()
+  function lookup(x:number,z:number) {
+    const key=x+','+z
+    const known=drafts.get(key)
+    if(known) return known
+    const candidate=populate(seed,bed,x,z,excluded)
+    if(drafts.size>=48) drafts.delete(drafts.keys().next().value!)
+    drafts.set(key,candidate)
+    return candidate
+  }
+  function tile(x:number,z:number) {
+    const garden=lookup(x,z)
+    const hidden=new Set<Vec>()
+    for(const p of garden.items) if(p.model==='basket' && sheltered(p,lookup)) hidden.add(p.p)
+    if(!hidden.size) return garden
+    return {...garden,items:garden.items.filter(o=>!hidden.has(o.p)),
+      solids:garden.solids.filter(o=>!hidden.has(o.p))}
+  }
+  return {tile,clear:()=>drafts.clear()}
+}
+
+export function growTile(seed:number,bed:Bed,x:number,z:number,excluded?:PlantFilter) {
+  return nursery(seed,bed,excluded).tile(x,z)
 }

@@ -54,3 +54,11 @@ consulted [MBARI’s crown jelly observations](https://www.mbari.org/animal/deep
 and [Gemmell et al. on free swimming](https://pmc.ncbi.nlm.nih.gov/articles/PMC3816424/).
 These are reference links. The mesh, joint weights and surface fields are
 original, with no imported media or measurements sampled from the images.
+
+The woven glass sponge is original geometry and procedural tissue. References
+for attachment, shape and reinforcing ridges, consulted on 2026-12-13, were
+[NOAA on glass sponges](https://oceanexplorer.noaa.gov/ocean-fact/glass-sponges/),
+[the Puerto Rico expedition photograph](https://oceanexplorer.noaa.gov/multimedia/explorations-24pr-usvi-biotech-gallery-media-glass-sponge/)
+and [the glass sponge ridge study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8424341/).
+No third-party photographs, geometry or research datasets are distributed
+or sampled in the asset.

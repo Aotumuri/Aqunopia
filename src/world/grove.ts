@@ -2,7 +2,7 @@ import { dist2, smooth, vec, type Vec } from '../core/math.ts'
 import { fronds } from './kelp.ts'
 import { colony, outcrop } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
-import { growTile, type Garden, type Plant, type PlantFilter } from './garden.ts'
+import { nursery, type Garden, type Plant, type PlantFilter } from './garden.ts'
 import type { Obstacles } from './solids.ts'
 import type { Batches } from '../render/batches.ts'
 import type { Quality } from '../render/quality.ts'
@@ -13,14 +13,14 @@ export class Grove {
   seed: number
   bed: Bed
   obstacles: Obstacles
-  filter?: PlantFilter
+  grow: ReturnType<typeof nursery>
   nearest: Plant[] = []
 
   constructor(seed: number, bed: Bed, obstacles: Obstacles, filter?: PlantFilter) {
     this.seed = seed
     this.bed = bed
     this.obstacles = obstacles
-    this.filter = filter
+    this.grow = nursery(seed,bed,filter)
   }
 
   update(eye: Vec) {
@@ -33,7 +33,7 @@ export class Grove {
     }
     todo.sort((a,b)=>a.d-b.d)
     for (const {x,z,k,d} of todo) {
-      const garden = growTile(this.seed,this.bed,x,z,this.filter)
+      const garden = this.grow.tile(x,z)
       const {lo,hi} = garden
       const mid = vec((x+.5)*TILE, garden.items.length ? (lo+hi)*.5 : 0,(z+.5)*TILE)
       const radius = Math.hypot(TILE*.79,(hi-lo)*.5)
@@ -72,5 +72,6 @@ export class Grove {
   dispose() {
     for(const tile of this.tiles.values()) tile.release()
     this.tiles.clear()
+    this.grow.clear()
   }
 }
