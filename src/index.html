@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#042338">
+  <meta name="description" content="Aqunopia — 光の揺れる海を、どこまでも。 A living ocean to explore at your own pace.">
+  <title>Aqunopia</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%23063649'/%3E%3Cpath d='M4 27Q15 2 24 21Q34 36 44 17Q34 45 19 27Q12 19 4 27' fill='%2390f0ea'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./ocean.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <canvas id="sea" tabindex="0" aria-label="Aqunopia"></canvas>
+    <div class="veil" hidden></div>
+    <section id="hud" hidden>
+      <h1><button id="brand" type="button"><span>Aqunopia</span></button></h1>
+      <div class="bearing"><canvas id="dial" aria-hidden="true"></canvas><span id="heading"></span></div>
+      <nav id="utilities"></nav>
+      <div class="telemetry">
+        <div id="region"></div>
+        <div id="depth"></div>
+        <div id="thermo"></div>
+      </div>
+      <div class="tools">
+        <div id="target" hidden></div>
+        <div id="message" role="status"></div>
+        <nav id="dock"></nav>
+      </div>
+      <div class="pace"></div>
+      <div id="context" hidden></div>
+    </section>
+    <div id="curtain">
+      <h2>Aqunopia</h2>
+      <progress aria-label="Aqunopia"></progress>
+      <noscript>JavaScript を有効にしてください。 Please enable JavaScript.</noscript>
+    </div>
+    <dialog id="panel" aria-labelledby="title">
+      <header><h1 id="title"></h1><form method="dialog"><button id="dismiss" autofocus></button></form></header>
+      <div id="content"></div>
+      <div id="notice" role="status"></div>
+    </dialog>
+  </main>
+</body>
+</html>

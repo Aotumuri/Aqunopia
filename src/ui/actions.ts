@@ -1,0 +1,20 @@
+import type { Dive } from '../explore/dive.ts'
+import type { Options, Session } from '../state/session.ts'
+import type { Shelf } from '../state/store.ts'
+import type { Label,Translate } from './text.ts'
+
+export type Action = 'worlds'|'auto'|'lamp'|'map'|'book'|'photo'|'record'|'mute'|'settings'|
+  'keys'|'hide'|'pause'|'fullscreen'|'faster'|'slower'|'use'
+
+export interface Host {
+  dive: Dive
+  options: Options
+  shelf: Shelf
+  tr: Translate
+  paused: boolean
+  action: (key: Action)=>void
+  switchWorld: (world: Session, images?: Record<string,string>)=>Promise<void>
+  save: ()=>Promise<boolean>
+  tell: (key: Label)=>void
+  configure: ()=>void
+}
