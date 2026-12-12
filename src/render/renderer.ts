@@ -1,7 +1,7 @@
 import { cross, dot, look, sub, unit, vec, type Vec } from '../core/math.ts'
 import { seaLevel, sky, type Habitat } from '../world/ocean.ts'
 import { waterTexture } from './atlas.ts'
-import { illuminate, type Light } from './lights.ts'
+import { collect, illuminate, type Light } from './lights.ts'
 import { Resolve } from './resolve.ts'
 import { Program, upload, type BufferMesh } from './gl.ts'
 import { backgroundFS, backgroundVS } from './water.ts'
@@ -107,8 +107,10 @@ export class Renderer {
     const eye = vec(near(f.eye.x),f.eye.y,near(f.eye.z))
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     gl.bindTexture(gl.TEXTURE_2D,this.atlas)
+    const points=f.lights?.length ? collect(f.lights,f.eye) : []
     for (const shader of [this.water,this.dust,this.scene]) {
       shader.use()
+      if(shader!==this.dust) illuminate(shader,points)
       shader.vector('uRight',this.right)
       shader.vector('uUp',this.up)
       shader.vector('uForward',this.forward)
@@ -120,7 +122,6 @@ export class Renderer {
       gl.uniform4f(shader.uniform('uFrame'),f.time,+f.lamp,this.reach,+f.quality.rays)
     }
     this.scene.integer('uInstanced',0)
-    illuminate(this.scene,f.lights,f.eye)
   }
 
   draw(model: BufferMesh, origin: Vec) {

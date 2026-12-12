@@ -3,6 +3,7 @@ import { optics, uniforms } from './water.ts'
 
 export const surfaceVS = `#version 300 es
 ${uniforms}
+${lighting}
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 albedo;
@@ -12,7 +13,7 @@ layout(location=5) in vec4 center;
 layout(location=6) in vec4 pose;
 uniform vec3 uOffset;
 uniform bool uInstanced;
-out vec3 vPoint, vNormal, vColor;
+out vec3 vPoint, vNormal, vColor, vHaze;
 out vec3 vUv;
 flat out int vMat;
 
@@ -62,6 +63,11 @@ void main() {
   }
   p += uOffset;
   vPoint = p;
+  vHaze = vec3(0.);
+  if(uCount>0 && depth>40.) {
+    float d = max(length(p),.001);
+    vHaze = scatterLights(p/d,d);
+  }
   vNormal = n;
   float z = dot(p,uForward);
   float near = .052;
@@ -74,7 +80,7 @@ export const surfaceFS = `#version 300 es
 ${uniforms}
 ${optics}
 ${lighting}
-in vec3 vPoint, vNormal, vColor;
+in vec3 vPoint, vNormal, vColor, vHaze;
 in vec3 vUv;
 flat in int vMat;
 out vec4 pixel;
@@ -205,10 +211,11 @@ void main() {
   vec3 falloff = exp(-vec3(.029,.017,.012)*h);
   vec3 ambient = mix(vec3(.16,.266,.31),vec3(.46,.71,.75),up);
   vec3 light = (ambient + sunColor*diffuse*(.69+caustics*1.22)) * day * falloff;
-  if(uCount>0) light += radiance(vPoint,n);
-  light += vec3(.013,.034,.08)*(.34+up);
+  float dim = smoothstep(39.,198.,depth);
+  if(uCount>0) light += radiance(vPoint,n,dir,gloss)*(.71+.83*dim);
+  light += (vec3(.013,.034,.08)+dim*vec3(.044,.113,.134))*(.34+up);
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
-  float beam = smoothstep(.81,.984,dot(dir,uForward)) * uFrame.y / (1.+.037*d*d);
+  float beam = smoothstep(.79,.991,dot(dir,uForward)) * uFrame.y / (1.+.0096*d*d);
   light += vec3(1.35,1.28,1.09)*beam*(.21+max(0.,dot(-dir,n)));
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.);
@@ -223,11 +230,12 @@ void main() {
   col += gloss*(glint+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
   vec3 haze = seaHue(dir);
-  float density = .023 + .022*uSea.w;
+  float density = mix(.023 + .022*uSea.w,.0085+.011*uSea.w,dim);
   float scatter = max(.32,1.-.61*glow);
   vec3 pass = exp(-vec3(1.46,.83,.72)*d*density*scatter);
   pass *= 1.-smoothstep(.53,1.,d/uFrame.z);
   col = mix(haze,col,pass);
+  col += vHaze;
   col += shafts(dir,d) + lampHaze(dir,d);
   pixel = vec4(grade(col),1.);
 }`

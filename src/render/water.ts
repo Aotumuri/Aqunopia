@@ -1,3 +1,5 @@
+import { lighting } from './lights.ts'
+
 export const uniforms = `
 precision highp float;
 uniform vec3 uRight, uUp, uForward, uSun;
@@ -31,7 +33,9 @@ vec3 seaHue(vec3 dir) {
   vec3 scatter = vec3(.123,.267,.241) * pow(mu,5.) + vec3(.72,.66,.45)*pow(mu,52.);
   vec3 gold = mix(vec3(1.),vec3(1.48,.87,.65),uSea.z);
   vec3 moon = vec3(.052,.099,.205)*pow(above,2.)*(1.-day)*exp(-depth*.041);
-  return vec3(.003,.01,.023) + moon + (tone + scatter*exp(-depth*.024)) * gold
+  float dim = smoothstep(63.,363.,depth);
+  vec3 residual = mix(vec3(.003,.01,.023),vec3(.011,.048,.088)*(.56+.97*above),dim);
+  return residual + moon + (tone + scatter*exp(-depth*.024)) * gold
      * (.04+.96*clear) * (.082+.918*day);
 }
 
@@ -56,13 +60,14 @@ vec3 shafts(vec3 dir, float d) {
 
 vec3 lampHaze(vec3 dir, float d) {
   float beam = smoothstep(.81,.99,dot(dir,uForward));
-  return vec3(.12,.17,.2)*beam*beam*uFrame.y*(1.-exp(-.08*d))*(.35+uSea.w);
+  return vec3(.093,.129,.151)*beam*beam*uFrame.y*(1.-exp(-.08*d))*(.28+uSea.w*.93);
 }
 
 vec3 grade(vec3 c) {
   c = max(c,vec3(0.));
-  c = c*(1.08+.08*c)/(1.+.16*c*c);
-  return clamp(c,0.,1.);
+  c *= 1.08;
+  vec3 excess = max(vec3(0.),c-.67);
+  return min(c,vec3(.67)) + .33*excess/(.33+excess);
 }
 `
 
@@ -77,6 +82,7 @@ void main(){
 export const backgroundFS = `#version 300 es
 ${uniforms}
 ${optics}
+${lighting}
 in vec2 uv;
 out vec4 pixel;
 
@@ -112,6 +118,7 @@ void main(){
     float clarity = exp(-surf*(.021+.012*uSea.w));
     col = mix(col,sea,clarity * smoothstep(.0,.17,dir.y));
   }
+  if(uCount>0 && depth>40.) col += scatterLights(dir,distanceToWater);
   col += shafts(dir,distanceToWater) + lampHaze(dir,distanceToWater);
   pixel = vec4(grade(col),1.);
 }`

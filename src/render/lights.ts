@@ -17,8 +17,7 @@ export function collect(lights: Light[],eye: Vec) {
   }))
 }
 
-export function illuminate(shader: Program,lights: Light[]|undefined,eye: Vec) {
-  const points=lights?.length?collect(lights,eye):[]
+export function illuminate(shader: Program,points: ReturnType<typeof collect>) {
   shader.integer('uCount',points.length)
   const gl=shader.gl
   points.forEach(({point:p,color,invRadius,fade},i)=>{
@@ -28,18 +27,42 @@ export function illuminate(shader: Program,lights: Light[]|undefined,eye: Vec) {
 }
 
 export const lighting = `
-uniform int uCount;
+uniform highp int uCount;
 uniform vec4 uLights[6];
 uniform vec3 uColors[6];
 
-vec3 radiance(vec3 pos, vec3 normal) {
+// Approximate the integral of scattered light on a finite line of sight.
+// The projected chord is clipped at the first surface, including the eye.
+vec3 scatterLights(vec3 dir, float endDist) {
+  vec3 fog = vec3(0.);
+  for(int i=0;i<uCount;i++) {
+    vec4 l = uLights[i];
+    float along = dot(l.xyz,dir);
+    vec3 side = (l.xyz-along*dir)*l.w;
+    float r2 = dot(side,side);
+    float width = max(0.,1.-r2);
+    float front = clamp(.5+.66*along*l.w,0.,1.);
+    float back = clamp(.5+.66*(along-endDist)*l.w,0.,1.);
+    float range = (front-back)/(1.+.000068*along*along);
+    fog += uColors[i]*(width*width*range/(1.+5.2*r2));
+  }
+  return fog*(.187*smoothstep(40.,138.,depth));
+}
+
+vec3 radiance(vec3 pos, vec3 normal, vec3 dir, float gloss) {
   vec3 sum = vec3(0.);
+  vec3 mirror = reflect(dir,normal);
   for(int i=0;i<uCount;i++) {
     vec3 delta = (uLights[i].xyz-pos)*uLights[i].w;
     float d = max(dot(delta,delta),.00001);
-    float facing = max(0.,dot(normal,delta)*inversesqrt(d));
-    float power = (1.-smoothstep(.27,1.44,d))/(1.+2.65*d);
-    sum += uColors[i]*power*(.32+.68*facing);
+    vec3 toward = delta*inversesqrt(d);
+    float facing = max(0.,dot(normal,toward));
+    float power = (1.-smoothstep(.23,1.66,d))/(1.+2.76*d);
+    float edge = max(0.,dot(mirror,toward));
+    float glint = edge*edge;
+    glint *= glint;
+    glint *= glint;
+    sum += uColors[i]*power*(.21+.69*facing+gloss*2.4*glint*glint);
   }
   return sum;
 }`
