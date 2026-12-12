@@ -1,5 +1,4 @@
 import { distance, sub, type Color, type Vec } from '../core/math.ts'
-import type { Program } from './gl.ts'
 
 export interface Light { p: Vec, color: Color, reach: number }
 const limit=6
@@ -15,15 +14,6 @@ export function collect(lights: Light[],eye: Vec) {
     point:sub(source.p,eye),color:source.color,
     invRadius:1/source.reach,fade:Math.min(1,(cutoff-weight)*3.8),
   }))
-}
-
-export function illuminate(shader: Program,points: ReturnType<typeof collect>) {
-  shader.integer('uCount',points.length)
-  const gl=shader.gl
-  points.forEach(({point:p,color,invRadius,fade},i)=>{
-    gl.uniform4f(shader.uniform('uLights['+i+']'),p.x,p.y,p.z,invRadius)
-    gl.uniform3f(shader.uniform('uColors['+i+']'),color[0]*fade,color[1]*fade,color[2]*fade)
-  })
 }
 
 export const lighting = `

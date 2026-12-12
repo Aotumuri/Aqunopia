@@ -1,0 +1,49 @@
+import * as T from 'three'
+import { seaLevel, sky } from '../world/ocean.ts'
+import { unit, vec } from '../core/math.ts'
+import { collect } from './lights.ts'
+import { waterTexture } from './atlas.ts'
+
+function atlas() {
+  const {pixels,n}=waterTexture()
+  const tex=new T.DataTexture(pixels,n,n,T.RGBAFormat)
+  tex.generateMipmaps=true
+  tex.magFilter=T.LinearFilter
+  tex.minFilter=T.LinearMipMapLinearFilter
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.needsUpdate=true
+  return tex
+}
+
+// The same uniforms feed background, particles, streamed geometry and
+// imported surfaces. Only periodic field coordinates wrap at 4096 metres.
+export function ocean() {
+  const values={
+    uRight:new T.Vector3(),uUp:new T.Vector3(),uForward:new T.Vector3(),
+    uEye:new T.Vector3(),uSun:new T.Vector3(),uScale:new T.Vector2(),
+    uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
+    uCount:0,uLights:new Float32Array(24),uColors:new Float32Array(18),uAtlas:atlas(),
+  }
+  return Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
+}
+
+export function advance(u,view,f) {
+  const {phase,daylight,warm}=sky(f.time)
+  const sun=unit(vec(Math.cos(phase)*.73,.395+.153*Math.sin(phase),-.92))
+  const near=x=>x-Math.round(x/4096)*4096
+  u.uEye.value.set(near(f.eye.x),f.eye.y,near(f.eye.z))
+  u.uSun.value.copy(sun)
+  u.uRight.value.copy(view.right)
+  u.uUp.value.copy(view.up)
+  u.uForward.value.copy(view.forward)
+  u.uScale.value.set(view.sx,view.sy)
+  u.uSea.value.set(seaLevel(f.time)-f.eye.y,daylight,warm,f.water.silt)
+  u.uZone.value.set(f.water.cold,f.water.heat,f.water.forest,f.force)
+  u.uFrame.value.set(f.time,+f.lamp,view.reach,+f.quality.rays)
+  const points=f.lights?.length ? collect(f.lights,f.eye) : []
+  u.uCount.value=points.length
+  points.forEach(({point:p,color,invRadius,fade},i)=>{
+    u.uLights.value.set([p.x,p.y,p.z,invRadius],i*4)
+    u.uColors.value.set([color[0]*fade,color[1]*fade,color[2]*fade],i*3)
+  })
+}

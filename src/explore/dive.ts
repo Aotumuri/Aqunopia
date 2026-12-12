@@ -109,7 +109,7 @@ export class Dive {
     this.life.draw(groups,quality.population,options.gentle,world.time)
     this.layer?.draw(groups)
     groups.flush()
-    r.end(quality)
+    r.end()
   }
 
   focus(): Subject {

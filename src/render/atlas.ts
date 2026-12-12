@@ -3,7 +3,7 @@ import { random } from '../core/random.ts'
 
 // One tileable texture. RG store independent octave fields for surface normals,
 // B a warped cellular focus pattern, A fine grain for stone, sand and scales.
-export function waterTexture(gl: WebGL2RenderingContext) {
+export function waterTexture() {
   const n = 256
   const pixels = new Uint8Array(n*n*4)
   const rng = random(60021)
@@ -39,11 +39,5 @@ export function waterTexture(gl: WebGL2RenderingContext) {
     pixels[k+2] = focus(u*8+(r-.5)*.77+.09*Math.sin(TAU*3*v), v*8+(g-.5)*.77)*255
     pixels[k+3] = lattice[k>>2]*255
   }
-  const tex = gl.createTexture()!
-  gl.bindTexture(gl.TEXTURE_2D,tex)
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-  gl.generateMipmap(gl.TEXTURE_2D)
-  return tex
+  return {pixels,n}
 }

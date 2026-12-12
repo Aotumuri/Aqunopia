@@ -1,0 +1,129 @@
+import * as T from 'three'
+import { backgroundFS, backgroundVS } from './water.ts'
+import { surfaceFS, surfaceVS } from './surface.ts'
+import { dustFS, dustVS } from './particles.ts'
+import { resolveFS } from './resolve.ts'
+import { buffer } from './buffers.mjs'
+import { ocean, advance } from './ocean.mjs'
+
+function shader(vs,fs,uniforms,options={}) {
+  const glsl=code=>code.replace(/^#version 300 es\s*/,'')
+  return new T.RawShaderMaterial({
+    vertexShader:glsl(vs),fragmentShader:glsl(fs),uniforms,
+    glslVersion:T.GLSL3,...options,
+  })
+}
+
+function primitive(material,points=false) {
+  const g=new T.BufferGeometry()
+  g.setDrawRange(0,3)
+  const object=points ? new T.Points(g,material) : new T.Mesh(g,material)
+  object.frustumCulled=false
+  return object
+}
+
+function resolveTarget(w,h) {
+  return new T.WebGLRenderTarget(w,h,{
+    depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType),
+    minFilter:T.LinearFilter,magFilter:T.LinearFilter,
+  })
+}
+
+// One renderer and one depth convention for all forms. The low tiers draw
+// directly into the canvas. Higher tiers share the same final contact pass.
+export class Stage {
+  scene=new T.Scene()
+  camera=new T.PerspectiveCamera()
+  uniforms=ocean()
+  bytes=0
+  target=null
+
+  constructor(canvas) {
+    const r=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
+    this.gl=r.getContext()
+    r.autoClear=false
+    r.sortObjects=false
+    r.info.autoReset=false
+    r.setClearColor(0x032136)
+    const u=this.uniforms
+    this.water=primitive(shader(backgroundVS,backgroundFS,u))
+    this.dust=primitive(shader(dustVS,dustFS,u,{
+      transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+    }),true)
+    this.material=[false,true].map(value=>
+      shader(surfaceVS,surfaceFS,{...u,uInstanced:{value}},{side:T.DoubleSide}))
+    this.post=primitive(shader(backgroundVS,resolveFS,{
+      uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
+    },{depthTest:false,depthWrite:false}))
+  }
+
+  buffer(data,instanced) {
+    return buffer(data,instanced,this.material[+instanced],delta=>{this.bytes+=delta})
+  }
+
+  begin(view,f,width,height) {
+    const {r,camera}=this
+    this.scene.clear()
+    if(r.domElement.width!==width || r.domElement.height!==height)
+      r.setSize(width,height,false)
+    if(f.quality.detail) {
+      this.target??=resolveTarget(width,height)
+      this.target.setSize(width,height)
+    } else if(this.target) {
+      this.target.dispose()
+      this.target=null
+    }
+    camera.near=.052
+    camera.far=view.reach*2.2
+    camera.fov=f.fov
+    camera.aspect=width/height
+    camera.up.copy(view.up)
+    camera.lookAt(view.forward.x,view.forward.y,view.forward.z)
+    camera.updateProjectionMatrix()
+    advance(this.uniforms,view,f)
+    this.dust.geometry.setDrawRange(0,f.quality.dust)
+  }
+
+  draw(model,offset) {
+    const o=model.object
+    o.matrix.setPosition(offset.x,offset.y,offset.z)
+    o.matrixWorldNeedsUpdate=true
+    this.scene.add(o)
+  }
+
+  batch(model,items,count) {
+    model.update(items,count)
+    this.scene.add(model.object)
+  }
+
+  end() {
+    const {r,camera,scene,target}=this
+    r.info.reset()
+    r.setRenderTarget(target)
+    r.clear()
+    scene.add(this.water,this.dust)
+    r.render(scene,camera)
+    if(target) {
+      r.setRenderTarget(null)
+      const u=this.post.material.uniforms
+      u.uColor.value=target.texture
+      u.uDepth.value=target.depthTexture
+      u.uPixel.value.set(1/target.width,1/target.height)
+      u.uFar.value=camera.far
+      r.render(this.post,camera)
+    }
+    return r.info.render
+  }
+
+  dispose() {
+    this.scene.clear()
+    this.target?.dispose()
+    this.uniforms.uAtlas.value.dispose()
+    for(const obj of [this.water,this.dust,this.post]) {
+      obj.geometry.dispose()
+      obj.material.dispose()
+    }
+    for(const mat of this.material) mat.dispose()
+    this.r.dispose()
+  }
+}

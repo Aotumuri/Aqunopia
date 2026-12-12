@@ -11,7 +11,7 @@ layout(location=3) in vec3 info;
 layout(location=4) in vec2 flex;
 layout(location=5) in vec4 center;
 layout(location=6) in vec4 pose;
-uniform vec3 uOffset;
+uniform mat4 modelMatrix;
 uniform bool uInstanced;
 out vec3 vPoint, vNormal, vColor, vHaze;
 out vec3 vUv;
@@ -61,7 +61,7 @@ void main() {
       n.x += w*.18;
     }
   }
-  p += uOffset;
+  p += modelMatrix[3].xyz;
   vPoint = p;
   vHaze = vec3(0.);
   if(uCount>0 && depth>40.) {
