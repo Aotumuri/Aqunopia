@@ -1,6 +1,26 @@
 import { add, distance, dot, look, madd, scale, unit, vec, type Vec } from '../core/math.ts'
 import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
 
+// Look beyond the local collision search. A dive toward a distant coordinate
+// often points into the next ridge. Follow its upper tangent until it falls
+// away, then resume descent. These queries never add chart samples.
+export function terrainBearing(space: WaterSpace, start: Vec, goal: Vec, pace: number) {
+  const x=goal.x-start.x, z=goal.z-start.z
+  const span=Math.hypot(x,z), rise=goal.y-start.y
+  const direct=unit(vec(x,rise,z))
+  if(span<4) return direct
+  const dx=x/span, dz=z/span
+  const ahead=Math.min(span,Math.max(44,Math.min(148,pace*17)))
+  let slope=rise/span
+  for(let d=1.4;d<ahead;d+=d<14?1.4:d<52?3:6) {
+    const h=space.floor(start.x+d*dx,start.z+d*dz)
+    const gap=Math.max(.5,Math.min(5.5,.54+d*.24,.52+(span-d)*.27))
+    const y=Math.min(space.surface-.8,h+gap)
+    slope=Math.max(slope,(y-start.y)/d)
+  }
+  return unit(vec(dx,slope,dz))
+}
+
 type Node = { p: Vec, parent?: Node, distance: number, score: number }
 const neighbors: Vec[] = []
 for (let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(let k=-1;k<=1;k++)

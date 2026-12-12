@@ -4,7 +4,7 @@ import type { Session } from '../state/session.ts'
 import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Command } from './motion.ts'
 import { rotate } from './motion.ts'
-import { bearing, detour } from './route.ts'
+import { bearing, detour, terrainBearing } from './route.ts'
 import type { Survey } from './survey.ts'
 
 export type Mode = 'scenic'|'drift'|'life'|'frontier'|'depth'|'course'|'revisit'
@@ -95,9 +95,11 @@ export class Pilot {
     const gap = distance(p,target)
     const direct = this.mode==='course' || this.mode==='revisit'
     if (direct && gap<1.45) { this.mode=null; this.arrived=true; return }
-    const desired = unit(sub(target,p))
+    const final = direct && gap<12 && unobstructed(sea,p,target,.32)
+    const desired = direct && !final ? terrainBearing(sea,p,target,s.pose.speed) : unit(sub(target,p))
     const near = madd(p,desired,Math.min(gap,16))
-    if (direct && s.time>=this.nextRoute) {
+    if (final) this.path=[]
+    else if (direct && s.time>=this.nextRoute) {
       this.nextRoute = s.time+1.8
       this.path = unobstructed(sea,p,near,.39) ? [] : detour(sea,p,near)
     }
@@ -113,7 +115,7 @@ export class Pilot {
     const pace = direct?Math.min(s.pose.speed,gap*.58,this.path.length?2.3:9):
       this.mode==='drift'?.24:this.mode==='life'?.81:this.mode==='scenic'?1.17:2.6
     this.cruise = Math.min(s.pose.speed,pace)
-    this.aim = bearing(sea,p,guide,this.direction,clamp(this.cruise*2.4,3.2,14))
+    this.aim = final ? desired : bearing(sea,p,guide,this.direction,clamp(this.cruise*2.4,3.2,14))
     this.nextPlan=s.time+.24
   }
 

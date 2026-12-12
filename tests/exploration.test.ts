@@ -68,3 +68,28 @@ test('pilots remain controllable in all modes and reach a shared destination by 
     assert.equal(pilot.mode,null)
   }
 })
+
+test('a long coordinate course climbs an intervening ridge and descends on its other side',()=>{
+  const session=fresh(1), survey=new Survey(session.samples)
+  const pilot=new Pilot(), motion=new Motion()
+  session.pose.p=vec(0,-161,0)
+  session.pose.speed=7
+  session.target=vec(0,-236,-351)
+  const sea={surface:-.29,obstacles:new Obstacles(),floor:(_x:number,z:number)=>
+    -255+244*Math.exp(-(((z+165)/26)**2))}
+  pilot.start('course',session)
+  let highest=-Infinity
+  const input={session,sea,survey,drift:vec(),animals:[]}
+  for(let i=0;i<3700 && pilot.mode;i++){
+    session.time+=1/30
+    const command=pilot.tick(input,1/30)
+    motion.move(sea,session.pose,command,vec(),1/30)
+    highest=Math.max(highest,session.pose.p.y)
+    assert(free(sea,session.pose.p,.29))
+    assert(Math.abs(session.pose.p.x)<6)
+  }
+  assert(highest>-11)
+  assert(pilot.arrived)
+  assert(distance(session.pose.p,session.target)<1.5)
+  assert.equal(session.samples.length,0)
+})
