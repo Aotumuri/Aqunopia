@@ -19,7 +19,7 @@ test('rigid finishes retain a metric rest frame without rebasing the lighting',(
     assert.match(s.fragmentShader,/vec3 site=vRest.xyz;/)
     assert.match(s.fragmentShader,/sampleVolume\(relativePosition\+/)
   }
-  for(const kind of ['m20','m21','m24','m26']) {
+  for(const kind of ['m20','m21','m24','m26','m29']) {
     const s=prepare(kind)
     assert(solidFinish(kind))
     assert(!s.vertexShader.includes('vRest'))
@@ -28,7 +28,7 @@ test('rigid finishes retain a metric rest frame without rebasing the lighting',(
 })
 
 test('only the two weathered alloys request the iron maps',()=>{
-  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28']) {
+  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28','m29']) {
     assert.equal(oxidizes(kind),kind==='m20' || kind==='m27')
     assert.equal(prepare(kind).fragmentShader.includes('uniform float uWear;'),oxidizes(kind))
   }
@@ -36,7 +36,7 @@ test('only the two weathered alloys request the iron maps',()=>{
 })
 
 test('exposure is local to the substrate, never inferred from deposited silt',()=>{
-  for(const kind of ['m20','m27','m21','m24','m26','m28']) {
+  for(const kind of ['m20','m27','m21','m24','m26','m28','m29']) {
     const f=prepare(kind).fragmentShader
     const base=f.indexOf('vec3 alloyBase=diffuseColor.rgb;')
     if(!oxidizes(kind)) {
