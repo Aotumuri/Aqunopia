@@ -40,7 +40,8 @@ export function journal(host: Host, current?: Entry) {
   function title(e:Entry) { return e.alias||nameOf(e.subject,options) }
 
   function detail(e: Entry) {
-    root.replaceChildren(button(tr('back'),list,'back','plain'))
+    const back=button(tr('back'),list,'back','plain')
+    root.replaceChildren(back)
     if(e.photo) {
       const photo=el('img','preview')
       photo.width=900
@@ -95,7 +96,9 @@ export function journal(host: Host, current?: Entry) {
       row(button(tr('save'),async()=>{update();if(await host.save()) host.tell('saved')},'pencil','primary'),
         exportNote,remove))
     at('#panel').scrollTop=0
-    if(root.isConnected) name.focus()
+    // Focus the first action above the image. Moving directly to the
+    // alias field scrolls the photograph away and raises a touch keyboard.
+    if(root.isConnected) (e.photo?back:name).focus()
   }
 
   function list() {
