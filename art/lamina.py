@@ -49,8 +49,26 @@ def lamina(lod,seed):
 
 
 def stem(lod,seed):
-    n=(192,96,48)[lod]
-    a,b,c=[field(n,m,seed+3*m) for m in (8,31,n)]
-    pigment=paint((.262,.147,.007),(.593,.379,.039),.57*a+.31*b+.12*c)
-    normal=normal_map(.057*a+.034*b+.019*c,.92)
-    return surface('m07',pigment_image('t02',pigment),0.,.288,image('t03',normal),.711)
+    n=(496,248,124)[lod]
+    w=n//4
+    v,u=np.mgrid[0:n,0:w].astype('f')
+    v/=n
+    u/=w
+    # Crossfade the spare columns to wrap each field around the shaft.
+    def strip(k):
+        f=field(n,k,seed+3*k)
+        mix=ramp(.04,.96,u)
+        return f[:,:w]*(1.-mix)+f[:,-w:]*mix
+    a,b,c,d,e=[strip(k) for k in (7,31,73,151,n)]
+    channels=.5+.5*np.cos(6.2832*(11.*u+.366*a+.191*b+.042*d))
+    scar=ramp(.639,.818,.286*b+.43*c+.211*d+.073*e)
+    wear=ramp(.562,.797,.53*a+.28*b+.19*c)
+    grain=.24*a+.292*b+.22*c+.191*d+.057*e
+    skin=paint((.137,.049,.009),(.489,.317,.059),grain)
+    skin=paint(skin,(.083,.038,.014),.841*wear)
+    skin=paint(skin,(.446,.428,.219),.76*scar)
+    skin*=(.971+.104*e-.251*channels**3)[:,:,None]
+    relief=.103*a+.046*b+.029*c+.015*d+.007*e+.037*channels-.133*scar
+    normal=np.round(normal_map(relief,n/213.)*111.)/111.
+    light=(np.round(np.sqrt(skin)*127.)/127.)**2
+    return surface('m07',pigment_image('t02',light),0.,.39,image('t03',normal),.736)

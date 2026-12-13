@@ -6,7 +6,8 @@ import random
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from form import begin, Vector, Y, TAU
-from anatomy import Anatomy, blend, spline, smooth
+from stipe import Thallus
+from anatomy import blend, spline, smooth
 from bladder import along, radial, AXIS, BLADE
 from bullskin import cortex, ribbon
 from collar import Shoulders, insertions
@@ -23,23 +24,6 @@ def axis(h):
     x=.068*h*h+.026*h*math.sin(h*7.2)+.004*h*math.sin(h*17.31)
     z=.019*h*math.cos(h*9.8)+.007*h*math.sin(h*12.3)
     return Vector((x,h,z))
-
-
-class Thallus(Anatomy):
-    def mesh(self,materials,occlusion):
-        obj=super().mesh(materials,occlusion)
-        # Unwrap the closing faces at the corner level. The vertex
-        # normals still pass smoothly across the narrow seam.
-        uv=obj.data.uv_layers.active.data
-        for face in obj.data.polygons:
-            if face.material_index!=AXIS:
-                continue
-            corners=[uv[i].uv for i in face.loop_indices]
-            if max(c.x for c in corners)-min(c.x for c in corners)>.5:
-                for c in corners:
-                    if c.x<.5:
-                        c.x+=1.
-        return obj
 
 
 def support(g):

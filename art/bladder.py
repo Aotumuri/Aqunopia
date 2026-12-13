@@ -94,14 +94,18 @@ def margin(g,first,n,m,phase,age):
             vein=pos(a+inward).lerp(pos(b+inward),.63)
             growth=(p-vein).normalized()*(.000147+.000065*wave)
             tip=p+growth+(pos(b)-pos(a))*(.189+.065*wave)
-            if tip.y>=1.: continue
+            # Skip a tooth folded flat against an eroded margin.
+            # Two vertices may move by sqrt(3)/32767 relative to
+            # one another during packing of a unit-scale frond.
+            tangent=(pos(b)-pos(a)).normalized()
+            if tip.y>=1. or tangent.cross(growth).length<.000063: continue
             k,=g.points([tip])
             g.uv[k]=(edge/n,(j+.7)/m)
             g.tint[k]=(.916,.844,.627)
             g.face((b,a,k) if edge==n else (a,b,k),BLADE,True)
 
 
-def blade(g,origin,theta,age,rng,afloat=False):
+def blade(g,origin,theta,age,rng,afloat=False,weathered=False):
     length=rng.uniform(.032,.073)*(.702+.551*math.sqrt(age))
     width=rng.uniform(.00278,.00591)*(.849+.31*age)
     shade=rng.uniform(.699,1.)
@@ -111,6 +115,15 @@ def blade(g,origin,theta,age,rng,afloat=False):
     curl=rng.uniform(.13,1.08)+1.139*age
     twist=rng.uniform(-2.31,2.08)
     size=rng.uniform(.77,1.165)
+    if weathered:
+        # Less supported old fronds droop and twist below the sunlit tier.
+        old=smooth(.269,.84,age)
+        size*=1.-.237*old
+        lift-=old*.591
+        length*=1.-.312*old
+        width*=1.-.211*old
+        curl+=old*.497
+        twist*=1.+old*.236
     if afloat:
         length*=1.27
         width*=1.081
