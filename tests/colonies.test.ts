@@ -11,6 +11,7 @@ const hooks=registerHooks({
   },
 })
 const T=await import('three')
+const { buffer }=await import('../src/render/buffers.mjs')
 const { Colonies }=await import('../src/render/colonies.mjs')
 const { nocturne }=await import('../src/render/ocean.mjs')
 const { Rig }=await import('../src/render/physical.mjs')
@@ -240,4 +241,53 @@ test('the night source stays inside the refracted window through both twilights'
   }
   assert.equal(nocturne(Math.PI/2).w,0)
   assert.equal(nocturne(3*Math.PI/2).w,1)
+})
+
+test('only rigid instances in the shadow stream can keep a stationary light map',()=>{
+  const lamp=new T.SpotLight(0xffffff,1,9,.78)
+  const scene=new T.Scene()
+  const eye=new T.Vector3()
+  const make=(tail:number)=>{
+    const vertices=new Float32Array(42)
+    vertices[9]=vertices[23]=4
+    vertices[37]=tail
+    return buffer({vertices,indices:new Uint32Array([0,1,2])},true,new T.MeshBasicMaterial(),()=>{})
+  }
+  const stream=new Float32Array([0,0,-4,.8,.1,.12,1,.71, 1,2,-2,.9,.2,.19,3,.69])
+  const batch=make(4)
+  function render(offset=0,n=1,item=batch,data=stream) {
+    eye.set(offset,0,0)
+    lamp.position.set(-offset,0,0)
+    lamp.target.position.set(-offset,0,-3)
+    lamp.updateMatrixWorld()
+    lamp.target.updateMatrixWorld()
+    lamp.shadow.updateMatrices(lamp)
+    item.update(data,2,n)
+    scene.clear().add(item.object)
+    return localSignature(scene,lamp,eye)
+  }
+  const first=render()
+  assert(first)
+  stream[0]=-5.542
+  stream[6]=4.72
+  stream[7]=.33
+  stream[10]=-8
+  assert.equal(render(5.542),first)
+  assert.notEqual(render(5.542,2),first)
+  const larger=new Float32Array(32)
+  larger.set(stream)
+  for(const i of [1,2,3,4,5]){
+    const prior=larger[i]
+    larger[i]+=.01
+    assert.notEqual(render(5.542,1,batch,larger),first)
+    larger[i]=prior
+  }
+  assert.equal(render(5.542,1,batch,larger),first)
+  for(const tail of [3,5,6,7,8,9,17,18,30]){
+    const mixed=make(tail)
+    assert.equal(render(5.542,1,mixed),null)
+    mixed.dispose()
+  }
+  batch.dispose()
+  lamp.shadow.dispose()
 })

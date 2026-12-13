@@ -66,6 +66,17 @@ function castInstances(object,frustum,source,entries,range) {
   object.castShadow=limit>0
 }
 
+// The procedural depth shader reads position, scale and the two rotations.
+// Phase and pigment cannot affect the position of a rigid surface.
+// The shadow subset is the leading prefix, even when the buffer grows.
+function recordBatch(object,source,entries) {
+  const g=object.geometry,a=g.attributes.center.data.array
+  for(let i=0;i<object.userData.casters*8;i+=8) {
+    entries.push([g.id,metric(a[i]-source.x),metric(a[i+1]-source.y),
+      metric(a[i+2]-source.z),a[i+3],a[i+4],a[i+5]].join(','))
+  }
+}
+
 // Only reuse a moving caster with an explicit matching animation sample.
 // Static regions are keyed independently of simulation time.
 export function localSignature(scene,light,eye,sample) {
@@ -86,6 +97,10 @@ export function localSignature(scene,light,eye,sample) {
       else castInstances(object,frustum,p,entries,light.distance||Infinity)
     } else {
       const g=object.geometry
+      if(g?.isInstancedBufferGeometry && object.userData.rigid) {
+        recordBatch(object,p,entries)
+        continue
+      }
       if(!g?.boundingSphere || g.isInstancedBufferGeometry || object.isSkinnedMesh) {
         dynamic=true
         continue
