@@ -306,3 +306,10 @@ shows the machine hall during construction. Treat as rights reserved.
 shows a worker in a four-way junction, 1925, photographer unknown,
 catalogued as public domain in the US. Observation only for both images.
 No photographic content, derived maps or scanned meshes are distributed.
+
+[Isawa II power station surge tank and penstock](https://commons.wikimedia.org/wiki/File:Isawa_II_power_station_surge_tank_and_penstock.jpg),
+photographed by Qurren on 6 November 2010. Reviewed on 2026-12-13 for
+the relation of a steel shell to its supports, circumferential joints
+and inlet. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+is among the licenses offered by the author. Observation only. No photograph
+or extracted data is included in the project.
