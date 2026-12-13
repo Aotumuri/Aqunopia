@@ -1,4 +1,5 @@
 import { cross, dot, look, sub, vec, type Vec } from '../core/math.ts'
+import { cell } from '../core/random.ts'
 import { iceVisible } from './horizon.ts'
 import { seaLevel, type Habitat } from '../world/ocean.ts'
 import type { Light } from './lights.ts'
@@ -120,7 +121,11 @@ export class Renderer {
 
   lift(origin:Vec,phase:number,force:number) {
     const p=sub(origin,this.eye)
-    if(force>0 && dot(p,p)<32*32 && this.visible(origin,6.6)) this.stage.lift(p,phase,force)
+    if(force<=0 || dot(p,p)>=32*32 || !this.visible(origin,6.6)) return
+    // Give each fixed vent a stable phase even if another one leaves
+    // the frustum and the renderer compacts its point ranges.
+    const offset=cell(Math.floor(origin.y),Math.floor(origin.x),Math.floor(origin.z))/2**28
+    this.stage.lift(p,phase+offset,force)
   }
 
   end() {

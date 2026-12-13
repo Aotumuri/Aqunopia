@@ -77,7 +77,7 @@ export class Stage {
     const u=this.uniforms
     this.water=primitive(shader(backgroundVS,backgroundFS,u))
     this.trails={
-      uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
+      uFocal:{value:0},uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
     }
     this.dust=primitive(shader(dustVS,dustFS,{...u,...this.trails},{
       transparent:true,blending:T.AdditiveBlending,depthWrite:false,
@@ -137,6 +137,7 @@ export class Stage {
       this.beam.w=1.26/this.beam.w
     }
     const spray=this.uniforms.uLunar.value.w>.001 && this.uniforms.uSea.value.x<21 ? f.quality.dust*2:0
+    this.trails.uFocal.value=height*.5/view.sy
     this.trails.uSurfaceCount.value=spray
     this.trails.uAmbientCount.value=f.quality.dust+spray
     this.tails=0
