@@ -1,6 +1,6 @@
-import { solitaryWake, branchingWake } from '../geometry/wake.ts'
+import { solitaryWake, branchingWake, bladeTurn } from '../geometry/wake.ts'
 import * as T from 'three'
-import { curl, curledNormal, swivel, swivelNormal } from './curl.mjs'
+import { bendAttributes, curl, curledNormal, swivel, swivelNormal } from './curl.mjs'
 import { palmCurrent } from './palm.mjs'
 import { flexAxis } from './feather.mjs'
 
@@ -30,10 +30,9 @@ function modify(shader,u) {
 }
 
 export function current(shader,u,solitary,blade=false) {
-  const hinged=blade && !solitary
   const wake=solitary?solitaryWake:branchingWake
   const {support,span}=solitaryWake
-  if(blade) shader.vertexShader='attribute vec4 _hinge;\n'+shader.vertexShader
+  if(blade) shader.vertexShader=bendAttributes+shader.vertexShader
   shader.uniforms.uFrame=u.uFrame
   shader.uniforms.uEye=u.uEye
   shader.vertexShader='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+shader.vertexShader
@@ -47,10 +46,9 @@ export function current(shader,u,solitary,blade=false) {
       float size=max(.01,length(instanceMatrix[1].xyz));
       mat3 rotation=mat3(instanceMatrix)*(1./size);
       float response=rotation[0].x-.527*rotation[0].z;
-      ${blade?curl(solitary):'vec3 tissue=position;'}
-      // Sample displacement at the common mouth of a short blade.
-      // A long floating strap still follows the current along its length.
-      vec3 kelpSample=${hinged?'_hinge.xyz':'tissue'};
+      ${blade?curl(solitary):''}
+      // Every sheet inherits the current of its own attachment.
+      vec3 kelpSample=${blade?'_hinge.xyz':'position'};
       float h=max(0.,kelpSample.y);
       float phase=dot(root,vec2(135.,-81.))+.627*clock-3.67*h;
       float swirl=dot(root,vec2(217.,151.))+.873*clock-8.23*h+.747*response;
@@ -93,7 +91,11 @@ export function current(shader,u,solitary,blade=false) {
         float spanwise=smoothstep(.28,${wake.onset},length(side));
         float angle=-${wake.turn}*spanwise;
         push=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*push;
-        float lift=${wake.lift}*spanwise;
+        // Use one common allowance so the holdfast and blade roots
+        // cannot lift their crown through the waterline.
+        float localDepth=-uEye.y-sqrt(reach2)-size*${bladeTurn.lever};
+        float slack=max(localDepth,max(0.,-uEye.y-instanceMatrix[3].y-size));
+        float lift=min(${wake.lift},slack/${wake.release})*spanwise;
         // Pin the basal centimetres even when the observer is above them.
         // Use the same local attenuation in the inverse transpose.
         float level=clamp((h*size-.034)/1.47,0.,1.);
@@ -114,14 +116,13 @@ export function current(shader,u,solitary,blade=false) {
         flexible*=give;`:''}
         point+=bend*(weight*weight*flexible/size);
       }
-      ${hinged?swivel:''}
+      ${blade?swivel(solitary):''}
   `).replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    transformed=point${hinged?'+slip*follow*arm':''};
+    transformed=point${blade?'+slip*travel':''};
   `).replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
-    ${blade?curledNormal:''}
-    ${hinged?swivelNormal:`
+    ${blade?curledNormal+swivelNormal:`
     mat3 cofactor=mat3(cross(tangentY,tangentZ),cross(tangentZ,tangentX),cross(tangentX,tangentY));
     objectNormal=cofactor*objectNormal;
     objectNormal-=gradient*dot(objectNormal,bend)/(1.+dot(gradient,bend));

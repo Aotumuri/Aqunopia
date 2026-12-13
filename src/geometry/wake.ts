@@ -10,8 +10,10 @@ export const solitaryWake={
   support:.162, span:2.46,
 }
 
-// A short blade swings about the bearing of its own float. The
-// influence decays before the outer boundary of the stipe wake.
+// Contact searches the three moving segments of the midrib. Extent
+// bounds the search points. Lever bounds the deformation of any vertex.
+// Both are fractions of the full stipe. Squared influence radii use m².
+const strap=1.08,branch=1.32
 export const bladeTurn={
-  radius2:2.69, span:.065, angle:.796, softness:.1849,
+  strap,branch,radius2:Math.max(strap,branch),extent:.231,lever:.22,angle:.742,
 }

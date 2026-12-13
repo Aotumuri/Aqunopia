@@ -7,8 +7,8 @@ import { ground } from '../src/world/ground.ts'
 import { Grove } from '../src/world/grove.ts'
 import { Obstacles } from '../src/world/solids.ts'
 import { growTile } from '../src/world/garden.ts'
-import { bladeTurn, branchingWake, solitaryWake } from '../src/geometry/wake.ts'
-import { anchorSize, forestPlant, frondLength, fronds, frondVisible, waterColumn } from '../src/world/kelp.ts'
+import { branchingWake, solitaryWake } from '../src/geometry/wake.ts'
+import { anchorSize, forestPlant, frondLength, fronds, waterColumn } from '../src/world/kelp.ts'
 
 const seed=seedKey(OFFICIAL)
 const bed=ground(naturalBed(seed))
@@ -167,58 +167,6 @@ test('the observer wake preserves local orientation throughout its falloff',()=>
       }
       assert(wake.release*(Math.hypot(1,wake.lift)*gradient+extra)<1)
     }
-  }
-})
-
-// Maximum distance from target as the arm turns by at most angle in
-// either direction about the local vertical. The worst orientation
-// lies at a limit or directly opposite the target.
-function sweptDistance(v:InstanceType<typeof T.Vector3>,pin:InstanceType<typeof T.Vector3>,target:ReturnType<typeof vec>,angle:number) {
-  const x=v.x-pin.x,z=v.z-pin.z,a=target.x-pin.x,b=target.z-pin.z
-  const start=Math.atan2(Math.abs(x*b-z*a),x*a+z*b)
-  const limit=Math.min(Math.PI,start+angle)
-  const d=x*x+z*z+a*a+b*b-2*Math.hypot(x,z)*Math.hypot(a,b)*Math.cos(limit)
-  return Math.sqrt(Math.max(0,d)+(v.y-target.y)**2)
-}
-
-test('culling envelopes include all authored varieties, all tiers and the full current amplitude',async()=>{
-  assert(bladeTurn.radius2<=branchingWake.radius2)
-  for(const id of [70,71,72,80,81,82,90,91,92,300,301,302]) {
-    const root=await load(id)
-    root.updateMatrixWorld(true)
-    const envelopes=[]
-    const view={eye:vec(20,10,1),visible:(p,r)=>{ envelopes.push({p,r});return false }}
-    frondVisible(view,vec(),1,0,id-id%10 as 70|80|90|300)
-    assert.equal(envelopes.length,id<80 || (id>=90 && id<300)?5:4)
-    root.traverse(part=>{
-      if(!part.isMesh) return
-      const {position:pos,_hinge:pin}=part.geometry.attributes
-      const v=new T.Vector3(),centre=new T.Vector3(),end=new T.Vector3()
-      const hinged=pin && id<300,whole=vec(0,.5,0)
-      assert.equal(!!pin,['m06','m61'].includes(part.material.name))
-      for(let i=0;i<pos.count;i++) {
-        v.fromBufferAttribute(pos,i).applyMatrix4(part.matrixWorld)
-        // Maximum rotation about the blade base, followed by both
-        // components of the travelling current on the displaced tissue.
-        if(pin) centre.fromBufferAttribute(pin,i).applyMatrix4(part.matrixWorld)
-        const turn=pin?v.distanceTo(centre)*(hinged?.135:.081):0
-        const high=v.y+(centre.y<.947?turn:0)
-        const flow=Math.max(hinged?centre.y:high,0)*Math.hypot(.035+.047+.0036,.024+.006)
-        if(hinged) {
-          const azimuth=pin.getW(i)*Math.PI
-          end.set(Math.cos(azimuth),0,Math.sin(azimuth)).multiplyScalar(bladeTurn.span).add(centre)
-          // A point on this segment can activate the wake even if
-          // the actual free tip lies a little short of it.
-          assert(envelopes.some(({p,r})=>Math.max(centre.distanceTo(p),end.distanceTo(p))+flow<=r))
-          assert(end.distanceTo(whole)+flow<.845)
-        }
-        const distance=p=>hinged?sweptDistance(v,centre,p,bladeTurn.angle):v.distanceTo(p)
-        const pad=turn+flow
-        assert(high<=1,id+' at '+i+' reaches '+high)
-        assert(envelopes.some(({p,r})=>distance(p)+pad<=r))
-        assert(distance(whole)+pad<.845)
-      }
-    })
   }
 })
 

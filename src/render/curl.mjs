@@ -1,59 +1,103 @@
 import { bladeTurn } from '../geometry/wake.ts'
 
-// Rotate a sheet about its attachment. The rotation varies with radius,
-// so a travelling bend leaves the mouth fixed. Bias motion along the
-// surface for supported blades. All coordinates are local to one shoot.
+// Use material distance along a particular sheet. Each section
+// turns around the preceding part, preserving the folded rest shape.
+// The whole sheet can then turn about its mouth in the visitor's wake.
+export const bendAttributes=`
+attribute vec4 _hinge;
+attribute vec4 _flex1;
+attribute vec4 _flex2;
+attribute vec4 _tip;
+`
+
 export function curl(strap) {
   return `
     vec3 arm=position-_hinge.xyz;
-    float radial=max(.000001,length(arm));
     float azimuth=3.14159265*_hinge.w;
     float surfacePull=smoothstep(.826,.947,_hinge.y);
     vec3 pole=normalize(vec3(-sin(azimuth)*(1.-surfacePull),${strap?'.58':'.12'}+surfacePull,cos(azimuth)*(1.-surfacePull)));
     float pulse=dot(root,vec2(147.,-213.))+_hinge.y*25.33+azimuth*1.075+
       1.192*response+dot(_hinge.xz,vec2(48.21,-21.12));
-    float flex=clamp(radial*${strap?'13.':'27.'},0.,1.);
-    float freeEnd=.582+.418*flex*flex*(3.-2.*flex);
-    float flexibility=.418*6.*flex*(1.-flex)*${strap?'13.':'27.'};
-    vec2 freq=${strap?'vec2(10.5,31.2)':'vec2(24.6,76.4)'};
-    vec2 phases=clock*vec2(1.836,3.199)+pulse*vec2(1.,-.834)-freq*radial;
-    vec2 energy=${strap?'vec2(.067,.014)':'vec2(.116,.019)'};
-    float wave=dot(energy,sin(phases));
-    float tilt=freeEnd*wave;
-    float rate=flexibility*wave-freeEnd*dot(energy*freq,cos(phases));
-    vec3 turn=cross(pole,arm);
-    vec3 change=arm*(rate/radial);
+    float age=clamp((_flex1.w-uv.y)/(_flex1.w-_flex2.w),0.,1.);
+    vec3 stations=vec3(.043,.353,.693);
+    vec3 gate=smoothstep(vec3(.0,.202,.534),vec3(.156,.509,.853),vec3(age));
+    vec3 angles=vec3(.11,.173,.209)*sin(1.836*clock+pulse-stations*2.84);
+    angles+=vec3(.017,.032,.051)*sin(3.199*clock-.834*pulse-stations*6.25);
+    vec3 wave=angles*${strap?'.782':'1.'};
+    angles=wave*gate;
+    // All three rotations share an axis. Accumulate their angles
+    // and transform the span between successive joints once.
+    angles.y+=angles.x;
+    angles.z+=angles.y;
+    vec3 sv=sin(angles),cv=1.-cos(angles);
     mat3 twist=mat3(0.,pole.z,-pole.y,-pole.z,0.,pole.x,pole.y,-pole.x,0.);
-    mat3 follow=mat3(1.)+sin(tilt)*twist+(1.-cos(tilt))*twist*twist;
-    vec3 tissue=_hinge.xyz+follow*arm;
+    mat3 squareTwist=twist*twist;
+    mat3 first=mat3(1.)+sv.x*twist+cv.x*squareTwist;
+    mat3 second=mat3(1.)+sv.y*twist+cv.y*squareTwist;
+    mat3 follow=mat3(1.)+sv.z*twist+cv.z*squareTwist;
+    vec3 travel=follow*arm+(first-second)*(_flex1.xyz-_hinge.xyz)+
+      (second-follow)*(_flex2.xyz-_hinge.xyz);
   `
 }
 
-// The differential of a radial rotation is a rotation times a shear.
-// Its inverse transpose simplifies because the rotation is tangent to
-// the sphere and the gradient is radial.
 export const curledNormal=`
-    objectNormal=follow*(objectNormal-change*dot(turn,objectNormal));
+    objectNormal=follow*objectNormal;
     #ifdef USE_TANGENT
-      objectTangent=follow*(objectTangent+turn*dot(change,objectTangent));
+      objectTangent=follow*objectTangent;
     #endif
 `
 
-// Sweep a short sheet aside without squeezing its edges together.
-// Estimate the passing distance to its midrib after the support bends.
-// Evaluate one rotation for the whole sheet, also in the shadow pass.
-export const swivel=`
-  vec3 atPin=instanceMatrix[3].xyz*rotation+point*size;
-  vec2 bearing=vec2(cos(azimuth),sin(azimuth));
-  float reach=clamp(-dot(atPin.xz,bearing),0.,size*${bladeTurn.span});
-  vec3 closest=atPin+vec3(bearing.x,0.,bearing.y)*reach;
-  float influence=max(0.,1.-dot(closest,closest)/${bladeTurn.radius2});
-  float lateral=dot(atPin.xz,vec2(bearing.y,-bearing.x));
-  float deflection=lateral*inversesqrt(${bladeTurn.softness}+lateral*lateral);
-  float swing=${bladeTurn.angle}*influence*influence*deflection;
-  float ca=cos(swing),sa=sin(swing);
-  mat3 slip=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca);
-`
+// Estimate the passing force over three segments of the curved midrib.
+// The entire sheet turns around its own attachment. The proximal part
+// blends into the float. Soften the lever near zero to avoid snapping.
+export function swivel(strap) {
+  return `
+    vec3 atPin=instanceMatrix[3].xyz*rotation+point*size;
+    float reach=${Math.sqrt(bladeTurn.radius2)}+${bladeTurn.extent}*size;
+    mat3 slip=mat3(1.);
+    if(dot(atPin,atPin)<reach*reach) {
+      vec3 bends=wave;
+      bends.y+=bends.x;
+      bends.z+=bends.y;
+      vec3 curr=vec3(0.);
+      vec2 level=vec2(0.);
+      float weight=0.,torque=0.;
+      for(int i=0;i<3;i++) {
+        vec3 rest=i==0?_flex1.xyz-_hinge.xyz:i==1?_flex2.xyz-_flex1.xyz:_tip.xyz-_flex2.xyz;
+        vec3 seg=size*(rest+sin(bends[i])*(twist*rest)+(1.-cos(bends[i]))*(squareTwist*rest));
+        float f=clamp(-dot(atPin+curr,seg)/max(.000001,dot(seg,seg)),0.,1.);
+        vec3 lever=curr+f*seg;
+        vec3 closest=atPin+lever;
+        float mass=max(0.,1.-dot(closest,closest)/${strap?bladeTurn.strap:bladeTurn.branch});
+        float r2=dot(lever.xz,lever.xz);
+        float bearing=sqrt(${strap?'.082':'.104'}+r2);
+        float side=dot(atPin.xz,vec2(lever.z,-lever.x))/bearing;
+        // The longer straps trail towards the axis of their stipe.
+        ${strap?'side+=.335*sin(azimuth)+.074*cos(azimuth);':''}
+        float direction=side*inversesqrt(${strap?'.164':'.17'}+side*side+.009*r2);
+        float turn=min(${bladeTurn.angle},${strap?'1.058':'1.086'}/(.37+bearing));
+        float trim=tanh(${strap?'4.24*atPin.y':'2.44*closest.y'})*${strap?'.921':'.93'}/(.33+bearing);
+        float w=mass*mass;
+        level+=trim*w*w*lever.xz/bearing;
+        torque+=turn*direction*w*w;
+        weight+=w;
+        curr+=seg;
+      }
+      float swing=torque/max(.0001,weight)*smoothstep(.0,.083,age);
+      float ca=cos(swing),sa=sin(swing);
+      slip=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca);
+      float force=length(level);
+      if(force>.00001) {
+        vec3 axis=vec3(-level.y,0.,level.x)/force;
+        float lift=min(.612,force/weight)*smoothstep(.016,.133,age);
+        float room=-(uEye.y+instanceMatrix[3].y)/size-1.-(point.y-_hinge.y);
+        lift=min(lift,_tip.w+max(0.,room)/${bladeTurn.lever});
+        mat3 tilt=mat3(0.,axis.z,0.,-axis.z,0.,axis.x,0.,-axis.x,0.);
+        slip=slip*(mat3(1.)+sin(lift)*tilt+(1.-cos(lift))*tilt*tilt);
+      }
+    }
+  `
+}
 
 export const swivelNormal=`
   objectNormal=slip*objectNormal;

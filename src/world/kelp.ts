@@ -74,10 +74,10 @@ export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|9
     return r.visible(center,radius*h) || dist2(center,r.eye)<(radius*h+near)**2
   }
   if(covers(0,.137,0,.169) || covers(.021,.387,0,.187) || covers(.021,.637,0,.226)) return true
-  if(family===300) return covers(.118,.917,-.022,.273)
-  if(family===90) return covers(.094,.862,0,.274) || covers(.323,.97,.012,.357)
+  if(family===300) return covers(.118,.917,-.022,.337)
+  if(family===90) return covers(.094,.862,0,.297) || covers(.323,.97,.012,.365)
   if(family===80) return covers(.136,.885,.029,.248)
-  return covers(.088,.852,-.014,.224) || covers(.328,.956,.01,.305)
+  return covers(.088,.852,-.014,.224) || covers(.328,.956,.01,.316)
 }
 
 // A canopy behind the eye can cut the sunlight at the feet. Send a
@@ -111,7 +111,9 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
   const limit=sparse?canopyLevel(root,r.eye,height):0
   const reach=height*.39
   const mid=offset(root,0,.5*height,0)
-  if(!r.visible(mid,height*.845) && !(r.shaded && r.casts(mid,height*.845))) return true
+  const wake=a.model==='kelp'?solitaryWake:branchingWake
+  const envelope=height*.845+Math.sqrt(wake.radius2)
+  if(!r.visible(mid,envelope) && !(r.shaded && r.casts(mid,envelope))) return true
   const projection=r.canvas.height/(2*r.sy)
   const image=projection*radius/Math.sqrt(Math.max(.01,dist2(r.eye,foot)))
   if(image>18 && r.visible(foot,radius)) {
