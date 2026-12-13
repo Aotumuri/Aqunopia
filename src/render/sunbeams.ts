@@ -1,0 +1,65 @@
+import { smooth } from '../core/math.ts'
+
+// The daytime pass shares the quarter-size indirect light target. Keep
+// moonlit and ice-covered scenes on their separate transmission paths.
+export function beamWeight(depth:number,day:number,cold:number) {
+  return smooth(.28,.74,day)*(1-smooth(34,58,depth))*(1-smooth(.05,.57,cold))
+}
+
+export const sunbeams=`
+#include <packing>
+uniform highp sampler2D uOccluders;
+uniform mat4 uProjection;
+uniform highp int uShade;
+uniform float uShadeWeight,uSkylight;
+uniform vec3 uSun;
+uniform sampler2D uFocus;
+uniform vec4 uZone;
+
+float litSegment(vec3 q) {
+  if(uShade!=1) return 1.;
+  vec3 edge=min(q,1.-q);
+  float cover=smoothstep(.0,.093,min(edge.x,min(edge.y,edge.z)));
+  float z=unpackRGBAToDepth(textureLod(uOccluders,q.xy,0.));
+  return 1.-uShadeWeight*cover*smoothstep(.00028,.00162,q.z-z);
+}
+
+// Integrate only the water between the eye and the nearer of the surface
+// and the first solid. Follow the beam up to the same moving irradiance
+// field which lights the bed. Project the endpoints only, since the sun
+// uses an orthographic shadow camera.
+vec3 shaftsThroughWater(vec3 dir,float d) {
+  float depth=uSea.x;
+  float distance=min(min(29.,d),depth/max(.001,dir.y));
+  vec2 incline=uSun.xz/uSun.y;
+  vec2 origin=uEye.xz+incline*depth;
+  vec2 speed=dir.xz-dir.y*incline;
+  float interval=distance/28.;
+  float radius=length(speed)*interval;
+  float level=clamp(log2(max(1.,radius*24.)),3.74,4.63);
+  vec3 shadow=uProjection[3].xyz;
+  vec3 shadowRate=mat3(uProjection)*dir;
+  vec2 drift=vec2(.00067,-.00052)*uFrame.x;
+  vec2 cloud=origin*(71./4096.)+drift;
+  vec2 travel=speed*(71./4096.);
+  float through=0.;
+  float decay=exp(-.057*interval);
+  float transmit=sqrt(decay);
+  for(int i=0;i<28;i++) {
+    float s=(float(i)+.5)*interval;
+    float sky=textureLod(uAtlas,cloud+travel*s,1.27).r;
+    float lens=textureLod(uFocus,(origin+speed*s)*(1./16.),level).r;
+    float source=.248+.786*smoothstep(.431,.697,sky);
+    float power=.139+2.24*smoothstep(.108,.213,lens);
+    float visibility=litSegment(shadow+shadowRate*s);
+    through+=visibility*source*power*transmit;
+    transmit*=decay;
+  }
+  float forward=max(.0,dot(dir,uSun));
+  float phase=.036+.291*forward*forward+1.37*pow(forward,9.);
+  float weight=.087*interval*through*uSkylight*exp(-.032*depth);
+  vec3 tint=mix(vec3(.659,.89,1.),vec3(1.14,1.08,.754),uZone.w);
+  float value=phase*weight;
+  return tint*value/(1.+.91*value);
+}
+`

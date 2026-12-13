@@ -1,3 +1,4 @@
+import { sunbeams } from './sunbeams.ts'
 import { volumeSampling } from './volume.ts'
 
 // A low-frequency lobe from suspended particles supplements the tightly
@@ -14,14 +15,11 @@ uniform vec2 uScale;
 uniform float uFar;
 uniform vec4 uSea,uFrame;
 ${volumeSampling}
+${sunbeams}
 in vec2 uv;
 out vec4 pixel;
-void main(){
-  float z=texture(uDepth,.5+.5*uv).r;
-  float eye=.052*uFar / max(.052,uFar-z*(uFar-.052));
-  vec3 view=uForward+uRight*(uv.x*uScale.x)+uUp*(uv.y*uScale.y);
-  float distanceToHit=min(eye*length(view),uFrame.z*1.21);
-  vec3 stepRay=normalize(view)*distanceToHit/20.;
+vec3 indirectLight(vec3 dir, float distanceToHit){
+  vec3 stepRay=dir*distanceToHit/20.;
   vec3 start=(stepRay*.5-uGridOrigin)*uGridScale;
   vec3 stride=stepRay*uGridScale;
   vec3 total=vec3(0.);
@@ -38,7 +36,17 @@ void main(){
   }
   float gather=1.-exp(-.086*distanceToHit);
   vec3 scatter=total*length(stepRay)*(.046+.019*uSea.w)*gather;
-  scatter=1.21*scatter/(1.21+scatter);
+  return 1.21*scatter/(1.21+scatter);
+}
+void main(){
+  float z=texture(uDepth,.5+.5*uv).r;
+  float eye=.052*uFar / max(.052,uFar-z*(uFar-.052));
+  vec3 view=uForward+uRight*(uv.x*uScale.x)+uUp*(uv.y*uScale.y);
+  float distanceToHit=min(eye*length(view),uFrame.z*1.21);
+  vec3 dir=normalize(view);
+  vec3 scatter=vec3(0.);
+  if(uGridScale.x>0.) scatter=indirectLight(dir,distanceToHit);
+  if(uSkylight>0.) scatter+=shaftsThroughWater(dir,distanceToHit);
   pixel=vec4(sqrt(max(vec3(0.),scatter)),sqrt(eye/uFar));
 }
 `

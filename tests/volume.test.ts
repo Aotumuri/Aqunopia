@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { vec } from '../src/core/math.ts'
 import { collect, type Light } from '../src/render/lights.ts'
+import { beamWeight } from '../src/render/sunbeams.ts'
 import { lattice } from '../src/render/volume.ts'
 
 function field(x:number):Light[] {
@@ -44,4 +45,23 @@ test('directed spill favours the forward half without changing the bounds',()=>{
   assert(at(7)>0)
   assert.equal(at(0),0)
   assert.equal(at(width-1),0)
+})
+
+test('solar integration fades within the lit, unfrozen wave field',()=>{
+  assert.equal(beamWeight(.61,1,0),1)
+  assert.equal(beamWeight(7,.065,0),0)
+  assert.equal(beamWeight(7,1,1),0)
+  assert.equal(beamWeight(65,1,0),0)
+  for(const path of [
+    (u:number)=>beamWeight(u*69,1,0),
+    (u:number)=>beamWeight(1,1-u,0),
+    (u:number)=>beamWeight(1,1,u),
+  ]) {
+    let previous=path(0)
+    for(let i=1;i<=512;i++) {
+      const w=path(i/512)
+      assert(w>=0 && w<=previous && previous-w<.01)
+      previous=w
+    }
+  }
 })

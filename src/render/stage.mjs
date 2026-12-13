@@ -176,12 +176,12 @@ export class Stage {
 
   scatter(target) {
     const fields=this.post.material.uniforms
-    const active=this.library.volume.bytes>0
+    const active=this.library.volume.bytes>0 || this.uniforms.uSkylight.value>0
     fields.uScattering.value=+active
     fields.uScatter.value=null
     if(!active) return
     const {uFar,uDepth}=fields
-    this.haze??=primitive(shader(backgroundVS,scatterFS,{...this.uniforms,uFar,uDepth},
+    this.haze??=primitive(shader(backgroundVS,scatterFS,{...this.uniforms,...this.shadows.values,uFar,uDepth},
       {depthTest:false,depthWrite:false}))
     this.screen??=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
     const buffer=this.screen

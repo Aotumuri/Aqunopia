@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seaLevel, sky } from '../world/ocean.ts'
 import { smooth, unit, vec } from '../core/math.ts'
 import { collect, fixture, localWeight } from './lights.ts'
+import { beamWeight } from './sunbeams.ts'
 import { waterTexture } from './atlas.ts'
 
 function atlas() {
@@ -23,7 +24,7 @@ export function ocean() {
     uEye:new T.Vector3(),uSun:new T.Vector3(),uScale:new T.Vector2(),
     uMoon:new T.Vector4(),uLunar:new T.Vector4(),
     uPack:new T.Vector3(),uCover:null,
-    uIncident:new T.Vector3(),uFocused:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
+    uIncident:new T.Vector3(),uFocused:0,uSkylight:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
     uFixture:-1,uFixtureWeight:0,uLocalWeight:1,uAim:new T.Vector3(),
@@ -61,6 +62,8 @@ export function advance(u,view,f) {
   u.uForward.value.copy(view.forward)
   u.uScale.value.set(view.sx,view.sy)
   u.uSea.value.set(seaLevel(f.time)-f.eye.y,daylight,warm,f.water.silt)
+  u.uSkylight.value=f.quality.detail && f.quality.rays ?
+    beamWeight(u.uSea.value.x,daylight,f.water.cold) : 0
   u.uZone.value.set(f.water.cold,f.water.heat,f.water.forest,f.canopy??0)
   u.uFrame.value.set(f.time,+f.lamp,view.reach,+f.quality.rays)
   const points=f.lights?.length ? collect(f.lights,f.eye) : []

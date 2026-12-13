@@ -17,6 +17,7 @@ uniform sampler2D uCover;
 uniform vec3 uIncident;
 uniform vec4 uMoon, uLunar;
 uniform highp int uFocused;
+uniform float uSkylight;
 #define t uFrame.x
 #define day uSea.y
 #define depth uSea.x
@@ -91,7 +92,7 @@ vec3 seaHue(vec3 dir) {
 // Integrate low frequency stripes in two planes perpendicular to the sun.
 // Directional foreshortening broadens their feet without screen-space billboards.
 vec3 shafts(vec3 dir, float d) {
-  float k = mix(day,.21,uMoon.w)*exp(-.039*depth);
+  float k = mix(day,.21,uMoon.w)*exp(-.039*depth)*(1.-uSkylight);
   if (k<.008 || uFrame.w<.5) return vec3(0.);
   vec3 source=normalize(mix(uSun,uLunar.xyz,uMoon.w));
   vec3 side = normalize(cross(source,vec3(0.,1.,0.)) + vec3(.00001,0.,.0));
