@@ -48,17 +48,28 @@ export function frondLength(a:Plant,growth=1.) {
 // Partition the upright extent and the forward sweep of the floating
 // variety. Each sphere encloses the packed vertices through the complete
 // current and blade bend. Keep nearby visitor displacement conservative.
-export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|300) {
+export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|300,shadow=false) {
   const c=Math.cos(yaw),s=Math.sin(yaw)
   const near=family===300?2.5:1.5
   const covers=(x:number,y:number,z:number,radius:number)=>{
     const center=offset(p,h*(c*x+s*z),y*h,h*(c*z-s*x))
+    if(shadow) return r.casts(center,radius*h)
     return r.visible(center,radius*h) || dist2(center,r.eye)<(radius*h+near)**2
   }
   if(covers(0,.137,0,.169) || covers(.021,.387,0,.187) || covers(.021,.637,0,.226)) return true
   if(family===300) return covers(.143,.89,-.042,.273)
   if(family===80) return covers(.136,.885,.029,.248)
   return covers(.088,.852,-.014,.224) || covers(.328,.956,.01,.305)
+}
+
+// A canopy behind the eye can cut the sunlight at the feet. Send a
+// low tier silhouette into the light without a visible instance or an
+// observation in that direction.
+function exposed(r:Renderer,origin:Vec,base:Vec,h:number,yaw:number,family:70|80|300) {
+  if(frondVisible(r,origin,h,yaw,family)) return true
+  if(r.shaded && frondVisible(r,origin,h,yaw,family,true))
+    r.assets.instance(family+2,base,yaw,h,[1,1,1],'flow',0,true)
+  return false
 }
 
 // Lower-density presets simplify the middle and far forest. Preserve
@@ -82,15 +93,17 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
   const limit=sparse?canopyLevel(root,r.eye,height):0
   const reach=height*.39
   const mid=offset(root,0,.5*height,0)
-  if(!r.visible(mid,height*.845)) return true
+  if(!r.visible(mid,height*.845) && !(r.shaded && r.casts(mid,height*.845))) return true
   const projection=r.canvas.height/(2*r.sy)
   const image=projection*radius/Math.sqrt(Math.max(.01,dist2(r.eye,foot)))
   if(image>18 && r.visible(foot,radius)) {
     const lod=image>175?0:image>59?1:2
     r.assets.plant(60+Math.max(limit,lod),sub(foot,r.eye),a.yaw,radius,[a.tone,.95,1.04])
+  } else if(image>18 && r.shaded && r.casts(foot,radius)) {
+    r.assets.instance(62,sub(foot,r.eye),a.yaw,radius,[1,1,1],'tissue',0,true)
   }
   if(a.model==='kelp') {
-    if(!frondVisible(r,root,height*fade,a.yaw,300)) return true
+    if(!exposed(r,root,base,height*fade,a.yaw,300)) return true
     return bull(r,a,base,height*fade,projection,limit)
   }
   const count=a.size>12?5:a.size>7?4:3
@@ -105,7 +118,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     const sweep=scale*(.052*h+(family===70?.307:.106)*smooth(.828,1,h))
     const center=offset(root,Math.cos(yaw)*sweep,h*scale,-Math.sin(yaw)*sweep)
     const distance=Math.sqrt(dist2(center,r.eye))
-    if(distance>reach+56 || !frondVisible(r,root,scale*fade,yaw,family)) continue
+    if(distance>reach+56 || !exposed(r,root,base,scale*fade,yaw,family)) continue
     // LOD is based on the width of a blade viewed from the nearest
     // point in the column, even when the holdfast lies far below.
     const pixels=projection*.0098*scale/Math.max(.23,distance)

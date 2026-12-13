@@ -83,6 +83,30 @@ test('thinning preserves a nearby crown and a continuous distant silhouette',()=
   grove.dispose()
 })
 
+test('offscreen tissue in a shaft of light casts without a colour or journal copy',()=>{
+  const a=giant.find(a=>a.size>12 && a.model==='kelp')!
+  const height=frondLength(a)
+  const copies=[]
+  const renderer={
+    eye:vec(a.p.x+12,a.p.y+height*.5,a.p.z),sy:.62,canvas:{height:960},
+    visible:()=>false,casts:()=>true,shaded:true,
+    assets:{
+      plant:()=>assert.fail('Offscreen colour submission'),
+      instance:(id,p,yaw,size,tint,kind,pitch,only)=>copies.push({id,kind,only}),
+    },
+  }
+  assert(fronds(renderer,a,1,1))
+  assert.deepEqual(copies,[{id:62,kind:'tissue',only:true},{id:302,kind:'flow',only:true}])
+  copies.length=0
+  renderer.casts=()=>false
+  assert(fronds(renderer,a,1,1))
+  assert.equal(copies.length,0)
+  renderer.casts=()=>true
+  renderer.shaded=false
+  assert(fronds(renderer,a,1,1))
+  assert.equal(copies.length,0)
+})
+
 test('culling envelopes include all authored varieties, all tiers and the full current amplitude',async()=>{
   for(const id of [70,71,72,80,81,82,300,301,302]) {
     const root=await load(id)
