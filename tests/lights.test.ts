@@ -46,3 +46,38 @@ test('the view fill reaches zero before a nearby beam and does not flash back at
     if(fixture(collect([source],p))) assert.equal(w,0)
   }
 })
+
+test('angular contribution keeps a distant bright pool ahead of dim neighbors',()=>{
+  const small:Light[]=Array.from({length:6},(_,i)=>({
+    p:vec(i,0,23+i),reach:8,color:[.12,.17,.28],
+  }))
+  const lamp:Light={p:vec(0,0,61),reach:16,color:[1.35,.64,.31]}
+  const fading:Light={p:vec(),reach:6,color:[.0001,.0002,.0004]}
+  const points=collect([fading,...small,lamp],vec())
+  assert.equal(points.length,6)
+  assert.equal(points[0].color,lamp.color)
+  assert.equal(points[0].fade,1)
+  assert(!points.some(p=>p.color===fading.color))
+  const pack=collect([...small,lamp],vec())
+  assert.deepEqual(points,pack)
+  assert.deepEqual(collect([{...lamp,color:[0,0,0]}],lamp.p),[])
+})
+
+test('a pulse crossing the active boundary fades on both sides of the exchange',()=>{
+  const steady:Light[]=Array.from({length:6},(_,i)=>({
+    p:vec(i+1,0,0),reach:6,color:[.1,.6,.3],
+  }))
+  const evaluate=(power:number)=>{
+    const pulse:Light={p:vec(0,0,6),reach:6,color:[power,0,0]}
+    const active=collect([...steady,pulse],vec())
+    return active.at(-1)!
+  }
+  assert.equal(evaluate(.6).fade,0)
+  assert.equal(evaluate(.601).point.z,6)
+  assert.equal(evaluate(.599).point.x,6)
+  for(const k of [-1,1]){
+    const wide=evaluate(.6+.001*k).fade
+    const narrow=evaluate(.6+.00001*k).fade
+    assert(wide>0 && narrow>0 && narrow<.011*wide)
+  }
+})

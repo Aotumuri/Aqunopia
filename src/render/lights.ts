@@ -6,8 +6,14 @@ const limit=6
 // Fade through the seventh influence at the edge of the active set. A
 // camera moving through a dense field never swaps two strong lights abruptly.
 export function collect(lights: Light[],eye: Vec) {
-  const ranked=lights.filter(source=>!source.indirect).map(source=>({source,weight:distance(eye,source.p)/(source.reach+12)}))
-    .filter(item=>item.weight<3.6)
+  const ranked=lights.filter(source=>!source.indirect).map(source=>{
+    // The apparent contribution scales with peak radiance and angular
+    // area. The finite core prevents a fading source right at the eye
+    // from displacing a much brighter pool. Keep the rank independent of yaw.
+    const peak=Math.max(...source.color,.00001)
+    const gap=distance(eye,source.p)/(source.reach+12)
+    return {source,weight:(gap+.16)/Math.sqrt(peak)-.16}
+  }).filter(item=>item.weight<3.6)
     .sort((a,b)=>a.weight-b.weight)
   const cutoff=ranked[limit]?.weight??3.6
   return ranked.slice(0,limit).map(({source,weight})=>({
