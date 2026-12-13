@@ -462,3 +462,11 @@ by Gelpgim22 (Sergio Panei Pitrau), Wikimedia Commons,
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 Reference for iron grate depth, curb opening and relaid paving edges.
 No photograph, crop or derived texture is distributed.
+
+Workshop observations, reviewed 2026-12-14. Both images on Wikimedia
+Commons under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+[Exterior of Crossness Pumping Station](https://commons.wikimedia.org/wiki/File:Exterior_of_Crossness_Pumping_Station.JPG)
+by Ethan Doyle White for recessed bays, bearing ledges and roof edges.
+[Crucibles](https://commons.wikimedia.org/wiki/File:Crucibles.jpg)
+by GOKLuLe for the thickness and taper of open ceramic vessels.
+Reference only. No pixels, traces or scans incorporated.
