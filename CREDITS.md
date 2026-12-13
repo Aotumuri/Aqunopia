@@ -319,3 +319,12 @@ TOFLE Co., Ltd. Viewed the cutaway on 2026-12-13 for the spacing of
 folds, end flanges and tie bars. Treat the illustration and catalog as
 rights reserved. No reproduction or import of manufacturer data.
 All geometry, materials and wear in the project are original.
+
+Sea pen morphology and light distribution. Reviewed on 2026-12-13.
+[NOAA Ocean Exploration, Illuminating Biodiversity in Deep Waters of
+Puerto Rico 2022](https://oceanexplorer.noaa.gov/multimedia/explorations-22puerto-rico-deepwaters-gallery-media-seapen/)
+and [Deep Ocean Education Project, Bioluminescent Creatures, page 14](https://oceanexplorer.noaa.gov/wp-content/uploads/2025/04/bioluminescent-creatures.pdf#page=14).
+Photographs credited to NOAA Ocean Exploration and the expedition.
+Observation only. Treat external figures and publication artwork as
+rights reserved. No photography, slide or sampled texture is distributed.
+The animal is fictional, including its spectrum and timing.
