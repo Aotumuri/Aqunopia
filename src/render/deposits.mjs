@@ -68,19 +68,36 @@ if(uWear>0.) {
   vec3 paint=texture(uWearColor,seam).rgb;
   vec3 indent=texture(uWearNormal,seam).rgb*2.-1.;
   float etched=texture(uWearRough,seam).r;
-  float attack=smoothstep(.007,.129,paint.r-paint.b);
+  // Use the warm end of the authored metal palette as a continuous
+  // alloy mask. Use the tinted base before adding growth or loose silt.
+  float bronze=smoothstep(.14,.356,alloyBase.r-alloyBase.b)
+              *smoothstep(.051,.142,alloyBase.g-alloyBase.b);
   float weight=uWear*(1.-smoothstep(7.,22.,length(relativePosition)));
-#ifdef REST_FINISH
-  float patina=.12+.67*smoothstep(.42,.73,.68*film.g+.32*grit.g);
-#else
-  float patina=.19+.75*smoothstep(.27,.78,film.g*.56+drift.r*.49);
+  float attack=smoothstep(.017,.148,paint.r-paint.b);
+  float sheltered=0.;
+#ifdef USE_COLOR_ALPHA
+  sheltered=1.-vColor.a;
 #endif
-  float worn=weight*(1.-.81*silt)*patina;
-  vec3 exposed=diffuseColor.rgb*(.47+paint*2.32);
-  diffuseColor.rgb=mix(diffuseColor.rgb,mix(exposed,paint,attack*.82),worn);
-  metalnessFactor*=1.-worn*attack;
-  roughnessFactor=mix(roughnessFactor,etched,worn);
-  normal=normalize(normal+tbn*vec3(indent.xy,0.)*(.52+patina)*weight*(1.-.56*silt));
+  // Active patches share the same drawn pits but follow the longer
+  // runoff below each edge. Avoid a single coat over the whole plate.
+  float runoff=.17*film.g+.21*drift.r+.14*drift.g+.16*dust.r+.165*sheltered;
+  vec2 chips=texture(uAtlas,1.33*seam+.079*grit.ra+.056*film.rg).rg;
+  runoff+=.291*chips.r;
+  float reliefGrain=clamp(.5+.52*indent.y+.237*indent.x+.521*(etched-.48),0.,1.);
+  float scab=smoothstep(.355,.628,runoff+.152*(attack-.5)+.213*(reliefGrain-.5));
+  float worn=weight*(1.-.82*silt)*(.163+.783*scab);
+  float saltBloom=smoothstep(.451,.671,runoff+.114*(attack-.54)+.269*(reliefGrain-.5)+.241*(chips.g-.5));
+  vec3 tarnished=mix(vec3(.108,.061,.034),vec3(.027,.081,.073),saltBloom);
+  vec3 mineral=mix(tarnished,vec3(.136,.304,.226),saltBloom*chips.g);
+  vec3 iron=mix(vec3(.049,.062,.08),paint*vec3(.586,.457,.418),.372+.611*chips.g);
+  vec3 crust=mix(iron,mineral,bronze);
+  vec3 pitted=diffuseColor.rgb*clamp(.553+paint*1.753,.565,1.421);
+  float cover=attack*(.45+.497*scab);
+  vec3 stained=mix(pitted,crust,cover);
+  diffuseColor.rgb=mix(diffuseColor.rgb,stained,worn);
+  metalnessFactor*=1.-worn*cover;
+  roughnessFactor=mix(roughnessFactor,clamp(etched+.073*cover,.26,.884),worn);
+  normal=normalize(normal+tbn*vec3(indent.xy,0.)*(.472+.711*scab)*weight*(1.-.56*silt));
 }
 #endif
 `
@@ -142,7 +159,7 @@ export function weather(shader,kind) {
     shader.fragmentShader='#define REST_FINISH\n'+inputs+shader.fragmentShader
   }
   const masonry=kind==='m26'
-  const coating=kind==='m24'?burnished:deposits
+  const coating=kind==='m24'?burnished:(alloy?'vec3 alloyBase=diffuseColor.rgb;\n':'')+deposits
   if(alloy) shader.fragmentShader=`
     uniform float uWear;
     uniform sampler2D uWearColor,uWearNormal,uWearRough;
