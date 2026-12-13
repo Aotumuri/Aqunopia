@@ -1,3 +1,5 @@
+import { bladeTurn } from '../geometry/wake.ts'
+
 // Rotate a sheet about its attachment. The rotation varies with radius,
 // so a travelling bend leaves the mouth fixed. Bias motion along the
 // surface for supported blades. All coordinates are local to one shoot.
@@ -35,4 +37,27 @@ export const curledNormal=`
     #ifdef USE_TANGENT
       objectTangent=follow*(objectTangent+turn*dot(change,objectTangent));
     #endif
+`
+
+// Sweep a short sheet aside without squeezing its edges together.
+// Estimate the passing distance to its midrib after the support bends.
+// Evaluate one rotation for the whole sheet, also in the shadow pass.
+export const swivel=`
+  vec3 atPin=instanceMatrix[3].xyz*rotation+point*size;
+  vec2 bearing=vec2(cos(azimuth),sin(azimuth));
+  float reach=clamp(-dot(atPin.xz,bearing),0.,size*${bladeTurn.span});
+  vec3 closest=atPin+vec3(bearing.x,0.,bearing.y)*reach;
+  float influence=max(0.,1.-dot(closest,closest)/${bladeTurn.radius2});
+  float lateral=dot(atPin.xz,vec2(bearing.y,-bearing.x));
+  float deflection=lateral*inversesqrt(${bladeTurn.softness}+lateral*lateral);
+  float swing=${bladeTurn.angle}*influence*influence*deflection;
+  float ca=cos(swing),sa=sin(swing);
+  mat3 slip=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca);
+`
+
+export const swivelNormal=`
+  objectNormal=slip*objectNormal;
+  #ifdef USE_TANGENT
+    objectTangent=slip*objectTangent;
+  #endif
 `

@@ -1,6 +1,6 @@
 import { solitaryWake, branchingWake } from '../geometry/wake.ts'
 import * as T from 'three'
-import { curl, curledNormal } from './curl.mjs'
+import { curl, curledNormal, swivel, swivelNormal } from './curl.mjs'
 import { flexAxis } from './feather.mjs'
 
 // Apply the same lateral deflection to both faces and their cast shadow.
@@ -29,6 +29,7 @@ function modify(shader,u) {
 }
 
 export function current(shader,u,solitary,blade=false) {
+  const hinged=blade && !solitary
   const wake=solitary?solitaryWake:branchingWake
   const {support,span}=solitaryWake
   if(blade) shader.vertexShader='attribute vec4 _hinge;\n'+shader.vertexShader
@@ -46,13 +47,16 @@ export function current(shader,u,solitary,blade=false) {
       mat3 rotation=mat3(instanceMatrix)*(1./size);
       float response=rotation[0].x-.527*rotation[0].z;
       ${blade?curl(solitary):'vec3 tissue=position;'}
-      float h=max(0.,tissue.y);
+      // Sample displacement at the common mouth of a short blade.
+      // A long floating strap still follows the current along its length.
+      vec3 kelpSample=${hinged?'_hinge.xyz':'tissue'};
+      float h=max(0.,kelpSample.y);
       float phase=dot(root,vec2(135.,-81.))+.627*clock-3.67*h;
       float swirl=dot(root,vec2(217.,151.))+.873*clock-8.23*h+.747*response;
       // A shorter travelling wave curls adjacent vanes at different phases.
       // Use the material position so it stays continuous across joints.
       float ripple=dot(root,vec2(571.,413.))+1.796*clock-34.71*h+
-        35.15*tissue.x-23.71*tissue.z+2.81*response;
+        35.15*kelpSample.x-23.71*kelpSample.z+2.81*response;
       vec3 sinP=sin(vec3(phase,swirl,ripple));
       vec3 cosP=cos(vec3(phase,swirl,ripple));
       vec2 flow=vec2(.035+.047*sinP.x+.0036*sinP.z,.024*sinP.y+.006*sinP.x);
@@ -66,7 +70,7 @@ export function current(shader,u,solitary,blade=false) {
       // A shoot bends away from the visitor. Farther out, the long
       // free blade can turn with the current more easily than it can
       // shorten. Give both edges the same sideways impulse.
-      vec3 point=tissue+h*drift;
+      vec3 point=kelpSample+h*drift;
       vec3 delta=(instanceMatrix[3].xyz*rotation)+point*size;
       vec3 bend=vec3(0.);
       vec3 gradient=vec3(0.);
@@ -109,19 +113,21 @@ export function current(shader,u,solitary,blade=false) {
         flexible*=give;`:''}
         point+=bend*(weight*weight*flexible/size);
       }
+      ${hinged?swivel:''}
   `).replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    transformed=point;
+    transformed=point${hinged?'+slip*follow*arm':''};
   `).replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
     ${blade?curledNormal:''}
+    ${hinged?swivelNormal:`
     mat3 cofactor=mat3(cross(tangentY,tangentZ),cross(tangentZ,tangentX),cross(tangentX,tangentY));
     objectNormal=cofactor*objectNormal;
     objectNormal-=gradient*dot(objectNormal,bend)/(1.+dot(gradient,bend));
     #ifdef USE_TANGENT
       objectTangent=mat3(tangentX,tangentY,tangentZ)*objectTangent;
       objectTangent+=bend*dot(gradient,objectTangent);
-    #endif
+    #endif`}
   `)
 }
 
