@@ -14,7 +14,7 @@ export interface Stroke {
 
 export interface ModelPose {
   readonly id: number
-  joint(index:number,roll?:number,x?:number,y?:number,z?:number): boolean
+  joint(index:number,roll?:number,x?:number,y?:number,z?:number,pitch?:number): boolean
 }
 
 export class Stage {

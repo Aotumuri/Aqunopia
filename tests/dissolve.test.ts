@@ -82,6 +82,32 @@ test('rigid placement keeps its own detail textures alive without another instan
   record.group.dispose()
 })
 
+test('independent pitch and roll start from each exported pivot on reuse',()=>{
+  const {library,resident}=fixture()
+  library.instances=[]
+  resident(10)
+  const rec=library.records.get(10),hub=new T.Group()
+  hub.name='g03'
+  hub.position.set(2,5,1)
+  rec.assets.root.add(hub)
+  const scene=new T.Scene()
+  const pose=()=>{ rec.draws=0; return library.place(scene,10,vec(),0,0,1) }
+  const first=pose(),part=first.obj.getObjectByName('g03')
+  assert(first.joint(3,.22,1,0,-2,.71))
+  assert(first.changed)
+  assert.deepEqual(part.position.toArray(),[3,5,-1])
+  assert.deepEqual(part.rotation.toArray(),[.71,0,.22,'XYZ'])
+  const next=pose()
+  assert(next.joint(3,.22,1,0,-2,.71))
+  assert(!next.changed)
+  assert(next.joint(3,.22,1,0,-2))
+  assert(next.changed)
+  assert.equal(part.rotation.x,0)
+  assert(next.joint(3))
+  assert.deepEqual(part.position.toArray(),[2,5,1])
+  assert(!next.joint(4,.23))
+})
+
 test('pending partners use a complete resident model without a cut or a duplicate',()=>{
   for(const id of [10,11,12]) {
     const {library,resident,draw}=fixture()

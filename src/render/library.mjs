@@ -93,13 +93,13 @@ function actor(obj,id) {
   })
   return {
     id,obj,changed:false,
-    joint(index,roll=0,x=0,y=0,z=0) {
+    joint(index,roll=0,x=0,y=0,z=0,pitch=0) {
       const entry=joints.get(index)
       if(!entry) return false
       const {part,position:p}=entry
-      if(part.rotation.z!==roll || part.position.x!==p.x+x ||
+      if(part.rotation.z!==roll || part.rotation.x!==pitch || part.position.x!==p.x+x ||
         part.position.y!==p.y+y || part.position.z!==p.z+z) this.changed=true
-      part.rotation.z=roll
+      part.rotation.set(pitch,0,roll,'XYZ')
       part.position.set(p.x+x,p.y+y,p.z+z)
       return true
     },
