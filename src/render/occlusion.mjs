@@ -21,6 +21,24 @@ function exchange(buffer,i,j) {
   }
 }
 
+// Test the support point of the local box against each world plane.
+// Transform the plane normal by the transpose of the instance's linear
+// part. A second axis-aligned box around a rotated railing can include
+// an entire empty corner. Preserve the former 2 mm world-space margin.
+export function overlaps(frustum,bounds,matrix) {
+  const {min,max}=bounds,m=matrix.elements
+  for(const plane of frustum.planes) {
+    const {x,y,z}=plane.normal
+    const a=x*m[0]+y*m[1]+z*m[2]
+    const b=x*m[4]+y*m[5]+z*m[6]
+    const c=x*m[8]+y*m[9]+z*m[10]
+    const offset=x*m[12]+y*m[13]+z*m[14]+plane.constant
+    const pad=.002*(Math.abs(x)+Math.abs(y)+Math.abs(z))
+    if(offset+a*(a<0?min.x:max.x)+b*(b<0?min.y:max.y)+c*(c<0?min.z:max.z)<-pad) return false
+  }
+  return true
+}
+
 // The fragment and shadow passes share an instance buffer. Keep the
 // color pass in original order at the front and retain every offscreen
 // caster behind it. Only use static bounds on rigid geometry.
@@ -31,8 +49,7 @@ export function visibleFirst(object,frustum,n) {
   let seen=0
   for(let i=0;i<n;i++) {
     object.getMatrixAt(i,local)
-    box.copy(g.boundingBox).applyMatrix4(local).expandByScalar(.002)
-    if(!frustum.intersectsBox(box)) continue
+    if(!overlaps(frustum,g.boundingBox,local)) continue
     if(i!==seen) {
       exchange(object.instanceMatrix,i,seen)
       exchange(object.instanceColor,i,seen)
@@ -57,8 +74,9 @@ function castInstances(object,frustum,source,entries,range) {
   let limit=0
   for(let i=0;i<object.userData.casters;i++) {
     object.getMatrixAt(i,local)
+    if(!overlaps(frustum,g.boundingBox,local)) continue
     box.copy(g.boundingBox).applyMatrix4(local).expandByScalar(.002)
-    if(!frustum.intersectsBox(box) || box.distanceToPoint(source)>range) continue
+    if(box.distanceToPoint(source)>range) continue
     limit=i+1
     describe(entries,g.id,local,source)
   }

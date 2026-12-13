@@ -18,7 +18,7 @@ const { Colonies }=await import('../src/render/colonies.mjs')
 const { nocturne }=await import('../src/render/ocean.mjs')
 const { Rig,immerse }=await import('../src/render/physical.mjs')
 const { Shadows }=await import('../src/render/shadows.mjs')
-const { localSignature }=await import('../src/render/occlusion.mjs')
+const { localSignature,overlaps }=await import('../src/render/occlusion.mjs')
 hooks.deregister()
 
 test('a reused glTF group keeps its local transform and plain vector offsets across growth',()=>{
@@ -389,4 +389,36 @@ test('local pitch matches the mesh and normals on both the visible and caster tr
     scene.clear()
   }
   batch.dispose()
+})
+
+test('a rotated rigid submission matches corner support with a world-space margin',()=>{
+  const camera=new T.PerspectiveCamera(61,1.6,.052,79)
+  const f=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  const g=new T.BoxGeometry(14,.67,.139)
+  g.translate(-2,.78,.008)
+  g.computeBoundingBox()
+  let skipped=0,seen=0
+  const {min,max}=g.boundingBox
+  for(let i=0;i<2304;i++) {
+    const m=new T.Matrix4().makeRotationFromEuler(new T.Euler(i*.42,i*.334,i*.09))
+    m.scale(new T.Vector3(i%3?1:-1,1.69,3.08))
+    m.setPosition(Math.sin(i*17)*15,Math.cos(i*7)*10,Math.sin(i*.014)*10-7)
+    const corners=[]
+    for(const x of [min.x,max.x]) for(const y of [min.y,max.y]) for(const z of [min.z,max.z])
+      corners.push(new T.Vector3(x,y,z).applyMatrix4(m))
+    const expected=f.planes.every(p=>{
+      const pad=.002*p.normal.manhattanLength()
+      return corners.some(q=>p.distanceToPoint(q)>=-pad)
+    })
+    assert.equal(overlaps(f,g.boundingBox,m),expected)
+    const coarse=f.intersectsBox(g.boundingBox.clone().applyMatrix4(m).expandByScalar(.002))
+    if(expected) {assert(coarse);seen++}
+    else if(coarse) skipped++
+  }
+  assert(seen>100 && skipped>100)
+  const point=new T.Box3(new T.Vector3(),new T.Vector3())
+  const test=(z:number)=>overlaps(f,point,new T.Matrix4().makeTranslation(0,0,z))
+  assert(test(-.0501))
+  assert(!test(-.0499))
+  g.dispose()
 })
