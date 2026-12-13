@@ -45,17 +45,20 @@ export function frondLength(a:Plant,growth=1.) {
   return Math.min(-a.p.y-.492-.243*anchorSize(a),growth*age*a.size)
 }
 
-// Three overlapping envelopes cover the base, the tall midsection and
-// the curved reach of the canopy. One sphere around the entire plant
-// includes many stems behind an upward-facing camera.
+// Partition the upright extent and the forward sweep of the floating
+// variety. Each sphere encloses the packed vertices through the complete
+// current and blade bend. Keep nearby visitor displacement conservative.
 export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|300) {
-  if(r.visible(offset(p,0,.186*h,0),.272*h)) return true
-  if(r.visible(offset(p,0,.537*h,0),.282*h)) return true
-  const solitary=family===300
-  const bend=(solitary?.128:family===70?.247:.13)*h
-  const top=(solitary?.918:.854)*h
-  const radius=(solitary?.278:family===70?.431:.326)*h
-  return r.visible(offset(p,Math.cos(yaw)*bend,top,-Math.sin(yaw)*bend),radius)
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  const near=family===300?2.5:1.5
+  const covers=(x:number,y:number,z:number,radius:number)=>{
+    const center=offset(p,h*(c*x+s*z),y*h,h*(c*z-s*x))
+    return r.visible(center,radius*h) || dist2(center,r.eye)<(radius*h+near)**2
+  }
+  if(covers(0,.137,0,.169) || covers(.021,.387,0,.187) || covers(.021,.637,0,.226)) return true
+  if(family===300) return covers(.143,.89,-.042,.273)
+  if(family===80) return covers(.136,.885,.029,.248)
+  return covers(.088,.852,-.014,.224) || covers(.328,.956,.01,.305)
 }
 
 // Lower-density presets simplify the middle and far forest. Preserve
@@ -87,7 +90,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     r.assets.plant(60+Math.max(limit,lod),sub(foot,r.eye),a.yaw,radius,[a.tone,.95,1.04])
   }
   if(a.model==='kelp') {
-    if(!frondVisible(r,root,height,a.yaw,300)) return true
+    if(!frondVisible(r,root,height*fade,a.yaw,300)) return true
     return bull(r,a,base,height*fade,projection,limit)
   }
   const count=a.size>12?5:a.size>7?4:3
@@ -102,7 +105,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     const sweep=scale*(.052*h+(family===70?.307:.106)*smooth(.828,1,h))
     const center=offset(root,Math.cos(yaw)*sweep,h*scale,-Math.sin(yaw)*sweep)
     const distance=Math.sqrt(dist2(center,r.eye))
-    if(distance>reach+56 || !frondVisible(r,root,scale,yaw,family)) continue
+    if(distance>reach+56 || !frondVisible(r,root,scale*fade,yaw,family)) continue
     // LOD is based on the width of a blade viewed from the nearest
     // point in the column, even when the holdfast lies far below.
     const pixels=projection*.0098*scale/Math.max(.23,distance)

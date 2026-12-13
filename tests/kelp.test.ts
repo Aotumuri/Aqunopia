@@ -88,18 +88,23 @@ test('culling envelopes include all authored varieties, all tiers and the full c
     const root=await load(id)
     root.updateMatrixWorld(true)
     const envelopes=[]
-    const view={visible:(p,r)=>{ envelopes.push({p,r});return false }}
+    const view={eye:vec(20,10,1),visible:(p,r)=>{ envelopes.push({p,r});return false }}
     frondVisible(view,vec(),1,0,id<80?70:id<90?80:300)
-    assert.equal(envelopes.length,3)
+    assert.equal(envelopes.length,id<80?5:4)
     root.traverse(part=>{
       if(!part.isMesh) return
-      const pos=part.geometry.attributes.position
-      const v=new T.Vector3()
+      const {position:pos,_hinge:pin}=part.geometry.attributes
+      const v=new T.Vector3(),centre=new T.Vector3()
+      assert.equal(!!pin,['m06','m61'].includes(part.material.name))
       for(let i=0;i<pos.count;i++) {
         v.fromBufferAttribute(pos,i).applyMatrix4(part.matrixWorld)
-        // Maximum displacement of the two perpendicular motion components.
-        const pad=Math.max(v.y,0)*Math.hypot(.035+.047+.0036,.024+.006)
-        assert(v.y<=1)
+        // Maximum rotation about the blade base, followed by both
+        // components of the travelling current on the displaced tissue.
+        if(pin) centre.fromBufferAttribute(pin,i).applyMatrix4(part.matrixWorld)
+        const turn=pin?v.distanceTo(centre)*(id>=300?.081:.135):0
+        const high=v.y+(centre.y<.947?turn:0)
+        const pad=turn+Math.max(high,0)*Math.hypot(.035+.047+.0036,.024+.006)
+        assert(high<=1,id+' at '+i+' reaches '+high)
         assert(envelopes.some(({p,r})=>v.distanceTo(p)+pad<=r))
         assert(v.distanceTo(vec(0,.5,0))+pad<.845)
       }

@@ -31,12 +31,12 @@ void main() {
 }
 `
 
-function material(id,u,shared) {
+function material(id,u,shared,blade=false) {
   const m=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
     uniforms:{...shared,family:{value:id/10},extent:u.uScale}})
   if(id!==60) {
-    m.onBeforeCompile=shader=>current(shader,u,id===300)
-    m.customProgramCacheKey=()=>'finder-'+id
+    m.onBeforeCompile=shader=>current(shader,u,id===300,blade)
+    m.customProgramCacheKey=()=>'finder-'+id+(blade?'-sheet':'')
   }
   return m
 }
@@ -58,8 +58,9 @@ function groups(library) {
     const parts=library.records.get(id).group.parts
     for(const {obj,visible} of parts) {
       if(!visible || obj.material.name==='m08') continue
-      if(!out.has(key)) out.set(key,[])
-      out.get(key).push(obj)
+      const kind=obj.geometry.attributes._hinge?'blade'+key:key
+      if(!out.has(kind)) out.set(kind,[])
+      out.get(kind).push(obj)
     }
   }
   return out
@@ -76,6 +77,7 @@ export class Finder {
     this.target=new T.WebGLRenderTarget(side,side)
     this.scene.matrixWorldAutoUpdate=false
     this.materials=new Map(families.map(id=>[id,material(id,u,this.shared)]))
+    for(const id of [70,300]) this.materials.set('blade'+id,material(id,u,this.shared,true))
   }
 
   capture({r,camera,library,target}) {

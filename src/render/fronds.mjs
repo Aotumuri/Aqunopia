@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { curl, curledNormal } from './curl.mjs'
 import { flexAxis } from './feather.mjs'
 
 // Apply the same lateral deflection to both faces and their cast shadow.
@@ -26,7 +27,8 @@ function modify(shader,u) {
   `)
 }
 
-export function current(shader,u,solitary) {
+export function current(shader,u,solitary,blade=false) {
+  if(blade) shader.vertexShader='attribute vec4 _hinge;\n'+shader.vertexShader
   shader.uniforms.uFrame=u.uFrame
   shader.uniforms.uEye=u.uEye
   shader.vertexShader='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+shader.vertexShader
@@ -36,17 +38,18 @@ export function current(shader,u,solitary) {
       // Shorter ripples propagate up the stipe. Evaluate positions, surface
       // normals and the depth submission from the same continuous field.
       vec2 root=(instanceMatrix[3].xz+uEye.xz)*.001533980788;
-      float h=max(0.,position.y);
       float clock=uFrame.x;
       float size=max(.01,length(instanceMatrix[1].xyz));
       mat3 rotation=mat3(instanceMatrix)*(1./size);
       float response=rotation[0].x-.527*rotation[0].z;
+      ${blade?curl(solitary):'vec3 tissue=position;'}
+      float h=max(0.,tissue.y);
       float phase=dot(root,vec2(135.,-81.))+.627*clock-3.67*h;
       float swirl=dot(root,vec2(217.,151.))+.873*clock-8.23*h+.747*response;
       // A shorter travelling wave curls adjacent vanes at different phases.
       // Use the material position so it stays continuous across joints.
       float ripple=dot(root,vec2(571.,413.))+1.796*clock-34.71*h+
-        35.15*position.x-23.71*position.z+2.81*response;
+        35.15*tissue.x-23.71*tissue.z+2.81*response;
       vec3 sinP=sin(vec3(phase,swirl,ripple));
       vec3 cosP=cos(vec3(phase,swirl,ripple));
       vec2 flow=vec2(.035+.047*sinP.x+.0036*sinP.z,.024*sinP.y+.006*sinP.x);
@@ -60,7 +63,7 @@ export function current(shader,u,solitary) {
       // Water displaced by the visitor pushes nearby tissue back
       // toward its stipe. Use one direction per instance to keep both
       // edges of a blade together when the camera crosses its midline.
-      vec3 point=position+h*drift;
+      vec3 point=tissue+h*drift;
       vec3 delta=(instanceMatrix[3].xyz*rotation)+point*size;
       vec3 bend=vec3(0.);
       vec3 gradient=vec3(0.);
@@ -104,6 +107,7 @@ export function current(shader,u,solitary) {
     transformed=point;
   `).replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
+    ${blade?curledNormal:''}
     mat3 cofactor=mat3(cross(tangentY,tangentZ),cross(tangentZ,tangentX),cross(tangentX,tangentY));
     objectNormal=cofactor*objectNormal;
     objectNormal-=gradient*dot(objectNormal,bend)/(1.+dot(gradient,bend));
@@ -117,10 +121,11 @@ export function current(shader,u,solitary) {
 export function flexible(material,u) {
   const solitary=material.name==='m61' || material.name==='m62'
   const stipe=solitary || material.name==='m06' || material.name==='m07'
+  const blade=material.name==='m06'||material.name==='m61'
   const tips=material.name==='m60'
   const colony=material.name==='m59' || tips
-  const deform=colony?(shader,u)=>flexAxis(shader,u,tips):stipe?(shader,u)=>current(shader,u,solitary):modify
-  const key=colony?tips?'-feeding':'-axis':solitary?'-crown':stipe?'-flow':'-flex'
+  const deform=colony?(shader,u)=>flexAxis(shader,u,tips):stipe?(shader,u)=>current(shader,u,solitary,blade):modify
+  const key=(colony?tips?'-feeding':'-axis':solitary?'-crown':stipe?'-flow':'-flex')+(blade?'-blade':'')
   const apply=material.onBeforeCompile
   const program=material.customProgramCacheKey()
   material.onBeforeCompile=(shader,r)=>{

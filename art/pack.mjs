@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hinges } from './hinges.mjs'
 import { refilter } from './refilter.mjs'
 import { cleanPng } from '../tools/png.mjs'
 import { verifyLibraries } from '../tools/libraries.mjs'
@@ -222,17 +223,25 @@ export async function pack(data,compact=false) {
     // Blender may share index data across different mirrored parts. Apply
     // exactly the same remap to every vertex stream that references it.
     if(!draws.has(p.indices)) {
-      const indices=Uint32Array.from(source.array(p.indices,Type))
-      draws.set(p.indices,codec.reorderMesh(indices,true,true))
+      const faces=source.array(p.indices,Type)
+      const indices=Uint32Array.from(faces)
+      draws.set(p.indices,[...codec.reorderMesh(indices,true,true),faces])
       sink.encode(p.indices,Type.from(indices),Type.BYTES_PER_ELEMENT,'TRIANGLES')
       seen.add(p.indices)
     }
-    const [remap,count]=draws.get(p.indices)
+    const [remap,count,faces]=draws.get(p.indices)
+    const pins=hinges(source,p,faces,remap,scale)
     for(const [key,id] of Object.entries(p.attributes)) {
       assert(!seen.has(id) && g.accessors[id].count===count)
       seen.add(id)
       const delta=attribute(source,id,key,scale,uv,remap,sink.encode)
       errors[key]=Math.max(delta,errors[key]??0)
+    }
+    if(pins) {
+      const id=p.attributes._HINGE=g.accessors.length
+      g.accessors.push({componentType:5122,count,type:'VEC4',normalized:true})
+      sink.encode(id,pins,8,'ATTRIBUTES')
+      seen.add(id)
     }
   }
   for(const skin of g.skins??[]) {
