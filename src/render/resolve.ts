@@ -41,13 +41,19 @@ void main() {
   float spike = smoothstep(.13,.42,abs(brightness(mid-c)));
   c = mix(filtered,mid,.15*edge*uFilter+.29*spike);
   float z=eye(p);
-  if(z<44.) {
-    float px = clamp(.026/(z*uPixel.y),1.6,10.);
+  // Keep a thin foreground fold from shading the unrelated water
+  // behind it. Reject gaps outside a short depth interval. Only the
+  // transmitted light belongs to the obscured surface.
+  float diameter=.026/(z*uPixel.y);
+  if(z<44. && diameter>.51) {
+    float px=clamp(diameter,1.51,10.);
     vec2 s = uPixel * px;
-    float range = .23+.036*z;
+    float range=.202+.0036*z;
     float shade = contact(p,s*vec2(1.,.19),z,range)+contact(p,s*vec2(-.19,1.),z,range)
       + contact(p,s*vec2(.32,.47),z,range*.63)+contact(p,s*vec2(.47,-.32),z,range*.63);
-    c *= 1.-vec3(.12,.101,.076)*shade*(1.-smoothstep(11.,44.,z));
+    float fog=exp(-z*mix(.019,.119,uZone.w));
+    float visible=smoothstep(.51,1.71,diameter);
+    c *= 1.-vec3(.12,.101,.076)*shade*fog*visible*(1.-smoothstep(11.,44.,z));
   }
   if(uScattering==2) c+=(1.-c)*shaftProfile(p,surface.a);
   else if(uScattering>0) c+=(1.-c)*volumeLight(p,z);
