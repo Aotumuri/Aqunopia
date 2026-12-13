@@ -105,3 +105,9 @@ Night optics and the surface plankton layer use original code. The
 were consulted on 2026-12-13 as references for lighting and behaviour.
 No photographs, recordings, code or numerical datasets from these sources
 are embedded in the work.
+
+Anchor ice uses original geometry. Oregon State's photographs and field notes
+on [layered growth](https://colddarkbenthos.ceoas.oregonstate.edu/2022/09/19/more-on-anchor-ice/)
+and [rock attachment](https://colddarkbenthos.ceoas.oregonstate.edu/2022/09/15/frozen-or-on-the-rocks-anchor-ice-is-both/)
+were consulted on 2026-12-13. The photographs and their pixels are excluded.
+The two Poly Haven material sets credited above are used on rock and sediment.

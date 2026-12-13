@@ -1,3 +1,4 @@
+import { frozenBoundary } from './frost.ts'
 import { profiles } from './profiles.ts'
 import { envelope } from './envelope.ts'
 import { sub, type Vec } from '../core/math.ts'
@@ -33,6 +34,7 @@ const expansion=(base:number)=>base===40 ? 1.27 : 1
 
 export function boundary(plant:Plant) {
   const {model,p,size,yaw,phase}=plant
+  if(model==='frost') return frozenBoundary(plant)
   if(model!=='basket' && !inShelf(p)) return
   if(model==='boulder') {
     const stone=outcrop(p,phase)

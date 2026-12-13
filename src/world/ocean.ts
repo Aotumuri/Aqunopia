@@ -85,12 +85,18 @@ export function habitat(s: number, x: number, z: number, y: number) {
   const rock = smooth(-.6,.45,noise(s + 43,x,z,23) - noise(s + 44,x,z,8) * .21)
   const food = smooth(-.5,.52,noise(s + 48,x,z,119))
   const light = Math.exp(-depth * .015)
-  const forest = smooth(.035,.6,food) * smooth(9,26,depth) * (1-smooth(58,91,depth)) *
+  const canopyPotential = smooth(.035,.6,food) * smooth(9,26,depth) * (1-smooth(58,91,depth)) *
     (1 - cold * .6) * (1-home)
-  const reef = light * (1 - .9 * cold) * (1 - forest) * (1 - heat)
-  const temperature = mix(3.1,26.4 - 20 * cold,Math.exp(-depth * .009)) + heat * 13
+  const reef = light * (1 - .9 * cold) * (1 - canopyPotential) * (1 - heat)
+  // A chilled lens spreads over the upper shelf. It loses strength
+  // below the sill and never overrides a hot discharge.
+  const shelf=smooth(.293,.66,cold)*(1-smooth(49,89,depth))*(1-smooth(0,.28,heat))
+  const ambient=mix(3.1,26.4 - 20 * cold,Math.exp(-depth * .009)) + heat * 13
+  const temperature = mix(ambient,-1.915-.00071*depth,shelf)
+  const stress=smooth(7,-1.69,temperature)
+  const forest=canopyPotential*(1-stress)
   const silt = clamp(.16 + food * .36 + heat * .34 + cold * .08 - home * .17)
-  return { cold, heat, rock, food, light, forest, reef, temperature, silt }
+  return { cold, heat, rock, food, light, forest, canopyPotential, stress, reef, temperature, silt }
 }
 
 export type Habitat = ReturnType<typeof habitat>
@@ -98,7 +104,7 @@ export type Habitat = ReturnType<typeof habitat>
 export function climate(h: Habitat, y: number, floor: number): Climate {
   if (y - floor > 64 && y > -235) return 'blue'
   if (h.heat > .46 && y - floor < 48) return 'vents'
-  if (h.cold > .68 && y > -180) return 'ice'
+  if (h.cold > .65 && h.temperature<-.87) return 'ice'
   if (y < -140 && h.food > .7 && y - floor < 48) return 'bloom'
   if (y < -480) return 'trench'
   if (y < -100) return 'shelf'

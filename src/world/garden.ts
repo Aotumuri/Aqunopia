@@ -1,7 +1,7 @@
 import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
-import { habitat, TILE, type Bed } from './ocean.ts'
+import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
 import { boundary } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
@@ -28,9 +28,23 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
   const items: Plant[] = [], solids: Solid[] = []
   let lo = Infinity, hi = -Infinity
   const rand = random(cell(seed,tx,tz,161))
-  function place(model: string, p: Vec, size: number, fixed = false, priority = rand(), yaw = rand()*TAU) {
+  function place(model: string, p: Vec, size: number, fixed=false, priority=rand(), yaw=rand()*TAU, water?:Habitat) {
     if (p.y + size*.95 > -.53 || excluded?.(p)) return
     const phase = rand()*TAU, tone = .82+rand()*.35
+    // Keep the random draws of surrounding colonies independent of
+    // changes to the ice front and the height of its exposed stone.
+    if(model==='frost' && water) {
+      const h=water
+      const margin=smooth(-.69,-1.93,h.temperature)
+      if(h.temperature> -1.85) {
+        if(priority>.27+.38*margin) return
+        model='boulder'
+        size*=.279
+      } else size*=.292+.266*priority+.113*h.rock
+    } else if(water && (model==='kelp' || model==='canopy' || model==='ribbon' || model==='eelgrass')) {
+      if(priority<=water.stress) return
+      size*=1.-.79*water.stress
+    }
     const plant:Plant={model,p,size,yaw,phase,tone,priority,pitch:0,fixed}
     items.push(plant)
     lo = Math.min(lo,p.y-size)
@@ -92,15 +106,15 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       if (roll>.966 && y>-55) place('star',offset(p,0,.025,0),.25+rand()*.27)
       continue
     }
-    if (h.forest>.31 && rand()<h.forest) {
+    if (h.canopyPotential>.31 && rand()<h.canopyPotential) {
       const size = Math.min(-y*.86,3.3+rand()**.72*15)
-      const frond=place(rand()<.5?'kelp':'canopy',offset(p,0,-.31,0),size)
-      const lower=place('ribbon',p,1.5+rand())
+      const frond=place(rand()<.5?'kelp':'canopy',offset(p,0,-.31,0),size,false,rand(),rand()*TAU,h)
+      const lower=place('ribbon',p,1.5+rand(),false,rand(),rand()*TAU,h)
       if(frond && lower && forestPlant(frond)) lower.understory=true
     } else if (h.heat>.52 && rand()<.26) {
       place('vent',p,1.1+rand()*5,true)
     } else if (h.cold>.66 && rand()<.39 && y>-190) {
-      place('frost',p,1.1+rand()*6,true)
+      place('frost',p,1.1+rand()*6,true,rand(),rand()*TAU,h)
     } else if (y<-115 && h.food>.6 && rand()<.53) {
       // Settle on gently inclined, exposed hard bottom in cool, rich water.
       // Retain the same random draws for neighbours in established tiles.
@@ -112,7 +126,7 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
     } else if (h.reef>.29 && rand()<.29+.45*h.reef) {
       tuft(x,z,.65+rand()**1.5*1.38,home>.41)
     } else if (y>-74 && h.food+home>.62 && rand()<.68) {
-      place(plants[i%plants.length],offset(p,0,-.045,0),.26+rand()*1.13)
+      place(plants[i%plants.length],offset(p,0,-.045,0),.26+rand()*1.13,false,rand(),rand()*TAU,h)
     } else if (cluster>.37 && rand()<.36) {
       const size = .52+rand()**3*(y < -35 ? 6.8 : 2.27)
       place(rand()<.29?'pillar':'boulder',offset(p,0,-size*.17,0),size,true)

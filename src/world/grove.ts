@@ -1,4 +1,5 @@
 import { dist2, smooth, vec, type Vec } from '../core/math.ts'
+import { frozen } from './frost.ts'
 import { forestPlant, frondLength, fronds } from './kelp.ts'
 import { colony, outcrop } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
@@ -75,7 +76,9 @@ export class Grove {
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
-        if(!fronds(r,plant,fade,growth) && !colony(r,plant,fade*growth,d2)) {
+        const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
+          fronds(r,plant,fade,growth) || colony(r,plant,fade*growth,d2)
+        if(!drawn) {
           const item=shallowRock ? {...plant,model:outcrop(plant.p,plant.phase)} : plant
           batches.add(item,fade*growth)
         }

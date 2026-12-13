@@ -69,13 +69,20 @@ function kelp(lod: number, seed: number) {
   return mesh.finish()
 }
 
+// Short-lived silhouette while a textured ledge loads. Keep a rock at the
+// point of contact and overlapping thin shelves in the same height band.
 function frost(lod: number) {
-  const mesh = new Mesh(), rnd = random(5583)
-  for(let i=0; i<9; i++){
-    const a = i*2.4, root = polar(a,rnd()*.43,-.12), h = .31+rnd()*.96
-    const axis = [root,add(root,polar(a,.13,h*.79)),add(root,polar(a,.17,h))]
-    const r = .06+rnd()*.099
-    pipe(mesh,axis,[r,r*.85,.001],[.57,.91,.99],Mat.glass,lod?5:7)
+  const mesh=new Mesh(),rnd=random(5583)
+  oval(mesh,vec(0,-.051,0),vec(.427,.324,.391),[.317,.304,.283],Mat.stone,lod?7:13)
+  for(let i=0;i<6;i++) {
+    const a=i*2.4,p=polar(a,.184*rnd(),.187+.115*rnd())
+    oval(mesh,p,vec(.16,.193,.173),[.347,.471,.533],Mat.shell,lod?6:9)
+    for(let j=0;j<3;j++) {
+      const q=add(p,polar(a,.097,.116+j*.041))
+      const r=(1.-.18*j)*(.137+rnd()*.064)
+      pipe(mesh,[q,q,add(q,polar(a,.007,.019)),add(q,polar(a,.008,.021))],
+        [.001,r,r,.001],[.572,.671,.701],Mat.shell,6)
+    }
   }
   return mesh.finish()
 }
