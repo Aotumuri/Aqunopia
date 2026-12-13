@@ -13,13 +13,13 @@ export class Surfaces {
   active=null
   used=-Infinity
 
-  constructor(u,urls,read,owner,decode=bitmap,name='uWear') {
+  constructor(u,urls,read,owner,decode=bitmap,name='uWear',channels=['Color','Normal','Rough']) {
     this.u=u
     this.urls=urls
     this.read=read
     this.owner=owner
     this.decode=decode
-    this.slots=['Color','Normal','Rough'].map(suffix=>name+suffix)
+    this.slots=channels.map(suffix=>name+suffix)
     for(const key of this.slots) u[key]={value:null}
     this.strength=u[name]={value:0}
   }
@@ -53,7 +53,7 @@ export class Surfaces {
     }
     maps.forEach(({value:image},i)=>{
       const texture=new T.Texture(image)
-      if(i===0) texture.colorSpace=T.SRGBColorSpace
+      if(this.slots[i].endsWith('Color')) texture.colorSpace=T.SRGBColorSpace
       texture.wrapS=texture.wrapT=T.RepeatWrapping
       texture.flipY=false
       texture.needsUpdate=true

@@ -136,6 +136,10 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
   }))
   urls.coast=rocks.slice(0,3)
   urls.sediment=rocks.slice(3)
+  const field=await checked({source:new URL('f0.jpg',manifest),
+    sha256:'f97bd4a0b94436e0cdd3675b320695f6f6cfbe2b1eadba6d9f4204a2adad430e'})
+  checkSurface(field)
+  urls.platelets=[include('f0','.jpg',field)]
   if(images.length) {
     assert(images.length===3 || images.length===6,'Expected complete color, normal and roughness sets')
     const packed=await Promise.all(images.map(async(asset,i)=>{

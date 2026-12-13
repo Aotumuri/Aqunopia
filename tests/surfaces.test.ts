@@ -114,3 +114,19 @@ test('partial failure falls back, closes the other maps and retries after a cool
   set.release()
   assert.equal(f.closed,5)
 })
+
+test('platelet depth channels use linear data and expire as a single texture',async()=>{
+  const f=create(),{owner,u}=f
+  const field=new Surfaces(u,[0],f.set.read,owner,f.decode,'uFrazil',['Data'])
+  await field.use(3)
+  assert.equal(f.requests,1)
+  assert.equal(u.uFrazilData.value.colorSpace,'')
+  assert.equal(u.uFrazil.value,1)
+  assert.equal(field.transferred,1)
+  assert.equal(owner.textureBytes,24+field.bytes)
+  field.expire(304)
+  assert.equal(f.closed,1)
+  assert.equal(u.uFrazil.value,0)
+  assert.equal(u.uFrazilData.value,null)
+  assert.equal(owner.textureBytes,24)
+})
