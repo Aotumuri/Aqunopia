@@ -110,10 +110,16 @@ export const focusLight = `
 float caustic(vec3 p, float h) {
   if(uFocused>0 && depth<51.) {
     vec2 ray=(p.xz+uSun.xz*(h/uSun.y))*(1./16.);
-    float blur=clamp(.41+.068*h,.55,2.65);
-    float concentration=textureLod(uFocus,ray,blur).r*7.4074;
-    float weight=smoothstep(.12,2.4,h)*exp(-.048*h);
-    return clamp(concentration-1.,-.78,2.91)*weight*.442*(1.-smoothstep(36.,51.,depth));
+    // The projected solar disc grows with travel distance. Keep bright
+    // folds narrow until either the disc or a screen pixel covers them.
+    vec2 footprint=fwidth(ray)*float(textureSize(uFocus,0).x);
+    float spot=clamp(.24+.069*h,.34,2.9);
+    float blur=max(spot,log2(max(1.,max(footprint.x,footprint.y))));
+    float flux=textureLod(uFocus,ray,blur).r*7.4074;
+    float weight=smoothstep(.12,2.4,h)*exp(-.05*h);
+    float fold=max(.0,flux-1.);
+    float energy=.29*clamp(flux-1.,-.74,.86)+.086*min(10.,fold*fold);
+    return energy*weight*(1.-smoothstep(36.,51.,depth));
   }
   vec2 q = (p.xz-uSun.xz*p.y*.57)*.125;
   vec2 drift = vec2(t*.018,-t*.009);

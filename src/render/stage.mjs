@@ -199,7 +199,7 @@ export class Stage {
     u.uFocused.value=+(u.uSea.value.x<65 && u.uFrame.value.w>0)
     if(u.uFocused.value) {
       this.waves??=new Waves(shader,u)
-      this.waves.draw(r,camera,u)
+      this.waves.draw(r,camera,u,!!target)
     }
     u.uMirrored.value=+(!!target && u.uSea.value.x<18 && u.uForward.value.y+u.uScale.value.y*u.uUp.value.y>Math.max(.05,u.uSea.value.x/56))
     if(u.uMirrored.value) {
