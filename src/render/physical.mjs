@@ -16,7 +16,7 @@ ${uniforms}
 ${optics}
 ${lighting}
 ${focusLight}
-vec3 underWater(vec3 light,vec3 viewPos) {
+vec3 underWater(vec3 light,vec3 viewPos,float presence) {
   vec3 p=viewPos*mat3(viewMatrix);
   float d=max(.001,length(p));
   vec3 dir=p/d;
@@ -29,7 +29,7 @@ vec3 underWater(vec3 light,vec3 viewPos) {
   c=pow(c,vec3(.454545));
   float dim=smoothstep(39.,198.,depth);
   vec3 pass=exp(-extinction(dim)*d)*(1.-smoothstep(.53,1.,d/uFrame.z));
-  vec3 col=mix(seaHue(dir),c,pass);
+  vec3 col=mix(seaHue(dir),c,pass*presence);
   if(uCount>0 && depth>40.) col+=scatterLights(dir,d);
   return grade(col+shafts(dir,d)+lampHaze(dir,d),dir);
 }
@@ -174,7 +174,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
-        'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition);')
+        'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye?'opacity':'1.')+');')
   }
   m.customProgramCacheKey=()=>solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
 }

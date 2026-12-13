@@ -9,6 +9,7 @@ export interface Stroke {
   bank: number
   breath: number
   detail?: number
+  presence?: number
 }
 
 export interface ModelPose {

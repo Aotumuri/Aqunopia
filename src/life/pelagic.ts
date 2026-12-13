@@ -82,13 +82,22 @@ export class Pelagic {
       }
       if (active.length>=MAX_LIFE) break
     }
-    // A wide swimmer can reach the observer while its feeding ground
-    // leaves the active cells. Keep its live pose until the animal itself
-    // clears even the longest lens. Never displace the newly visible shoal.
-    if(active.length<MAX_LIFE) for(const a of this.animals) {
+    // A moving adult can still be visible after its home leaves the
+    // neighborhood. Prefer it over one distant member of a dense shoal,
+    // even on refreshes where the population has reached the cap.
+    for(const a of this.animals) {
       if(a.size<8 || this.losses[a.key] || dist2(a.p,eye)>240**2 || active.includes(a)) continue
-      active.push(a)
-      if(active.length===MAX_LIFE) break
+      if(active.length<MAX_LIFE) active.push(a)
+      else {
+        let far=-1,range=0
+        for(let i=0;i<active.length;i++){
+          const b=active[i]
+          if(b.size>=8) continue
+          const d=dist2(b.p,eye)
+          if(far<0 || d>range){far=i;range=d}
+        }
+        if(far>=0) active[far]=a
+      }
     }
     this.animals = active
     this.marker = {...eye}
@@ -126,12 +135,17 @@ export class Pelagic {
       const d = Math.sqrt(dist2(a.p,batches.r.eye))
       const shy = gentle && (species[a.kind].manner==='hunt' || a.size>8)
       const reach = Math.min(batches.r.reach,37+54*a.size)
-      if (d>reach || (population<1 && d>16 && a.phase>population*2*PI)) continue
+      const giant=a.kind==='veil'
+      if (d>reach || (!giant && population<1 && d>16 && a.phase>population*2*PI)) continue
       const far = 1-smooth(reach*.64,reach,d)
       const enter = a.born<1 ? 1 : smooth(0,1.13,time-a.born)
       const safe = shy ? smooth(.6+a.radius,5+a.radius,d) : smooth(.18,.39,d)
       const factor = Math.min(far,enter,safe)
-      if(factor<.02) continue
+      // A disc can span most of the view well before its center reaches
+      // the observer. Fade through the water at its physical dimensions.
+      const presence=giant?Math.min(enter,1-smooth(.82*reach,reach,d),
+        shy?smooth(1.18*a.size,1.93*a.size,d):1):factor
+      if(presence<.002 || (!giant && factor<.02)) continue
       const yaw = PI/2-(a.attitude?.yaw??heading(a.velocity))
       const pitch = clamp(inclination(a.velocity),-.64,.64)
       const speed = length(a.velocity)
@@ -146,14 +160,14 @@ export class Pelagic {
         const lean=-.146*stroke.effort+.048*Math.sin(a.beat+.37)
         if(r.swim(120+tier,a.p,yaw,lean,a.size*factor,stroke)) continue
       }
-      if(a.kind==='veil'){
+      if(giant){
         const r=batches.r
         if(!r.visible(a.p,a.size*1.078)) continue
-        const width=r.canvas.height*a.size*factor/(r.sy*Math.max(.01,d))
+        const width=r.canvas.height*a.size/(r.sy*Math.max(.01,d))
         const tier=width>723 ? 0 : width>317 ? 1 : 2
-        const stroke={beat:a.beat,bank:a.bank,effort:speed/species.veil.speed,
+        const stroke={presence,beat:a.beat,bank:a.bank,effort:speed/species.veil.speed,
           breath:a.phase+time*(.562+.074*a.tone)}
-        if(r.swim(150+tier,a.p,yaw,pitch,a.size*factor,stroke)) continue
+        if(r.swim(150+tier,a.p,yaw,pitch,a.size,stroke)) continue
       }
       if(a.kind==='tang' || a.kind==='ray') {
         const ray=a.kind==='ray'
@@ -168,7 +182,7 @@ export class Pelagic {
         }
       }
       batches.add({model:a.kind,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,phase:a.phase,
-        tone:a.tone*(.96+.04*Math.min(1,speed))},factor,a.size)
+        tone:a.tone*(.96+.04*Math.min(1,speed))},giant?1:factor,a.size)
     }
   }
 }

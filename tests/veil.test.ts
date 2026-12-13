@@ -1,5 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { vec } from '../src/core/math.ts'
+import { Pelagic } from '../src/life/pelagic.ts'
+import { Obstacles } from '../src/world/solids.ts'
+import { OFFICIAL, seedKey } from '../src/world/ocean.ts'
+import type { Batches } from '../src/render/batches.ts'
+import type { Stroke } from '../src/render/stage.mjs'
 import { load, meshes, swimmer, T } from '../tools/skins.mjs'
 
 function station(parts,name:string,x:number,y:number,z:number) {
@@ -58,4 +64,54 @@ for(const id of [150,151,152]) test('wide swimmer bends, feeds and stays inside 
   a.dispose()
   b.dispose()
   assert.equal(bytes,0)
+})
+
+test('the complete span fades into the water without shrinking or dropping out on low density',()=>{
+  const eye=vec(-550,-454,370)
+  const life=new Pelagic(seedKey(OFFICIAL),{surface:0,floor:()=>-1490,obstacles:new Obstacles()},{})
+  life.refresh(eye,36)
+  const a=life.animals.find(a=>a.kind==='veil')!
+  assert(a)
+  life.animals=[a]
+  a.phase=6.22
+  const calls:number[][]=[]
+  const r={eye,canvas:{height:780},reach:166,sy:.554,visible:()=>true,
+    swim:(id:number,_p:unknown,_yaw:number,_pitch:number,size:number,motion:Stroke)=>{
+      assert.equal(size,a.size)
+      calls.push([id,motion.presence!])
+      return true
+    }}
+  function draw(range:number,gentle=false) {
+    a.p=vec(eye.x,eye.y,eye.z-range)
+    calls.length=0
+    life.draw({r} as Batches,.43,gentle,36)
+    return calls[0]
+  }
+  assert.deepEqual(draw(20),[150,1])
+  assert.equal(draw(166),undefined)
+  assert(draw(160)[1]<draw(150)[1] && draw(150)[1]<draw(135)[1])
+  assert.equal(draw(a.size,true),undefined)
+  assert(draw(1.55*a.size,true)[1]<1)
+  a.born=35.42
+  assert(draw(35)[1]>.5 && draw(35)[1]<.6)
+})
+
+test('contrast fades keep opaque depth and leave other animals unchanged',async()=>{
+  const source=await load(152)
+  const a=swimmer(source,152,()=>{}),b=swimmer(source,152,()=>{})
+  const p=meshes(a.obj),q=meshes(b.obj)
+  const pose=(presence:number)=>a.pose(vec(),0,0,1,{beat:.7,bank:0,breath:1,effort:1,presence})
+  pose(.31)
+  const copies=p.map(m=>m.material)
+  assert(p.every((m,i)=>m.material!==q[i].material && m.material.opacity===.31 &&
+    !m.material.transparent && m.material.depthWrite && q[i].material.opacity===1))
+  pose(1)
+  assert(p.every((m,i)=>m.material===q[i].material))
+  pose(.42)
+  assert(p.every((m,i)=>m.material===copies[i] && m.material.opacity===.42))
+  let freed=0
+  for(const m of copies) m.addEventListener('dispose',()=>freed++)
+  a.dispose()
+  assert.equal(freed,copies.length)
+  b.dispose()
 })

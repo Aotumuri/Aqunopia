@@ -263,7 +263,9 @@ export class Library {
         if(!rec) return true
       } else if(rec) motion={...motion,detail:1}
     }
-    if(!rec) return false
+    // A coarse fallback for a failed request is still useful offline.
+    // Never flash it in place of the full disc while decoding the skin.
+    if(!rec) return motion.presence!==undefined && this.records.get(id)?.retry===Infinity
     const slot=rec.draws++
     const item=rec.objects[slot]??=swimmer(rec.assets.root,rec.id,b=>{this.textureBytes+=b})
     item.pose(offset,yaw,pitch,scale,motion)

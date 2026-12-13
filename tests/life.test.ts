@@ -121,3 +121,22 @@ test('a passing giant stays in sight after its home cell leaves the camera neigh
   water.refresh(vec(x+400,y,z),108)
   assert(!water.animals.some(b=>b.key===a.key))
 })
+
+test('a full shoal leaves a slot for an approaching giant outside its home cell',()=>{
+  const space={floor:()=>-1490,obstacles:new Obstacles(),surface:0}
+  const life=new Pelagic(seedKey(OFFICIAL),space,{})
+  life.refresh(vec(-550,-454,370),36)
+  const giant=life.animals.find(a=>a.kind==='veil')!
+  assert(giant)
+  const eye=vec(-500,-471,288)
+  assert(distance(eye,giant.nest.p)>95)
+  const fresh=new Pelagic(seedKey(OFFICIAL),space,{})
+  fresh.refresh(eye,41)
+  assert.equal(fresh.animals.length,MAX_LIFE)
+  const nearest=fresh.animals.reduce((a,b)=>distance(eye,a.p)<distance(eye,b.p)?a:b)
+  life.refresh(eye,41)
+  assert.equal(life.animals.length,MAX_LIFE)
+  assert(life.animals.includes(giant))
+  assert(life.animals.some(a=>a.key===nearest.key))
+  assert.equal(new Set(life.animals.map(a=>a.key)).size,MAX_LIFE)
+})
