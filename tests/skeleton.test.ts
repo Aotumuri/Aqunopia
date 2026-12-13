@@ -12,7 +12,7 @@ function point(obj,x:number) {
   return m.getVertexPosition(k,new T.Vector3())
 }
 
-for(const id of [100,101,102]) test('skinned groups share one pose only inside swimmer '+id,async()=>{
+for(const id of [100,101,102,190,191,192]) test('skinned groups share one pose only inside swimmer '+id,async()=>{
   const root=await load(id)
   let bytes=0
   const make=()=>swimmer(root,id,n=>{bytes+=n})

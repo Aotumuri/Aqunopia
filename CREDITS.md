@@ -111,3 +111,10 @@ on [layered growth](https://colddarkbenthos.ceoas.oregonstate.edu/2022/09/19/mor
 and [rock attachment](https://colddarkbenthos.ceoas.oregonstate.edu/2022/09/15/frozen-or-on-the-rocks-anchor-ice-is-both/)
 were consulted on 2026-12-13. The photographs and their pixels are excluded.
 The two Poly Haven material sets credited above are used on rock and sediment.
+
+The shelf silverfish is original geometry, texture and motion. On 2026-12-13
+we consulted the [NIWA specimen photograph at Science Learning Hub](https://www.sciencelearn.org.nz/resources/1527-hiding-in-plain-sight),
+[a study of under-ice distribution](https://www.cambridge.org/core/journals/antarctic-science/article/abs/acoustic-deployments-reveal-antarctic-silverfish-under-ice-in-the-ross-sea/8F1660B672032DAC550F2A471583C2DE)
+and [Denton and Nicol on the orientation of reflectors](https://www.cambridge.org/core/journals/journal-of-the-marine-biological-association-of-the-united-kingdom/article/abs/studies-on-reflexion-of-light-from-silvery-surfaces-of-fishes-with-special-reference-to-the-bleak-alburnus-alburnus/72F283C899067158CD4850E50345E600).
+The references are for visual and biological study only. No image pixels,
+text, code or data from the publications are used in any asset.
