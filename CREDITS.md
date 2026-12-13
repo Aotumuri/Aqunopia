@@ -177,3 +177,14 @@ The [Nature TTL reef photography guide](https://www.naturettl.com/how-to-photogr
 and the Maldives and OM System references listed above informed the
 study of depth, illumination and colour. Consulted on
 2026-12-13. No reference images, code or measured data are distributed.
+
+Both warm-water tube colonies, their sculpted canals and the baked cortex
+are original. References consulted on 2026-12-13 include
+[SeaLifeBase on Aplysina lacunosa](https://sealifebase.org/FieldGuide/FieldGuideSummary.php?GenusName=Aplysina&SpeciesName=lacunosa&print=&sps=),
+[Naturalis on the yellow tube form](https://caribbean-diving.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/nsr_taxon.php?cat=TAB_DESCRIPTION&epi=7&id=6950)
+and [Coralpedia](https://coralpedia.bio.warwick.ac.uk/en/sponges/aplysina_fistularis).
+The Tropical Reefs photographs of [a grooved colony](https://reefguide.org/pixhtml/convolutedbarrel3.html),
+[a leaning stem](https://reefguide.org/pixhtml/convolutedbarrel2.html)
+and [yellow tubes](https://reefguide.org/pixhtml/yellowtube12.html)
+informed the grouping, surface weathering and openings. No images or data
+from these sources are packaged.

@@ -107,7 +107,7 @@ def bake(obj,color,exposure):
     mesh.update()
 
 
-def publish(obj, folder, name, material, color, limits, scale):
+def publish(obj, folder, name, material, color, limits, scale, decorate=None, unwrap=project_uv):
     start=time.monotonic()
     apply(obj,'TRIANGULATE')
     # The sculpt contains no UV or material edges. Collapse in object space
@@ -125,8 +125,10 @@ def publish(obj, folder, name, material, color, limits, scale):
         if mesh.validate(verbose=True):
             raise RuntimeError('Mesh validation failed after collapse')
         mesh.materials.append(material(lod))
-        project_uv(mesh,scale)
         bake(obj,color,exposure)
+        if decorate:
+            decorate(mesh,lod)
+        unwrap(mesh,scale)
         path=Path(folder)/(name+'-'+str(lod)+'.glb')
         if mesh.validate(verbose=True):
             raise RuntimeError('Invalid data after baking')

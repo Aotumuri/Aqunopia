@@ -13,7 +13,7 @@ const morphs: Readonly<Record<string,readonly [number,Tint]>>={
   peony:[40,[1.11,.98,1.06]],
   indigo:[40,[.39,1.16,3.78]],
   gold:[40,[1.19,2.09,.63]],
-  sponge:[30,[1.11,.926,.78]],
+  sponge:[30,[1.,.878,.831]],
   fan:[20,[1.09,1.27,.83]],
   ember:[10,[1.27,.89,.72]],
   antler:[10,[1.04,1.96,1.16]],
@@ -28,9 +28,14 @@ export function outcrop(p:Vec,phase:number) {
 }
 
 const fields:Record<number,keyof typeof profiles>={
-  10:'branch',20:'fan',30:'sponge',40:'whorl',50:'lobe',140:'basket',
+  10:'branch',20:'fan',30:'sponge',210:'ochre',40:'whorl',50:'lobe',140:'basket',
 }
 const expansion=(base:number)=>base===40 ? 1.27 : 1
+
+function family(model:string,phase:number) {
+  if(model==='sponge' && ((phase>1.71 && phase<3.59) || phase>5.48)) return 210
+  return morphs[model]?.[0]
+}
 
 export function boundary(plant:Plant) {
   const {model,p,size,yaw,phase}=plant
@@ -40,7 +45,7 @@ export function boundary(plant:Plant) {
     const stone=outcrop(p,phase)
     if(stone!=='limestone') return envelope(p,profiles[stone],size,yaw)
   }
-  const base=morphs[model]?.[0]
+  const base=family(model,phase)
   if(!base || (!plant.fixed && size<.74)) return
   const variation=plant.fixed?1:1.085
   return envelope(p,profiles[fields[base]],size*expansion(base)*variation,yaw)
@@ -52,14 +57,16 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
   const {p,model,size,yaw,phase,tone}=plant
   const variant=morphs[model]
   if(!variant || (model!=='basket' && !inShelf(p))) return false
-  const extent=size*scale*expansion(variant[0])
+  const base=family(model,phase)
+  const extent=size*scale*expansion(base)
   const pixels=extent*r.canvas.height/(2*r.sy*Math.sqrt(Math.max(.01,distanceSq)))
   if(pixels<27 || !r.visible(p,extent*1.35)) return false
-  const [base,palette]=variant
+  const palette=variant[1]
   // Less exposed satellite growth includes russet and ochre morphs.
   const tint=model==='sponge' && !plant.fixed ?
     (phase>3.9 ? [.64,.43,1.63] : phase<1.6 ? [1.09,.41,.53] : [.74,1.29,.93]) : palette
-  const id=base+(pixels>164?0:pixels>66?1:2)
+  const coverage=pixels*(model==='sponge' ? .625 : 1.)
+  const id=base+(coverage>164?0:coverage>66?1:2)
   return r.assets.plant(id,sub(p,r.eye),yaw,extent,
     [tint[0]*tone,tint[1]*tone*(1+.28*Math.sin(phase)),tint[2]*tone*(1+.31*Math.cos(phase))],model==='fan')
 }

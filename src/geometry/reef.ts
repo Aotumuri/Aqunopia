@@ -87,8 +87,8 @@ function plates(lod: number, color: Color, seed: number) {
 function sponge(lod: number) {
   const mesh = new Mesh(), rnd = random(92)
   for(let i=0; i<(lod===2?3:6); i++) {
-    const c = polar(i*2.4,.12+rnd()*.19), r = .06+rnd()*.095
-    const h = .34+rnd()*.5
+    const c = polar(i*2.4,.051+rnd()*.082), r = .035+rnd()*.033
+    const h = .213+rnd()*.299
     const p: [number,number][] = [[r*.68,-.09],[r,.08],[r*1.02,h*.54],[r*.88,h*.9],
       [r,h*.964],[r*.86,h],[r*.67,h*.97],[r*.61,h*.85],[.001,h*.38]]
     const rings=lod===2 ? [p[0],p[2],p[5],p[7],p[8]] : p
@@ -96,10 +96,10 @@ function sponge(lod: number) {
       const [width,y]=rings[Math.round(v*(rings.length-1))]
       const a=u*TAU
       const d=1+.112*Math.sin(a*3+y*7)+.051*Math.cos(a*7+i)
-      const lean=scale(c,y*y*.94)
+      const lean=scale(c,y*1.73)
       const lift=y+.032*Math.sin(a*2+i)*y+.096*Math.cos(a-i)*y
       return add(add(c,lean),polar(a,width*d,lift))
-    },(u,v)=>v>.49 && v<.73 ? [1,.719,.356] : tint([.985,.403,.092],.73+.21*Math.sin(11*u+i)+.37*v),
+    },(u,v)=>v>.49 && v<.73 ? [1,.719,.356] : tint([.791,.413,.154],.73+.21*Math.sin(11*u+i)+.37*v),
       Mat.coral,{wrap:true,light:(_u,v)=>v>.77 ? .25 : .66+.53*v})
   }
   return mesh.finish()
