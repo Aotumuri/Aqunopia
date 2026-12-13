@@ -153,6 +153,14 @@ function supported(bed:Bed,p:Vec,size:number) {
 
 type Neighbours=(x:number,z:number)=>Garden
 
+// A stalk can colonise soft relief, but a steep face buries the lower
+// leaves on one side. Measure at the spread of an open crown.
+function escarpment({p:{x,y,z},size}:Plant,bed:Bed) {
+  const reach=size*.32,step=.302*size
+  return Math.abs(bed(x+reach,z)-y)>step || Math.abs(bed(x-reach,z)-y)>step ||
+    Math.abs(bed(x,z+reach)-y)>step || Math.abs(bed(x,z-reach)-y)>step
+}
+
 function sheltered(p:Plant,lookup:Neighbours) {
   // Match the widest deformed rock, including one grown outside this
   // tile. The largest deep outcrop has a scale of 7.32 m.
@@ -160,7 +168,8 @@ function sheltered(p:Plant,lookup:Neighbours) {
   for(let i=Math.floor((x-reach)/TILE);i<=Math.floor((x+reach)/TILE);i++)
     for(let j=Math.floor((z-reach)/TILE);j<=Math.floor((z+reach)/TILE);j++)
       for(const a of lookup(i,j).items) {
-        if(a.model!=='boulder' && a.model!=='pillar' && a.model!=='vent' && a.model!=='frost') continue
+        if(a.model!=='boulder' && a.model!=='pillar' && a.model!=='vent' && a.model!=='frost' &&
+          !(p.model==='bells' && a.model==='basket')) continue
         const span=(a.model==='boulder' || a.model==='pillar'?1.43:.71)*a.size+.54*p.size
         if((a.p.x-x)**2+(a.p.z-z)**2<span*span) return true
       }
@@ -188,7 +197,10 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
       garden=settle(garden,bed,stones)
     }
     const hidden=new Set<Vec>()
-    for(const p of garden.items) if(p.model==='basket' && sheltered(p,lookup)) hidden.add(p.p)
+    for(const p of garden.items) {
+      if(p.model==='bells' && (escarpment(p,bed) || sheltered(p,lookup))) hidden.add(p.p)
+      if(p.model==='basket' && sheltered(p,lookup)) hidden.add(p.p)
+    }
     if(!hidden.size) return garden
     return {...garden,items:garden.items.filter(o=>!hidden.has(o.p)),
       solids:garden.solids.filter(o=>!hidden.has(o.p))}
