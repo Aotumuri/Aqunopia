@@ -7,6 +7,7 @@ import { ground } from '../src/world/ground.ts'
 import { Grove } from '../src/world/grove.ts'
 import { Obstacles } from '../src/world/solids.ts'
 import { growTile } from '../src/world/garden.ts'
+import { branchingWake, solitaryWake } from '../src/geometry/wake.ts'
 import { anchorSize, forestPlant, frondLength, fronds, frondVisible, waterColumn } from '../src/world/kelp.ts'
 
 const seed=seedKey(OFFICIAL)
@@ -105,6 +106,30 @@ test('offscreen tissue in a shaft of light casts without a colour or journal cop
   renderer.shaded=false
   assert(fronds(renderer,a,1,1))
   assert.equal(copies.length,0)
+})
+
+test('the observer wake preserves local orientation throughout its falloff',()=>{
+  // The differential adds one outer product. Its determinant is
+  // 1 + dot(gradient, bend). Bound the negative part on each closed
+  // interval, including the extra give with distance from a lone stipe.
+  // The basal lift term is nonnegative, as is the vertical impulse.
+  const n=64
+  for(const wake of [branchingWake,solitaryWake]) {
+    const radius=Math.sqrt(wake.radius2)
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++) {
+      const w=1-(i/n)**2
+      const speed=4*w*(i+1)/n/radius
+      const hi=(j+1)/n
+      let gradient=speed,extra=0
+      if('support' in wake) {
+        const {support,span}=wake
+        const slack=1-support
+        gradient*=support+slack*hi**2*(3-2*hi)
+        extra=w*w*slack*6/span*hi*(1-j/n)
+      }
+      assert(wake.release*(Math.hypot(1,wake.lift)*gradient+extra)<1)
+    }
+  }
 })
 
 test('culling envelopes include all authored varieties, all tiers and the full current amplitude',async()=>{

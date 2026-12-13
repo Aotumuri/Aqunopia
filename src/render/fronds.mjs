@@ -1,3 +1,4 @@
+import { solitaryWake, branchingWake } from '../geometry/wake.ts'
 import * as T from 'three'
 import { curl, curledNormal } from './curl.mjs'
 import { flexAxis } from './feather.mjs'
@@ -28,6 +29,8 @@ function modify(shader,u) {
 }
 
 export function current(shader,u,solitary,blade=false) {
+  const wake=solitary?solitaryWake:branchingWake
+  const {support,span}=solitaryWake
   if(blade) shader.vertexShader='attribute vec4 _hinge;\n'+shader.vertexShader
   shader.uniforms.uFrame=u.uFrame
   shader.uniforms.uEye=u.uEye
@@ -60,15 +63,15 @@ export function current(shader,u,solitary,blade=false) {
       vec3 tangentX=vec3(1.,0.,0.)+35.15*shear;
       vec3 tangentZ=vec3(0.,0.,1.)-23.71*shear;
       tangentY.y+=1.;
-      // Water displaced by the visitor pushes nearby tissue back
-      // toward its stipe. Use one direction per instance to keep both
-      // edges of a blade together when the camera crosses its midline.
+      // A shoot bends away from the visitor. Farther out, the long
+      // free blade can turn with the current more easily than it can
+      // shorten. Give both edges the same sideways impulse.
       vec3 point=tissue+h*drift;
       vec3 delta=(instanceMatrix[3].xyz*rotation)+point*size;
       vec3 bend=vec3(0.);
       vec3 gradient=vec3(0.);
       float rr=dot(delta,delta);
-      const float reach2=${solitary?'6.25':'2.25'};
+      const float reach2=${wake.radius2};
       if(rr<reach2) {
         float height=clamp(-instanceMatrix[3].y/size,0.,1.);
         ${solitary?`
@@ -82,11 +85,15 @@ export function current(shader,u,solitary,blade=false) {
         vec2 water=vec2(.035+.047*sin(atEye),.024*sin(dot(root,vec2(217.,151.))+.873*clock-8.23*height+.747*response)+.006*sin(atEye));
         vec2 side=(instanceMatrix[3].xyz*rotation).xz+size*(spine+height*(vec3(water.x,0.,water.y)*rotation).xz);
         vec2 push=side*inversesqrt(.029+dot(side,side));
+        float spanwise=smoothstep(.28,${wake.onset},length(side));
+        float angle=-${wake.turn}*spanwise;
+        push=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*push;
+        float lift=${wake.lift}*spanwise;
         // Pin the basal centimetres even when the observer is above them.
         // Use the same local attenuation in the inverse transpose.
         float level=clamp((h*size-.034)/1.47,0.,1.);
         float flexible=level*level*(3.-2.*level);
-        bend=vec3(push.x,0.,push.y)*${solitary?'.981':'.512'};
+        bend=vec3(push.x,lift,push.y)*${wake.release};
         float weight=1.-rr/reach2;
         gradient=-4./reach2*weight*flexible*delta;
         gradient.y+=weight*weight*(6./1.47)*level*(1.-level);
@@ -95,10 +102,10 @@ export function current(shader,u,solitary,blade=false) {
         // The derivative is in the water frame, after the travelling wave.
         vec2 separation=delta.xz-side;
         float span=max(.001,length(separation));
-        float arc=clamp((span-.21)/2.46,0.,1.);
-        float give=.162+.838*arc*arc*(3.-2.*arc);
+        float arc=clamp((span-.21)/${span},0.,1.);
+        float give=${support}+${1-support}*arc*arc*(3.-2.*arc);
         gradient*=give;
-        gradient.xz+=weight*weight*flexible*(.838*6./2.46)*arc*(1.-arc)*separation/span;
+        gradient.xz+=weight*weight*flexible*(${1-support}*6./${span})*arc*(1.-arc)*separation/span;
         flexible*=give;`:''}
         point+=bend*(weight*weight*flexible/size);
       }

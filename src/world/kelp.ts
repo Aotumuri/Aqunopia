@@ -1,3 +1,4 @@
+import { branchingWake, solitaryWake } from '../geometry/wake.ts'
 import { clamp, dist2, offset, smooth, sub, type Vec } from '../core/math.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Plant } from './garden.ts'
@@ -50,7 +51,7 @@ export function frondLength(a:Plant,growth=1.) {
 // current and blade bend. Keep nearby visitor displacement conservative.
 export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|300,shadow=false) {
   const c=Math.cos(yaw),s=Math.sin(yaw)
-  const near=family===300?2.5:1.5
+  const near=Math.sqrt((family===300?solitaryWake:branchingWake).radius2)
   const covers=(x:number,y:number,z:number,radius:number)=>{
     const center=offset(p,h*(c*x+s*z),y*h,h*(c*z-s*x))
     if(shadow) return r.casts(center,radius*h)
