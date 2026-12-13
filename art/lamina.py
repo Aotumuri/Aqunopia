@@ -12,35 +12,40 @@ def pigment_image(name,linear):
 
 
 def lamina(lod,seed):
+    # Broad translucent sheet between winding raised ridges. Keep the
+    # runs longer than the dimples and the pitting at their junctions.
     h=(1024,512,256)[lod]
     w=h//4
     v,u=np.mgrid[0:h,0:w].astype('f')
     u/=w
     v/=h
-    a,b,c,d,e=[field(h,m,seed+m)[:,:w] for m in (11,36,81,179,h)]
+    a,b,c,d,e=[field(h,m,seed+m)[:,:w] for m in (7,21,67,211,h)]
     edge=abs(u-.5)*2.
-    # The folds bunch near the mouth. Long compressed cells interrupt
-    # the lines so they do not resolve into stripes when viewed end-on.
-    axis=u*15.2+.47*a+.252*b+.123*c+.039*d+.43*np.sin(v*16.+u*4.)
-    ridge=.5+.5*np.sin(axis*6.2832)
-    flap=.5+.5*np.cos((u*1.73+v*48.9+1.53*a+.71*b+.23*c+edge**3*1.45)*6.2832)
-    fold=ramp(.0,.346,v)*ramp(1.,.69,v)*(.47+.51*b)
-    sacs=ramp(.27,.751,.33*ridge+.32*flap+.22*c+.13*d)
-    warm=ramp(.11,.89,b*.19+a*.49+.08*d+.18*c+.06*sacs)
-    scar=ramp(.715,.877,.357*b+.36*c+.224*d+.059*e)
-    fringe=ramp(.821,.992,edge+.061*(c-.5))
-    wear=ramp(.26,.93,v)*ramp(.527,.823,b*.46+c*.33+d*.21)
-    light=paint((.113,.072,.003),(.342,.245,.018),warm)
-    light=paint(light,(.609,.446,.047),.35*fringe)
-    light=paint(light,(.214,.074,.008),wear*.742)
-    light=paint(light,(.527,.41,.139),scar*.41)
-    light*=(.916+.115*c+.073*e+.195*fold*sacs-.138*fold*ridge-.12*b)[:,:,None]
-    ridges=.183*a+.091*b+.083*c+.058*d+.021*e+.083*fringe-.094*scar
-    ridges+=fold*(.193*ridge+.067*flap+.204*sacs)+.057*edge*flap
-    normal=normal_map(ridges,h/337.)
-    normal=np.round(normal*94)/94
-    light=(np.round(np.sqrt(light)*108)/108)**2
-    return surface('m06',pigment_image('t00',light),0.,.429,image('t01',normal),.832)
+    arc=u+.021*np.cos(6.2832*(u*1.82+v*.975+.23*a))
+    bend=np.sin(6.2832*(6.531*v+2.1*u+.373*b+.72*a))
+    axis=arc*13.58+1.293*a+.731*b+.176*c+.031*d+.19*bend+.28*np.sin(18.*u+7.*v)
+    lines=.5+.5*np.cos(axis*6.2832)
+    fold=lines**2.11
+    cross=.5+.5*np.sin(6.2832*(50.5*v+1.38*a+.67*b+.34*c+.36*lines+.23*bend))
+    tight=ramp(.261,.773,.57*b+.313*c+.117*d)
+    crimp=(.19+.81*tight)*(.46*fold+.431*cross+.109*lines)
+    shoulder=ramp(.04,.321,v)*ramp(1.,.58,v)
+    fringe=ramp(.916,.992,edge+.013*(c-.5))
+    mouth=1.-ramp(.018,.109,v)
+    scars=ramp(.727,.835,.417*c+.26*b+.23*d+.093*e)
+    weather=ramp(.49,1.,v)*ramp(.42,.79,.46*a+.27*b+.18*c+.09*d)
+    stain=ramp(.075,.885,.41*a+.29*b+.194*c+.106*d)
+    pigment=paint((.083,.053,.009),(.258,.189,.036),stain)
+    pigment=paint(pigment,(.119,.044,.006),weather*.793)
+    pigment=paint(pigment,(.398,.287,.133),scars*.69)
+    pigment*=(1.228-.557*crimp+.059*e-.124*c-.18*mouth)[:,:,None]
+    pigment=paint(pigment,(.442,.336,.056),.59*fringe)
+    relief=.081*a+.037*b+.029*c+.012*d+.005*e-.049*scars
+    relief+=(.43+.57*shoulder)*(.279*crimp+.031*fold)+.061*fringe
+    normal=normal_map(relief,h/331.)
+    normal=np.round(normal*112)/112
+    light=(np.round(np.sqrt(pigment)*136)/136)**2
+    return surface('m06',pigment_image('t00',light),0.,.351,image('t01',normal),.936)
 
 
 def stem(lod,seed):

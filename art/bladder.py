@@ -62,11 +62,11 @@ def blade_axis(origin,theta,phase,reach,turn,elevation,drop,twist):
     # Transport a blade across a chain of short bends. A vertical leaf
     # has a vertical tangent but its cross-section stays fully open.
     def frame(t):
-        a=theta+turn*smooth(.0,1.,t)+.143*math.sin(phase+9.6*t)*t
+        a=theta+turn*smooth(.0,1.,t)+.204*math.sin(phase+7.1*t)*t
         pitch=elevation-drop*t+.184*math.sin(t*9.34+phase)*t
         along=radial(a)*math.cos(pitch)+Y*math.sin(pitch)
         side=radial(a+math.pi*.5)
-        angle=twist*t+.317*math.sin(phase+t*8.8)+.115*math.sin(25.*t+phase)
+        angle=twist*t+.414*math.sin(phase+t*7.1)+.051*math.sin(22.*t+phase)
         side=side*math.cos(angle)+side.cross(along)*math.sin(angle)
         return along,side,side.cross(along)
     path=[origin]
@@ -92,7 +92,7 @@ def margin(g,first,n,m,phase,age):
                 return Vector((x,y,-z))
             p=pos(a).lerp(pos(b),.63)
             vein=pos(a+inward).lerp(pos(b+inward),.63)
-            growth=(p-vein).normalized()*(.000138+.000081*wave)
+            growth=(p-vein).normalized()*(.000147+.000065*wave)
             tip=p+growth+(pos(b)-pos(a))*(.189+.065*wave)
             if tip.y>=1.: continue
             k,=g.points([tip])
@@ -102,13 +102,13 @@ def margin(g,first,n,m,phase,age):
 
 
 def blade(g,origin,theta,age,rng,afloat=False):
-    length=rng.uniform(.035,.069)*(.67+.59*math.sqrt(age))
-    width=rng.uniform(.00256,.00552)*(.75+.32*age)
+    length=rng.uniform(.032,.073)*(.702+.551*math.sqrt(age))
+    width=rng.uniform(.00278,.00591)*(.849+.31*age)
     shade=rng.uniform(.699,1.)
     turn=rng.uniform(-.84,.85)
     phase=rng.uniform(0,TAU)
     lift=rng.uniform(.87,1.39)-.16*age
-    curl=rng.uniform(.19,.93)+.76*age
+    curl=rng.uniform(.13,1.08)+1.139*age
     twist=rng.uniform(-2.31,2.08)
     size=rng.uniform(.77,1.165)
     if afloat:
@@ -124,19 +124,22 @@ def blade(g,origin,theta,age,rng,afloat=False):
     sunburn=blend((1.,.984,.601),(.678,.536,.248),age)
     frayed=smooth(.32,.93,age)*smooth(-.56,.24,math.sin(phase*1.6))
     def panel(u,v):
-        t=v*(1.-.117*frayed)
+        # Preserve a growing neck and asymmetric erosion on older ends.
+        # Keep the lip tangent to the bladder, even on a deeply bent frond.
         e=u*2.-1.
+        fray=.093+.048*math.sin(phase+e*2.387)+.019*math.cos(7.81*e-phase)
+        t=v*(1.-fray*frayed*smooth(.56,1.,v))
         _,span,normal=frame(t)
-        # A narrow mouth over the bladder, broad lower blade and
-        # ragged taper. The two margins grow independently.
-        ripple=math.sin(t*(27.+7.*shade)+phase+e*2.8)
-        wave=math.sin(63.*t+phase*1.3+e*1.51)
-        notch=smooth(.54,.99,math.sin(42.*t+phase*e+2.4*wave))
-        w=.024+math.sin(t*3.14159)**.719*(1.34-.747*t)
-        w*=1.+.059*ripple+.019*wave-.181*frayed*notch*e**4
-        arch=.347*e*e*(1.-.66*t)+.089*math.sin(7.4*u+phase+t*9.)
-        fall=arch+(.167*ripple+.061*wave)*(e*e+.10)
-        p=along(path,t)+(span*e+normal*fall)*(width*w)
+        swell=math.sin(t*(18.41+8.*shade)+phase+e*1.77)
+        ripple=math.sin(43.73*t+phase*1.3+e*2.61)
+        notch=smooth(.61,.99,math.sin(38.*t+phase*e+.81*ripple))
+        w=.027+math.sin(t*math.pi)**.531*(1.173-.462*t)
+        w*=1.+.032*swell+.016*ripple-.166*frayed*notch*e**4
+        # A curled lip rises off each flank of the centreline.
+        camber=.389*e*e*(1.-.62*t)+.159*math.sin(5.12*u+phase+t*5.2)
+        fall=camber+(.175*swell+.042*ripple)*(e*e+.058)
+        lateral=e+.047*math.sin(phase+10.17*t)*smooth(.0,.17,t)
+        p=along(path,t)+(span*lateral+normal*fall)*(width*w)
         if p.y>.989:
             p.y=.989+.009*math.tanh((p.y-.989)/.009)
         return p
@@ -144,7 +147,13 @@ def blade(g,origin,theta,age,rng,afloat=False):
         edge=abs(u*2.-1.)
         k=shade*(.923+.183*edge**3+.101*math.sin(phase+v*5.1+u))
         return blend(tuple(a*k for a in sunburn),(.51,.249,.077),frayed*smooth(.66,1.,v))
-    n,m=((7,43),(3,13),(1,5))[g.lod]
+    # Resolve wide, twisted leaves across their curvature. A short
+    # juvenile has fewer cells, even in a detailed standing crop.
+    spans=smooth(.00276,.00537,width)
+    curvature=.54*abs(twist)/2.31+.46*smooth(.36,2.04,curl)
+    extent=smooth(.028,.083,length)
+    n=(5+round(2.1*spans+.94*curvature),3,1)[g.lod]
+    m=(34+round(16*extent+9*curvature),11+round(4*extent+2*curvature),5+round(extent))[g.lod]
     first=len(g.verts)
     # Narrow ends cannot support seven spans in the packed mesh.
     # Terminate the two rows in fans. Keep torn ends as a blunt edge.
