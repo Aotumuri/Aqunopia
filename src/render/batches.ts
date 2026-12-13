@@ -13,6 +13,7 @@ export interface Instance {
   phase: number
   tone: number
   bank?: number
+  castShadow?: boolean
 }
 
 interface Group {
@@ -41,7 +42,7 @@ export class Batches {
     const {r} = this
     const {p,size,model} = item
     const distanceSq = dist2(p,r.eye)
-    const cast=r.casts(p,visibleSize*1.45)
+    const cast=item.castShadow!==false && r.casts(p,visibleSize*1.45)
     const inView=r.visible(p,visibleSize*1.45)
     if (distanceSq > (r.reach+visibleSize)**2 || (!cast && !inView)) return
     const ratio = distanceSq/(visibleSize*visibleSize)
