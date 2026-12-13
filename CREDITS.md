@@ -20,6 +20,21 @@ pigmentation, normal relief and roughness with local variation and deposits.
 | [rusty_metal_02_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_nor_gl_1k.jpg) | `995197a62cac6fbb000e6e6591a3330a3b77ef069c4ac58f505b586b9bdbd97b` |
 | [rusty_metal_02_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_rough_1k.jpg) | `178deb5896232f0498555676e55a3be1d6d197e2211d8d17cb8386a868bfd54a` |
 
+[**Concrete**](https://polyhaven.com/a/concrete) by **Rob Tuytel**, Poly Haven.
+Retrieved 2026-12-13 JST. [Poly Haven's license](https://polyhaven.com/license)
+and [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en)
+allow modification, commercial use, repository redistribution and web delivery
+without required attribution. Color and roughness are unchanged. Only the
+normal map's EXIF and editor application blocks were removed. Decoded RGB
+pixels match the original. Its distributed SHA-256 is
+`d920f30e2d8c97d4acff2e2e3e21a1960589aa4b8afb38551f7565d06db3b7df`.
+
+| Map, original 1024×1024 JPEG | SHA-256 |
+| --- | --- |
+| [concrete_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_diff_1k.jpg) | `046c0e2aebe31e6043a6bc074e779f6a345f1d823d0ca1c69446c5cabadefa8a` |
+| [concrete_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg) | `298a0e93040c9d76d239a894bdf28a9787755ea5f22baa068ffa8075369ee428` |
+| [concrete_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_rough_1k.jpg) | `0dc74e17295160cf2fc214bf22a57fddc68f261e2cbacebb706f5b3fa5d07458` |
+
 ## Development tools
 
 Checked on 2026-12-12 against the upstream license text. The tools below are unmodified, used only for development and excluded from the site. Their source or binary distributions are not vendored. Keep their original notices with any future redistribution.
