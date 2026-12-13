@@ -4,6 +4,7 @@ import { lighting } from './lights.ts'
 import { localSignature } from './occlusion.mjs'
 import { weather } from './deposits.mjs'
 import { pigment } from './pigment.mjs'
+import { glacial } from './glacial.mjs'
 import { gelatin } from './gel.mjs'
 import { illuminateBlade } from './blades.mjs'
 import { focusLight } from './surface.ts'
@@ -136,6 +137,16 @@ export function immerse(m,u,soft=false,swimming=false) {
   const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21' || m.name==='m24' || m.name==='m26')
   // Closed parts have no cutout or membrane to see from the inside.
   if(solid) m.side=T.FrontSide
+  const ice=!soft && !swimming && /^m4[0-2]$/.test(m.name)
+  if(ice) {
+    const sheet=m.name==='m42'
+    m.side=T.FrontSide
+    if(sheet) {
+      m.defines={...m.defines,USE_UV:1}
+      m.transparent=true
+      m.depthWrite=false
+    }
+  }
   const lens=!soft && !swimming && (m.name==='m22' || m.name==='m23')
   const guided=!soft && !swimming && m.name==='m25'
   if(guided) m.side=T.FrontSide
@@ -162,6 +173,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
     if(solid) weather(shader,m.name)
+    else if(ice) glacial(shader,m.name)
     else if(lens) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',diffuser)
     else if(guided) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',channel)
     else if(gel) gelatin(m,shader)
@@ -176,7 +188,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye?'opacity':'1.')+');')
   }
-  m.customProgramCacheKey=()=>solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

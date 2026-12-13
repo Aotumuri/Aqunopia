@@ -1,6 +1,10 @@
+import { coastalRock, rubble } from './coast.ts'
+
 // Slopes, erosion and plants share world coordinates with the bed.
 // Each spatial frequency closes at the floating-origin seam.
 export const substrate=`
+${coastalRock}
+${rubble}
 vec4 strata(vec3 p, vec3 w) {
   return texture(uAtlas,p.zy)*w.x + texture(uAtlas,p.xz)*w.y + texture(uAtlas,p.xy)*w.z;
 }
@@ -34,12 +38,13 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   float bedload=smoothstep(.2,.77,a.g*.51+a.r*.49);
   float fine=1.-smoothstep(.39,2.48,fwidth(phase));
   float settled=smoothstep(47.,192.,depth);
-  float dunes=fine*(.0029+.0072*bedload)*ripple*(1.-.79*settled);
+  float sorted=fine*(1.-.912*fragmentsAt(a,b,c)*(1.-smoothstep(13.,29.,length(vPoint))));
+  float dunes=sorted*(.0029+.0072*bedload)*ripple*(1.-.79*settled);
   float fragments=smoothstep(.57,.83,c.r+.35*(b.g-.5));
   float shell=smoothstep(.53,.86,c.g+.38*(c.a-.5));
   float fines=clamp(.809+.12*b.a+.121*c.a+.094*b.r,.78,1.19);
   vec3 sand=mix(vec3(1.07,.89,.705),vec3(1.018,.982,.851),a.r+.135*c.g);
-  sand*=fines*(.814+.132*b.g+.085*c.r+.087*bedload-.12*fragments+.031*ripple*fine);
+  sand*=fines*(.814+.132*b.g+.085*c.r+.087*bedload-.12*fragments+.031*ripple*sorted);
   sand+=vec3(.12,.074,.044)*shell;
   // At depth quiet water leaves fines, detritus and isolated grains
   // on top of the coarser mobile bed.
@@ -69,6 +74,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   float sandy=dunes+.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
   n=carved(p,n,mix(sandy,depthField,rock));
   gloss=mix(.015,.036,rock);
-  return mix(sand,mineral*(vMat==1?vColor*2.16:vec3(1.)),rock);
+  vec3 color=mix(sand,mineral*(vMat==1?vColor*2.16:vec3(1.)),rock);
+  return scree(p,color,n,gloss,a,b,c,rock);
 }
 `

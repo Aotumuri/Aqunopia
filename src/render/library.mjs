@@ -123,6 +123,8 @@ export class Library {
     this.volume=new Volume(uniforms,this)
     this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)
     this.minerals=new Surfaces(uniforms,urls.minerals,read,this,undefined,'uStone')
+    this.coast=new Surfaces(uniforms,urls.coast,read,this,undefined,'uCoast')
+    this.sediment=new Surfaces(uniforms,urls.sediment,read,this,undefined,'uSediment')
     this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
@@ -131,6 +133,8 @@ export class Library {
     this.frame++
     this.surfaces.expire(this.frame)
     this.minerals.expire(this.frame)
+    this.coast.expire(this.frame)
+    this.sediment.expire(this.frame)
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
@@ -211,6 +215,12 @@ export class Library {
     return rec
   }
 
+  shelf(cold,depth,clearance) {
+    if(cold<.325 || depth>93 || clearance>39) return
+    this.sediment.use(this.frame)
+    if(cold>.48 && clearance<27) this.coast.use(this.frame)
+  }
+
   group(rec,sway) {
     return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null)
   }
@@ -224,6 +234,7 @@ export class Library {
     const rec=this.request(id,kind)
     if(!rec) return false
     if(kind==='rigid' && id%10===0) {
+      if(id===160 || id===170 || id===180) this.coast.use(this.frame)
       if(rec.assets.alloy) this.surfaces.use(this.frame)
       if(rec.assets.masonry) this.minerals.use(this.frame)
     }
@@ -314,6 +325,9 @@ export class Library {
     this.volume.generation=0
     this.surfaces.release()
     this.minerals.release()
+    this.coast.release()
+    this.sediment.release()
+    this.coast.transferred=this.sediment.transferred=0
     this.images.transferred=this.surfaces.transferred=this.minerals.transferred=0
     this.requests=this.loadedBytes=this.failures=0
   }

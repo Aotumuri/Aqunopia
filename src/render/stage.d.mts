@@ -27,6 +27,9 @@ export class Stage {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly volume: { readonly bytes: number, readonly generation: number }
     readonly images: { readonly bytes: number, readonly transferred: number }
+    shelf(cold:number,depth:number,clearance:number):void
+    readonly coast: { readonly bytes: number, readonly transferred: number }
+    readonly sediment: { readonly bytes: number, readonly transferred: number }
     readonly minerals: { readonly bytes: number, readonly transferred: number }
     readonly surfaces: { readonly bytes: number, readonly transferred: number }
     readonly pending: number, readonly requests: number, readonly failures: number
