@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { collect, darkGain, fixture, localWeight, type Light } from '../src/render/lights.ts'
+import { collect, cone, darkGain, fixture, localWeight, penumbra, type Light } from '../src/render/lights.ts'
 import { vec } from '../src/core/math.ts'
 
 test('local lighting is camera relative, bounded, and continuous at a ranking tie',()=>{
@@ -26,6 +26,34 @@ test('a fixed beam rebases its aim and hands off through a continuous zero',()=>
     assert.deepEqual(choose(k*3)?.target,vec(k,-1,1))
   }
   assert.equal(fixture(collect([{...a,aim:undefined}],a.p)),undefined)
+})
+
+test('a projector preserves its cone as the shadow passes to a second source',()=>{
+  const x=2**32
+  const a:Light={p:vec(x,7,0),aim:vec(x,7,-3),color:[1,.72,.16],reach:15,halfAngle:.84}
+  const b:Light={...a,p:vec(x+18,7,0),aim:vec(x+19,8,2),halfAngle:undefined}
+  function sample(offset:number) {
+    const lights=collect([a,b],vec(x+offset,7,0))
+    const custom=lights.find(l=>l.halfAngle!==undefined)!
+    const pool=lights.find(l=>l!==custom)!
+    assert.equal(cone(pool),undefined)
+    const weights=cone(custom)!
+    const response=(angle:number)=>Math.sin(angle)*weights[0]+Math.cos(angle)*weights[2]+weights[3]
+    assert(Math.abs(response(.84))<1e-6)
+    assert(Math.abs(response(.84*(1-penumbra))-1)<1e-6)
+    assert(response(0)>1 && response(Math.PI)<0)
+    return fixture(lights)
+  }
+  assert.equal(sample(2)?.halfAngle,.84)
+  assert.equal(sample(9),undefined)
+  assert.equal(sample(14)?.target.y,1)
+  assert.equal(cone(collect([{...a,aim:a.p}],a.p)[0]),undefined)
+  assert.equal(cone(collect([{...a,halfAngle:1e-11}],a.p)[0]),undefined)
+  for(let i=0;i<12;i++){
+    const gap=8.99-i*.192
+    const change=Math.abs((sample(gap)?.fade??0)-(sample(gap-.192)?.fade??0))
+    assert(change<.123)
+  }
 })
 
 test('the view fill reaches zero before a nearby beam and does not flash back at a tie',()=>{

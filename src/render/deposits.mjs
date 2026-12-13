@@ -33,8 +33,6 @@ vec3 particulate=vec3(grit.ar,dust.a)-.5;
 normal=normalize(normal+mat3(viewMatrix)*(erosion*(.08+.27*tarnish)+particulate*(.046+.256*silt)));
 `
 
-// Evaluate selected local emitters with the same physical BRDF as the
-// main light. An extended source has finite radiance at its center.
 const surrounding=`
 if(uGridScale.x>0.) {
   vec3 lit=sampleVolume(relativePosition+topNormal*1.87);
@@ -42,21 +40,6 @@ if(uGridScale.x>0.) {
   vec3 indirect=max(.067*lit,.45*lit-.32*shade);
   reflectedLight.indirectDiffuse+=material.diffuseColor*indirect;
   reflectedLight.indirectSpecular+=material.specularColor*indirect*(.49+.4*roughnessFactor);
-}
-for(int j=0;j<uCount;j++) {
-  vec4 region=uLights[j];
-  vec3 towards=(region.xyz-relativePosition)*region.w;
-  float d2=dot(towards,towards);
-  if(d2<1.43) {
-    directLight.direction=mat3(viewMatrix)*(towards*inversesqrt(max(.000001,d2)));
-    float energy=6.81*(1.-smoothstep(.36,1.43,d2))/(1.+22.*d2);
-    if(j==uFixture) energy*=1.-.94*uFixtureWeight;
-    directLight.color=uColors[j]*energy;
-    directLight.visible=true;
-    RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,
-      geometryClearcoatNormal,material,reflectedLight);
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*directLight.color*.036;
-  }
 }
 `
 

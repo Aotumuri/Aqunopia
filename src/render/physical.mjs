@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { uniforms, optics } from './water.ts'
-import { defaultHalfAngle, lighting } from './lights.ts'
+import { defaultHalfAngle, falloff, lighting, peakIntensity, penumbra, reachScale } from './lights.ts'
 import { localSignature } from './occlusion.mjs'
 import { rind } from './rind.mjs'
+import { fixtures } from './fixtures.mjs'
 import { weather } from './deposits.mjs'
 import { reefskin } from './reefskin.mjs'
 import { silver } from './silver.mjs'
@@ -209,6 +210,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   }
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
+    fixtures(shader,solid)
     if(ledge) rind(shader)
     else if(solid) weather(shader,m.name)
     else if(ice) glacial(shader,m.name)
@@ -261,7 +263,7 @@ export class Rig {
   ambient=new T.HemisphereLight(0x9ddfff,0x334452)
   sun=new T.DirectionalLight()
   lamp=new T.SpotLight(0xfff7df,0,44,.619,.79,1.53)
-  key=new T.SpotLight(0xffffff,0,13,defaultHalfAngle,.63,1.78)
+  key=new T.SpotLight(0xffffff,0,13,defaultHalfAngle,penumbra,falloff)
   fill=new T.PointLight(0xffffff,0,14,1.8)
   map=environment()
 
@@ -352,8 +354,8 @@ export class Rig {
     key.position.fromArray(u.uLights.value,i*4)
     key.target.position.copy(u.uAim.value)
     key.color.fromArray(u.uColors.value,i*3)
-    key.distance=1.26/u.uLights.value[i*4+3]
-    key.intensity=u.uFixtureWeight.value*Math.min(480,.74*key.distance**1.67)
+    key.distance=reachScale/u.uLights.value[i*4+3]
+    key.intensity=u.uFixtureWeight.value*peakIntensity(key.distance)
     fill.intensity=0
     return 0
   }
@@ -369,6 +371,8 @@ export class Rig {
     key.target.position.y+=1.52
     const lights=[]
     for(let i=0;i<u.uCount.value;i++) {
+      // Explicit projectors already illuminate the material directly.
+      if(u.uPeaks?.value[i]>0) continue
       const p=new T.Vector3().fromArray(u.uLights.value,i*4)
       const radius=1/u.uLights.value[i*4+3]
       const color=new T.Color().fromArray(u.uColors.value,i*3)

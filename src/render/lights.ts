@@ -1,9 +1,22 @@
 import { distance, length, smooth, sub, type Color, type Vec } from '../core/math.ts'
 
-export interface Light { p: Vec, color: Color, reach: number, aim?: Vec, halfAngle?: number, indirect?: boolean }
+export interface Light {
+  p: Vec
+  color: Color
+  reach: number
+  // Aim alone orients the local shadow within a broad pool. A measured
+  // half angle defines a projector even when its shadow is out of range.
+  aim?: Vec
+  halfAngle?: number
+  indirect?: boolean
+}
 // Spot light cone from axis to rim, in radians. The same key is reused
 // for the camera-selected fill between fixed sources.
 export const defaultHalfAngle=1.29
+export const falloff=1.78
+export const penumbra=.63
+export const reachScale=1.26
+export const peakIntensity=(range:number)=>Math.min(480,.74*range**1.67)
 const limit=6
 
 // Fade through the seventh influence at the edge of the active set. A
@@ -26,11 +39,26 @@ export function collect(lights: Light[],eye: Vec) {
   }))
 }
 
+// Encode the soft edge as an affine transform of the cone cosine.
+// One 4D dot in the receiver then gives 0 at the outer edge and 1
+// on the inner rim, independent of which source owns the depth map.
+export function cone(light:ReturnType<typeof collect>[number]) {
+  if(!light.target || light.halfAngle===undefined) return
+  const v=sub(light.target,light.point)
+  const d=length(v),angle=light.halfAngle
+  if(d<.0001 || !(angle>0 && angle<Math.PI/2)) return
+  const rim=Math.cos(angle)
+  const width=Math.cos(angle*(1-penumbra))-rim
+  if(width<=Number.EPSILON) return
+  const scale=-1/(width*d)
+  return [v.x*scale,v.y*scale,v.z*scale,-rim/width]
+}
+
 // Fade the camera-selected fill before a fixed beam takes over. The
 // distance field is independent of illumination rank and aim ties.
-export function localWeight(sources: Light[],eye: Vec) {
+export function localWeight(sources: Light[],eye: Vec,shadows=true) {
   let nearest=Infinity
-  for(const s of sources) if(s.aim && !s.indirect)
+  for(const s of sources) if(s.aim && !s.indirect && (shadows || s.halfAngle!==undefined))
     nearest=Math.min(nearest,distance(eye,s.p))
   return smooth(18,30,nearest)
 }
@@ -70,9 +98,12 @@ export function fixture(points: ReturnType<typeof collect>) {
     } else next=Math.min(next,d)
   }
   if(index<0 || best>=18) return
-  const fade=Math.min(1,(18-best)/5,(next-best)/1.9)
-  if(fade<=0) return
   const {target,halfAngle}=points[index]
+  // At 4.65 m/s between facing emitters, the gap changes twice as
+  // fast as the eye moves. Give a narrow shadow about half a second.
+  const handoff=halfAngle===undefined?1.9:4.73
+  const fade=Math.min(1,(18-best)/5,(next-best)/handoff)
+  if(fade<=0) return
   return {index,fade:fade*fade*(3-2*fade),target:target!,halfAngle}
 }
 
