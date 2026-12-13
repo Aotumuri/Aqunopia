@@ -27,10 +27,11 @@ test('established fronds attach to the bed even on a slope and fit the water col
 })
 
 test('the canopy remains detailed when the holdfast is far beneath the eye',()=>{
-  const a=giant.find(a=>a.size>14)!
+  const a=giant.find(a=>a.size>14 && a.model==='canopy')!
+  const reach=frondLength(a)
   const calls=[]
   const renderer={
-    eye:vec(a.p.x,a.p.y+frondLength(a)-.7,a.p.z),sy:.62,canvas:{height:960},
+    eye:vec(a.p.x+.35*reach*Math.cos(a.yaw),a.p.y+reach-.7,a.p.z-.35*reach*Math.sin(a.yaw)),sy:.62,canvas:{height:960},
     assets:{plant(id,p,yaw,size,tint,flex){calls.push({id,p,yaw,size,tint,flex});return true}},
     visible:()=>true,
   }
@@ -40,19 +41,30 @@ test('the canopy remains detailed when the holdfast is far beneath the eye',()=>
   assert(tall.length>=3)
   assert(tall.every(o=>o.size>0 && o.p.y<0 && o.tint.every(Number.isFinite)))
   assert(new Set(tall.map(o=>o.yaw)).size===tall.length)
+  const single=giant.find(a=>a.size>12 && a.model==='kelp')!
+  const span=frondLength(single)
+  renderer.eye=vec(single.p.x,single.p.y+.957*span,single.p.z)
+  calls.length=0
+  assert(fronds(renderer,single,1,1))
+  assert.deepEqual(calls.filter(o=>o.flex).map(o=>o.id),[300])
+  renderer.eye.y=single.p.y+.49*span
+  renderer.eye.x+=8
+  calls.length=0
+  assert(fronds(renderer,single,1,1))
+  assert.deepEqual(calls.filter(o=>o.flex).map(o=>o.id),[301])
   calls.length=0
   renderer.visible=()=>false
   assert(fronds(renderer,a,1,1))
   assert.equal(calls.length,0)
 })
 
-test('culling envelopes include both authored varieties, all tiers and the full current amplitude',async()=>{
-  for(const id of [70,71,72,80,81,82]) {
+test('culling envelopes include all authored varieties, all tiers and the full current amplitude',async()=>{
+  for(const id of [70,71,72,80,81,82,300,301,302]) {
     const root=await load(id)
     root.updateMatrixWorld(true)
     const envelopes=[]
     const view={visible:(p,r)=>{ envelopes.push({p,r});return false }}
-    frondVisible(view,vec(),1,0,id<80)
+    frondVisible(view,vec(),1,0,id<80?70:id<90?80:300)
     assert.equal(envelopes.length,3)
     root.traverse(part=>{
       if(!part.isMesh) return
@@ -72,7 +84,7 @@ test('culling envelopes include both authored varieties, all tiers and the full 
 
 test('quantized floats, serrations and tapered blade tips keep finite surface area',async()=>{
   const [a,b,c]=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
-  for(const id of [70,71,72,80,81,82]) {
+  for(const id of [70,71,72,80,81,82,300,301,302]) {
     const root=await load(id),materials=new Set()
     root.traverse(o=>{
       if(!o.isMesh) return
@@ -85,6 +97,6 @@ test('quantized floats, serrations and tapered blade tips keep finite surface ar
         assert(b.cross(c).lengthSq()>1e-30,'degenerate triangle in '+id+' at '+i)
       }
     })
-    assert.deepEqual(materials,new Set(['m06','m07']))
+    assert.deepEqual(materials,new Set(id>=300?['m61','m62']:['m06','m07']))
   }
 })

@@ -26,7 +26,7 @@ function modify(shader,u) {
   `)
 }
 
-function current(shader,u) {
+function current(shader,u,solitary) {
   shader.uniforms.uFrame=u.uFrame
   shader.uniforms.uEye=u.uEye
   shader.vertexShader='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+shader.vertexShader
@@ -38,18 +38,25 @@ function current(shader,u) {
       vec2 root=(instanceMatrix[3].xz+uEye.xz)*.001533980788;
       float h=max(0.,position.y);
       float clock=uFrame.x;
+      float size=max(.01,length(instanceMatrix[1].xyz));
+      mat3 rotation=mat3(instanceMatrix)*(1./size);
+      float response=rotation[0].x-.527*rotation[0].z;
       float phase=dot(root,vec2(135.,-81.))+.627*clock-3.67*h;
-      float swirl=dot(root,vec2(217.,151.))+.873*clock-8.23*h;
-      float ripple=dot(root,vec2(571.,413.))+1.796*clock-34.71*h+12.15*position.x;
+      float swirl=dot(root,vec2(217.,151.))+.873*clock-8.23*h+.747*response;
+      // A shorter travelling wave curls adjacent vanes at different phases.
+      // Use the material position so it stays continuous across joints.
+      float ripple=dot(root,vec2(571.,413.))+1.796*clock-34.71*h+
+        35.15*position.x-23.71*position.z+2.81*response;
       vec3 sinP=sin(vec3(phase,swirl,ripple));
       vec3 cosP=cos(vec3(phase,swirl,ripple));
       vec2 flow=vec2(.035+.047*sinP.x+.0036*sinP.z,.024*sinP.y+.006*sinP.x);
       vec2 slope=flow+h*vec2(-.17249*cosP.x-.124956*cosP.z,-.19752*cosP.y-.02202*cosP.x);
-      float size=max(.01,length(instanceMatrix[1].xyz));
-      mat3 rotation=mat3(instanceMatrix)*(1./size);
       vec3 drift=vec3(flow.x,0.,flow.y)*rotation;
       vec3 tangentY=vec3(slope.x,0.,slope.y)*rotation;
-      vec3 tangentX=vec3(h*.04374*cosP.z,0.,0.)*rotation;
+      vec3 shear=vec3(h*.0036*cosP.z,0.,0.)*rotation;
+      vec3 tangentX=vec3(1.,0.,0.)+35.15*shear;
+      vec3 tangentZ=vec3(0.,0.,1.)-23.71*shear;
+      tangentY.y+=1.;
       // Water displaced by the visitor pushes nearby tissue back
       // toward its stipe. Use one direction per instance to keep both
       // edges of a blade together when the camera crosses its midline.
@@ -58,34 +65,62 @@ function current(shader,u) {
       vec3 bend=vec3(0.);
       vec3 gradient=vec3(0.);
       float rr=dot(delta,delta);
-      if(rr<2.25) {
+      const float reach2=${solitary?'6.25':'2.25'};
+      if(rr<reach2) {
         float height=clamp(-instanceMatrix[3].y/size,0.,1.);
-        vec2 spine=vec2(.058*height+.187*smoothstep(.83,1.,height),.008*height);
+        ${solitary?`
+        // Project the single supporting stipe, including its terminal
+        // float. Do not treat the long horizontal vanes as a trunk.
+        height=min(height,.966);
+        vec2 spine=height*vec2(.068*height+.026*sin(7.2*height)+.004*sin(17.31*height),
+          .019*cos(9.8*height)+.007*sin(12.3*height));`:`
+        vec2 spine=vec2(.058*height+.187*smoothstep(.83,1.,height),.008*height);`}
         float atEye=dot(root,vec2(135.,-81.))+.627*clock-3.67*height;
-        vec2 water=vec2(.035+.047*sin(atEye),.024*sin(dot(root,vec2(217.,151.))+.873*clock-8.23*height)+.006*sin(atEye));
+        vec2 water=vec2(.035+.047*sin(atEye),.024*sin(dot(root,vec2(217.,151.))+.873*clock-8.23*height+.747*response)+.006*sin(atEye));
         vec2 side=(instanceMatrix[3].xyz*rotation).xz+size*(spine+height*(vec3(water.x,0.,water.y)*rotation).xz);
         vec2 push=side*inversesqrt(.029+dot(side,side));
-        bend=vec3(push.x,0.,push.y)*.497*smoothstep(.0,.98,height*size);
-        float weight=1.-rr/2.25;
-        gradient=-4./2.25*weight*delta;
-        point+=bend*(weight*weight/size);
+        // Pin the basal centimetres even when the observer is above them.
+        // Use the same local attenuation in the inverse transpose.
+        float level=clamp((h*size-.034)/1.47,0.,1.);
+        float flexible=level*level*(3.-2.*level);
+        bend=vec3(push.x,0.,push.y)*${solitary?'.981':'.512'};
+        float weight=1.-rr/reach2;
+        gradient=-4./reach2*weight*flexible*delta;
+        gradient.y+=weight*weight*(6./1.47)*level*(1.-level);
+        ${solitary?`
+        // Long trailing straps yield further than the buoyant support.
+        // The derivative is in the water frame, after the travelling wave.
+        vec2 separation=delta.xz-side;
+        float span=max(.001,length(separation));
+        float arc=clamp((span-.21)/2.46,0.,1.);
+        float give=.162+.838*arc*arc*(3.-2.*arc);
+        gradient*=give;
+        gradient.xz+=weight*weight*flexible*(.838*6./2.46)*arc*(1.-arc)*separation/span;
+        flexible*=give;`:''}
+        point+=bend*(weight*weight*flexible/size);
       }
   `).replace('#include <begin_vertex>',`
     #include <begin_vertex>
     transformed=point;
   `).replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
-    objectNormal.xy-=vec2(dot(objectNormal,tangentX),dot(objectNormal,tangentY));
+    mat3 cofactor=mat3(cross(tangentY,tangentZ),cross(tangentZ,tangentX),cross(tangentX,tangentY));
+    objectNormal=cofactor*objectNormal;
     objectNormal-=gradient*dot(objectNormal,bend)/(1.+dot(gradient,bend));
+    #ifdef USE_TANGENT
+      objectTangent=mat3(tangentX,tangentY,tangentZ)*objectTangent;
+      objectTangent+=bend*dot(gradient,objectTangent);
+    #endif
   `)
 }
 
 export function flexible(material,u) {
-  const stipe=material.name==='m06' || material.name==='m07'
+  const solitary=material.name==='m61' || material.name==='m62'
+  const stipe=solitary || material.name==='m06' || material.name==='m07'
   const tips=material.name==='m60'
   const colony=material.name==='m59' || tips
-  const deform=colony?(shader,u)=>flexAxis(shader,u,tips):stipe?current:modify
-  const key=colony?tips?'-feeding':'-axis':stipe?'-flow':'-flex'
+  const deform=colony?(shader,u)=>flexAxis(shader,u,tips):stipe?(shader,u)=>current(shader,u,solitary):modify
+  const key=colony?tips?'-feeding':'-axis':solitary?'-crown':stipe?'-flow':'-flex'
   const apply=material.onBeforeCompile
   const program=material.customProgramCacheKey()
   material.onBeforeCompile=(shader,r)=>{

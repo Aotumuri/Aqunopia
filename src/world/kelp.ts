@@ -20,6 +20,22 @@ export function forestPlant(a:Plant) {
   return (a.model==='kelp' || a.model==='canopy') && range(a.p)<39
 }
 
+// A solitary stipe carries its entire crown at the surface. Aim
+// detail at that float and its trailing blades. A diver passing a few
+// centimetres from the lower stalk still needs a round cross-section.
+function bull(r:Renderer,a:Plant,base:Vec,scale:number,projection:number) {
+  const heading=Math.cos(a.yaw),cross=-Math.sin(a.yaw)
+  const head=offset(base,heading*.086*scale,.966*scale,cross*.086*scale)
+  const tip=Math.hypot(head.x,head.y,head.z)
+  const h=clamp(-base.y/scale)
+  const dx=scale*(.068*h*h+.026*h*Math.sin(7.2*h)+.004*h*Math.sin(17.31*h))
+  const strand=Math.hypot(base.x+heading*dx,base.y+scale*h,base.z+cross*dx)
+  const pixels=projection*scale/Math.max(.23,tip-.11*scale)
+  const width=.0012*projection*scale/Math.max(.15,strand)
+  const tier=pixels>3440 || width>21?0:pixels>975 || width>3.5?1:2
+  return r.assets.plant(300+tier,base,a.yaw,scale,[a.tone,.942*a.tone,.73+.137*Math.sin(a.phase)],true)
+}
+
 export function anchorSize(a:Plant) {
   return .512+.029*a.size
 }
@@ -32,15 +48,19 @@ export function frondLength(a:Plant,growth=1.) {
 // Three overlapping envelopes cover the base, the tall midsection and
 // the curved reach of the canopy. One sphere around the entire plant
 // includes many stems behind an upward-facing camera.
-export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,crown:boolean) {
+export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|300) {
   if(r.visible(offset(p,0,.186*h,0),.272*h)) return true
   if(r.visible(offset(p,0,.537*h,0),.282*h)) return true
-  const bend=(crown?.247:.13)*h
-  return r.visible(offset(p,Math.cos(yaw)*bend,.854*h,-Math.sin(yaw)*bend),(crown?.431:.326)*h)
+  const solitary=family===300
+  const bend=(solitary?.128:family===70?.247:.13)*h
+  const top=(solitary?.918:.854)*h
+  const radius=(solitary?.278:family===70?.431:.326)*h
+  return r.visible(offset(p,Math.cos(yaw)*bend,top,-Math.sin(yaw)*bend),radius)
 }
 
 export function fronds(r:Renderer,a:Plant,fade:number,growth:number) {
   if(!forestPlant(a)) return false
+  if(fade<=0) return true
   const foot=offset(a.p,0,.31,0)
   const radius=anchorSize(a)
   const root=offset(foot,0,.243*radius,0)
@@ -55,6 +75,10 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number) {
     const lod=image>175?0:image>59?1:2
     r.assets.plant(60+lod,sub(foot,r.eye),a.yaw,radius,[a.tone,.95,1.04])
   }
+  if(a.model==='kelp') {
+    if(!frondVisible(r,root,height,a.yaw,300)) return true
+    return bull(r,a,base,height*fade,projection)
+  }
   const count=a.size>12?5:a.size>7?4:3
   let submitted=false,requested=false
   for(let i=0;i<count;i++) {
@@ -62,12 +86,12 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number) {
     const maturity=.5+.5*Math.sin(a.phase+3.41*i)
     const spread=.206*smooth(8,16,a.size)*smooth(.24,.96,maturity)
     const scale=height*(i===0?1:Math.min(1,.678+.307*maturity+spread))
-    const family=(a.model==='canopy')===(i%2===0)?70:80
+    const family=i%2===0?70:80
     const h=clamp(-base.y/scale)
     const sweep=scale*(.052*h+(family===70?.307:.106)*smooth(.828,1,h))
     const center=offset(root,Math.cos(yaw)*sweep,h*scale,-Math.sin(yaw)*sweep)
     const distance=Math.sqrt(dist2(center,r.eye))
-    if(distance>reach+56 || !frondVisible(r,root,scale,yaw,family===70)) continue
+    if(distance>reach+56 || !frondVisible(r,root,scale,yaw,family)) continue
     // LOD is based on the width of a blade viewed from the nearest
     // point in the column, even when the holdfast lies far below.
     const pixels=projection*.0098*scale/Math.max(.23,distance)
