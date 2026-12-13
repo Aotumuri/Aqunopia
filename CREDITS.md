@@ -285,3 +285,15 @@ informed branch thickness, branching angles and the appearance of feeding
 polyps. Distinct species informed the design. Rights remain with their
 respective owners. Reference only, no photography or extracted textures
 in the source or distribution.
+
+Lyretail anthias studies, 2026-12-13. [Australian Museum](https://australian.museum/learn/animals/fishes/orange-basslet-pseudanthias-squamipinnis/),
+[Fishes of Australia](https://fishesofaustralia.net.au/home/species/4402)
+and [FishBase](https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=583&genusname=Pseudanthias&speciesname=squamipinnis)
+informed scale, sex differences, fin counts and schooling. Observed the
+natural light and anatomical relationships in Phillip Colla's OceanLight
+[11798](https://www.oceanlight.com/spotlight.php?img=11798) and
+[11797](https://www.oceanlight.com/spotlight.php?img=11797), and
+[僕らむの魚図鑑](https://www.my-divingram.com/fish/anthias/Pseudanthias_squamipinnis).
+All reference images remain the property of their creators. No image or
+extracted photographic data is included. Meshes, pigments, rig and motion
+are original.

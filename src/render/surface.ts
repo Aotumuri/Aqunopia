@@ -44,9 +44,10 @@ void main() {
     const bool silver=false;
 #endif
     bool grazer=mat>=5 && mat<=7 && flex.y==8.;
+    bool basslet=mat>=5 && mat<=7 && flex.y==10.;
     bool paddle=mat==8 && flex.y==9.;
     if(grazer) vUv.xy=point.xy;
-    if(silver || grazer) {
+    if(silver || grazer || basslet) {
       // Small-angle envelope of the seven linked axial rotations. Use
       // the live stroke and roll, including when a swimmer is slowing.
       float d=max(0.,.23-p.x);
@@ -111,7 +112,7 @@ void main() {
     vec2 b = vec2(cos(pose.y),sin(pose.y));
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
-    if(!silver && !grazer && !paddle) vColor *= pose.w;
+    if(!silver && !grazer && !basslet && !paddle) vColor *= pose.w;
     if(mat==20) {
       ${sway}
     } else if(mat==3 || mat==17) {

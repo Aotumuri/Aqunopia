@@ -59,7 +59,7 @@ class Fish:
                 seal=True,uv=lambda u,v:(v,u))
 
 
-def ocular(g,center,axis,radius,iris,dark,base):
+def ocular(g,center,axis,radius,iris,dark,base,pupil_scale=1.):
     """Socket, limbal ring, tapering iris fibres and a convex clear pupil."""
     z=Vector(axis).normalized()
     y=Vector((0,1,0))
@@ -72,7 +72,7 @@ def ocular(g,center,axis,radius,iris,dark,base):
     ring([(1.064,.04),(1.016,.18),(.939,.218),(.914,.18),(.85,.14)],dark)
     def point(u,v):
         a=u*TAU
-        r=(.435+.524*v)*radius
+        r=(.435*pupil_scale+(.959-.435*pupil_scale)*v)*radius
         return center+(x*math.cos(a)+y*math.sin(a))*r+z*((.356-.157*v*v)*radius)
     def tint(u,v):
         angle=TAU*u
@@ -85,13 +85,13 @@ def ocular(g,center,axis,radius,iris,dark,base):
     def pupil(u,v):
         a=u*TAU
         b=(v-.5)*3.14
-        cap=x*(.477*math.cos(a)*math.cos(b))+y*(.515*math.sin(b))
+        cap=pupil_scale*(x*(.477*math.cos(a)*math.cos(b))+y*(.515*math.sin(b)))
         return center+radius*(cap+z*(.312-.188*math.sin(a)*math.cos(b)))
     g.patch((46,26,14)[g.lod],(24,13,7)[g.lod],LENS,pupil,
             lambda u,v:(.0014,.0027,.0041),seal=True)
 
 
-def cover(g,body,index,side,margin,reach,hinge,hue):
+def cover(g,body,index,side,margin,reach,hinge,hue,crease=(.028,.009,.008),ridge=True):
     """Protect the branchial cavity with a separately moving bony plate."""
     def point(u,v):
         x,y=margin(u)
@@ -99,16 +99,16 @@ def cover(g,body,index,side,margin,reach,hinge,hue):
         p.z+=side*((.0029+.0026*v)*math.sin(math.pi*u)**.72-.0031*(1-v)**2-.0005)
         return p
     n=(30,18,9)[g.lod]
-    g.layer(0,(.028,.009,.008))
+    g.layer(0,crease)
     g.tube([body.flank(*margin(j/n),side) for j in range(n+1)],
-           [.0003+.0035*math.sin(math.pi*j/n) for j in range(n+1)],EDGE,7)
+           [.0003+(.0035 if ridge else .0016)*math.sin(math.pi*j/n) for j in range(n+1)],EDGE,7)
     def weights(p):
         w=smooth(hinge,hinge-reach,p.x)
         return {0:1.-w,14+index:w}
     g.layer(weights)
     g.patch(n,(12,7,4)[g.lod],BODY,point,reverse=side>0,
             uv=lambda u,v:body.atlas(point(u,v),side))
-    if g.lod==0:
+    if g.lod==0 and ridge:
         for v,width,shade in ((1.,.00094,hue),(.51,.00056,blend(hue,(.95,.85,.58),.34))):
             g.layer(weights,shade)
             g.tube([point(j/n,v) for j in range(n+1)],width,EDGE,6)

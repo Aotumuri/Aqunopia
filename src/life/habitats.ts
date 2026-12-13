@@ -27,7 +27,7 @@ function nursery(seed: number): Nest[] {
   function group(kind: SpeciesKey,x:number,y:number,z:number,heading:number,count:number,spread:number) {
     out.push({kind,p:vec(x,y,z),heading,count,spread,key:'r'+out.length,phase:rng()*TAU})
   }
-  group('anthias',-2.6,-5.7,-6.6,1.32,21,1.9)
+  group('anthias',-1.48,-5.41,-4.73,1.32,21,1.31)
   group('butterfly',1.71,-6.17,-4.2,-1.58,4,.84)
   group('tang',2.8,-4.91,-7.1,-1.73,6,1.5)
   group('chromis',-2.7,-3.41,-13,1.18,37,3.1)
@@ -100,12 +100,14 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
 }
 
 export function radius(kind: SpeciesKey,size: number) {
+  if(kind==='anthias') return size*.537
   return Math.min(1.92, Math.max(.082,size*(kind==='ray'?.52:kind==='jelly'?.408:kind==='turtle'?.397:.28)))
 }
 
 // An extended snout or tail needs extra room during a bank. Keep the
 // spacing used for shoaling and observing independent of hard contact.
 export function turningRadius(kind: SpeciesKey,size: number) {
+  if(kind==='anthias') return .609*size
   if(kind==='sleeper') return .539*size
   if(kind==='jelly') return 1.013*size
   if(kind==='butterfly') return 1.03*size

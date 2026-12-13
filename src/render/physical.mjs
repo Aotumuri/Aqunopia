@@ -187,9 +187,9 @@ export function immerse(m,u,soft=false,swimming=false) {
     if(m.name==='m31') {m.transparent=true;m.depthWrite=false}
     if(m.name!=='m32') m.side=T.FrontSide
   }
-  const reef=swimming && /^m4[5-8]$/.test(m.name)
-  if(reef && (m.name==='m47'||m.name==='m48')) m.defines={...m.defines,USE_UV:1}
-  if(reef && m.name==='m47') {m.transparent=true;m.depthWrite=false;m.forceSinglePass=true}
+  const reef=swimming && /^m(4[5-8]|5[78])$/.test(m.name)
+  if(reef && (m.name==='m47'||m.name==='m48'||m.name==='m58')) m.defines={...m.defines,USE_UV:1}
+  if(reef && (m.name==='m47'||m.name==='m58')) {m.transparent=true;m.depthWrite=false;m.forceSinglePass=true}
   const mirror=swimming && m.name==='m43'
   const hide=swimming && /^m(3[5-9]|44)$/.test(m.name)
   const eye=swimming && m.name==='m02'

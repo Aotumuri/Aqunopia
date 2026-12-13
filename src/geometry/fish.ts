@@ -3,6 +3,7 @@ import { bodies, type FishKey } from '../life/species.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { oval, pipe } from './shapes.ts'
 import { idol } from './idol.ts'
+import { basslet } from './basslet.ts'
 import { silverfish } from './shoal.ts'
 import { blend, pattern } from './scales.ts'
 
@@ -127,6 +128,7 @@ function accents(mesh: Mesh, key: FishKey, at: Shape) {
 }
 
 export function fish(key: FishKey, lod: number) {
+  if(key==='anthias') return basslet(lod)
   if(key==='silver') return silverfish(lod)
   if(key==='butterfly') return idol(lod)
   const mesh = new Mesh(), at = profile(key)

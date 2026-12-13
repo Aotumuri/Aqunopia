@@ -29,9 +29,6 @@ export function pattern(key: FishKey,u: number,v: number): Color {
     case 'whale':
       if (y<-.33 && v>.46) return blend(c,belly,.31+.26*Math.sin(u*TAU*42))
       break
-    case 'anthias':
-      if (v>.72 && y<.28 && y>-.06) return [1,.419,.255]
-      break
   }
   return c
 }

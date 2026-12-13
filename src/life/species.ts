@@ -16,7 +16,7 @@ function kind(size: number,speed: number,group: number,manner:Manner,school: num
 }
 
 export const species = {
-  anthias: kind(.235,.46,25,'shy',1),
+  anthias: kind(.064,.167,25,'shy',1),
   butterfly: kind(.29,.4,4,'graze',.42),
   tang: kind(.34,.57,8,'bold',.66),
   wrasse: kind(.48,.78,6,'graze',.38),
@@ -35,6 +35,17 @@ export const species = {
   veil: kind(24,1.45,1,'pass',.02,-.84),
 }
 export type SpeciesKey = keyof typeof species
+
+// The display phase belongs to a stable cohort slot. A temporary loss
+// must not turn another animal into an adult between two refreshes.
+export function displayPhase(kind:SpeciesKey,key:string) {
+  return kind==='anthias' && key.endsWith('#0')
+}
+
+export function lengthAtSpawn(kind:SpeciesKey,key:string,u:number) {
+  if(kind==='anthias') return displayPhase(kind,key) ? .115+.035*u:.051+.019*u
+  return species[kind].size*(.83+.42*u)
+}
 
 export interface Body {
   height: number

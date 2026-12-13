@@ -8,13 +8,13 @@ import { overlaps } from './contact.ts'
 import { breathe, feeding } from './sleeper.ts'
 import { intake } from './sail.ts'
 import { rigs } from './models.ts'
-import { species } from './species.ts'
+import { displayPhase, lengthAtSpawn, species } from './species.ts'
 import type { Batches } from '../render/batches.ts'
 
 function spawn(space: WaterSpace, seed: number, key: string, n: Nest, time: number): Animal | undefined {
   const id = hashSeed(seed+'|'+key), rng = random(id)
   const kind = n.kind, type = species[kind]
-  const size = type.size*(.83+rng()*.42)
+  const size = lengthAtSpawn(kind,key,rng())
   const p = initialPoint(n,id,space,size)
   if (!p) return
   const velocity = scale(look(n.heading+.5*(rng()-.5),.16*(rng()-.5)),type.speed*.85)
@@ -190,7 +190,8 @@ export class Pelagic {
         const stroke={presence,...intake(a,time)}
         if(r.swim(150+tier,a.p,yaw,pitch,a.size,stroke)) continue
       }
-      const rig=rigs[a.kind]
+      const model=displayPhase(a.kind,a.key)?'lyretail':a.kind
+      const rig=rigs[model]
       if(rig) {
         const r=batches.r
         const pixels=r.canvas.height*a.size*factor/(2*r.sy*Math.max(.01,d))
@@ -203,7 +204,7 @@ export class Pelagic {
         }
       }
       const banked=rig?.banked
-      batches.add({model:a.kind,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,
+      batches.add({model,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,
         phase:banked||shark?a.beat:a.phase,bank:banked?a.bank:undefined,
         tone:a.tone*(.96+.04*Math.min(1,speed))},solid?1:factor,a.size)
     }

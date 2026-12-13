@@ -40,7 +40,7 @@ function patrol(a: Animal, c: Conditions) {
   const {nest:n} = a, type = species[a.kind]
   const rhythm = c.time*.115 + n.phase*.29
   const route = n.heading + Math.sin(rhythm)*.83
-  const range = type.manner==='pass' ? Math.max(9,a.size*2) : type.manner==='graze'? 2.3:6
+  const range = a.kind==='anthias' ? 1.82 : type.manner==='pass' ? Math.max(9,a.size*2) : type.manner==='graze'? 2.3:6
   const excursion = Math.sin(c.time*type.speed/range)
   const target = madd(n.p,look(route),range*excursion)
   target.y += Math.sin(rhythm+a.phase*.16)*Math.min(1.45,range*.14)
@@ -155,7 +155,8 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
     : a.kind==='ray' ? flight(a,c,guide) : guide
   // Intermittent effort, staggered across the school. A startled fish
   // abandons its short glide and commits to the escape stroke.
-  const coast=a.kind==='silver' ? .46*smooth(.19,.89,Math.sin(a.phase+c.time*2.23))*
+  const glide=a.kind==='silver'||a.kind==='anthias'
+  const coast=glide ? .46*smooth(.19,.89,Math.sin(a.phase+c.time*2.23))*
     (1-smooth(.01,.31,a.danger)) : 0
   const pulse = type.manner==='drift' ? drive(a.beat) : 1-coast
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
@@ -171,7 +172,7 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
 function banked(a: Animal,target: Vec,dt: number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
   if(a.kind==='sleeper') return cruise(a,target,dt)
-  if(a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly' && a.kind!=='turtle') return target
+  if(a.kind!=='anthias' && a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly' && a.kind!=='turtle') return target
   const ray=a.kind==='ray',turtle=a.kind==='turtle'
   const speed=length(target)
   const yaw=heading(a.velocity),pitch=inclination(a.velocity)
@@ -235,6 +236,7 @@ export function advance(a: Animal,c: Conditions,dt: number) {
     : a.kind==='sleeper' ? tailRate(speed)
     : a.kind==='turtle' ? flipperRate(speed,a.size)
     : a.kind==='silver' ? 2*Math.PI*(.468+.776*speed/a.size)
+    : a.kind==='anthias' ? 2*Math.PI*Math.min(6.97,.964+.797*speed/a.size)
     : a.kind==='jelly' ? pace(a.size,a.phase,a.danger)
     : a.kind==='ray' ? 2*Math.PI*(.189+.223*speed/(.914*a.size))
     : (2.35+2.6/(.18+a.size))*(.47+.59*speed/species[a.kind].speed)

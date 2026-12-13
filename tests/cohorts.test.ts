@@ -74,3 +74,21 @@ test('a recorded observation and a depleted cell survive a change of residents',
   life.refresh(p,251)
   assert(life.animals.some(a=>a.key===id && a.kind==='silver'))
 })
+
+test('a basslet loss preserves companion lengths and the display slot on recruitment',()=>{
+  for(const label of [OFFICIAL,'Kuroshio','Drift']) {
+    const {seed,space}=ocean(label)
+    const eye=vec(0,-5,0),group=new Pelagic(seed,space,{})
+    const lengths=()=>new Map(group.animals.filter(a=>a.key.startsWith('r0#')).map(a=>[a.key,a.size]))
+    group.refresh(eye,1)
+    const original=lengths()
+    assert(original.size>9 && original.has('r0#0'))
+    for(const [key,n] of original) assert(key==='r0#0'?n>=.115 && n<=.15:n>=.051 && n<=.07)
+    group.losses['r0#0']=3
+    group.refresh(eye,2)
+    assert(!lengths().has('r0#0'))
+    for(const [key,n] of lengths()) assert.equal(n,original.get(key))
+    group.refresh(eye,3)
+    assert.equal(lengths().get('r0#0'),original.get('r0#0'))
+  }
+})

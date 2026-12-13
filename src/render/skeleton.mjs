@@ -75,8 +75,21 @@ export function swimmer(root,id,account) {
       else if(large) sail(turn,motion,pitch)
       else if(id>=260 && id<=262) paddling(turn,motion,pitch)
       else if(id>=250 && id<=252) banner(turn,motion,pitch)
+      else if(id>=270 && id<=282) picker(turn,motion,id>=280)
       else flutter(turn,motion)
     },
+  }
+}
+
+function picker(turn,motion,display) {
+  flutter(turn,motion)
+  const {beat,breath,bank}=motion
+  turn(16,0,0,-.004-.029*(1+Math.cos(breath+1.77)))
+  if(display) {
+    // Keep the fused base in the spiny fin. The extended ray flexes
+    // in the wake of a bank, at a slower rate than the body wave.
+    turn(20,.058*Math.cos(beat*.47)+.16*bank,.028*Math.sin(beat*.51),.019*Math.cos(breath))
+    turn(21,.107*Math.cos(beat*.47-.94)+.28*bank,.061*Math.sin(beat*.51-.89),.066*Math.cos(breath-1.06))
   }
 }
 
