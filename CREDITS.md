@@ -443,3 +443,9 @@ Radler59 / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 Both via Wikimedia Commons. Reference for the transition from a curved
 vessel to an open frame, inspection routes and differential staining.
 The models and maps are original. No photographs or extracts included.
+
+Submerged corrosion, reviewed 2026-12-14.
+[Detached rusticles](https://commons.wikimedia.org/wiki/File:Detached_rusticles_hires.jpg),
+Lori Johnston, RMS Titanic Expedition 2003, NOAA-OE (via Wikimedia
+Commons, listed as US public domain). Reference for the soft shoulders
+and pendant clusters at an exposed edge. No pixels reused or shipped.
