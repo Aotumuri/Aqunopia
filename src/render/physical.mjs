@@ -27,7 +27,7 @@ vec3 underWater(vec3 light,vec3 viewPos,float presence) {
   float h=max(0.,depth-p.y);
   float f=h<84. && day>.12 ? caustic(p+uEye,h)*day : 0.;
   float cover=blocked(p,h);
-  float cone=smoothstep(.79,.99,dot(dir,uForward))*uFrame.y;
+  float cone=flood(dir)*uFrame.y;
   light*=1.-vec3(.865,.73,.618)*cover*(1.-cone);
   light*=1.+f*1.36*(1.-.96*cover);
   // Smooth shoulder with linear shadows before encoding the display value.
@@ -315,7 +315,9 @@ export class Rig {
       sun.color.lerp(lunarTint,blend)
       sun.intensity+=.127*night.w
     }
-    lamp.intensity=u.uFrame.value.y*37
+    const aperture=u.uFlood?.value
+    lamp.angle=aperture?Math.acos(aperture.x):.619
+    lamp.intensity=u.uFrame.value.y*37*(aperture?.z??1)
     lamp.target.position.copy(u.uForward.value)
     scene.add(ambient,sun,key,key.target,fill,lamp,lamp.target)
     // A cached light map is stable in world space. Rebase its lookup every

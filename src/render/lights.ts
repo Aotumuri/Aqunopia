@@ -32,6 +32,27 @@ export function localWeight(sources: Light[],eye: Vec) {
   return smooth(18,30,nearest)
 }
 
+// Let a nearby pool reduce sensitivity before it fills the view.
+// Evaluate all steady sources so turning and the six-light rank cutoff
+// cannot change the response. Bounced light belongs to its parent.
+export function darkGain(depth:number,moon:number,lamp:boolean,sources:readonly Light[],eye:Vec) {
+  // The twilight layer benefits most. Below it, retain near-black
+  // water between isolated local pools.
+  const falloff=1-.529*smooth(168,430,depth)
+  const available=smooth(16,69,depth)*(.671+.329*moon)*(lamp?.264:1)*falloff
+  if(!available) return 0
+  let fill=0
+  for(const source of sources) {
+    if(source.indirect) continue
+    const d=distance(eye,source.p)/(source.reach+4)
+    if(d>=2.3) continue
+    const [r,g,b]=source.color
+    const weight=1-smooth(.27,2.3,d)
+    fill+=(.213*r+.715*g+.072*b)*weight*weight
+  }
+  return available/(1+2.91*fill)
+}
+
 // A fixed local source can borrow the shadow map at close range.
 // Cross-fade through its cheaper response before a change of source.
 export function fixture(points: ReturnType<typeof collect>) {

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { collect, fixture, localWeight, type Light } from '../src/render/lights.ts'
+import { collect, darkGain, fixture, localWeight, type Light } from '../src/render/lights.ts'
 import { vec } from '../src/core/math.ts'
 
 test('local lighting is camera relative, bounded, and continuous at a ranking tie',()=>{
@@ -80,4 +80,19 @@ test('a pulse crossing the active boundary fades on both sides of the exchange',
     const narrow=evaluate(.6+.00001*k).fade
     assert(wide>0 && narrow>0 && narrow<.011*wide)
   }
+})
+
+test('deep adaptation keeps black water separate from a steady light field',()=>{
+  const lit:Light={p:vec(0,-100,0),reach:31,color:[1,.87,.72]}
+  const eye=(z:number)=>vec(0,-100,z)
+  const points=[lit,{...lit,indirect:true}]
+  assert.equal(darkGain(14,1,false,points,eye(100)),0)
+  assert.equal(darkGain(100,1,false,[],eye(0)),1)
+  assert.equal(darkGain(100,1,false,points,eye(100)),1)
+  assert(darkGain(600,1,false,[],eye(0))<.5)
+  const gain=(z:number)=>darkGain(100,1,false,points,eye(z))
+  assert(gain(0)<.4 && gain(0)<gain(45) && gain(45)<gain(90))
+  assert.equal(gain(45),darkGain(100,1,false,[lit],eye(45)))
+  assert(darkGain(100,1,true,[],eye(0))<.3)
+  for(let i=0;i<100;i++) assert(Math.abs(gain(i)-gain(i+.001))<.0001)
 })

@@ -298,7 +298,7 @@ void main() {
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
   light += (1.-.91*shelter)*vec3(.096,.165,.226)*uLunar.w*max(.0,dot(n,uLunar.xyz));
   light *= 1.-occlusion*(uShade==1?.34:.64);
-  float beam = smoothstep(.79,.991,dot(dir,uForward)) * uFrame.y / (1.+.0096*d*d);
+  float beam = flood(dir) * uFrame.y / (1.+.0096*d*d);
   // Finite flood source. Preserve the relief of pale sediment and
   // avoid a discontinuity against neighboring physical receivers.
   float coverage = .16+.82*max(0.,dot(-dir,n));

@@ -17,7 +17,8 @@ uniform sampler2D uCover;
 uniform vec3 uIncident;
 uniform vec4 uMoon, uLunar;
 uniform highp int uFocused;
-uniform float uSkylight;
+uniform float uSkylight, uGain;
+uniform vec3 uFlood;
 #define t uFrame.x
 #define day uSea.y
 #define depth uSea.x
@@ -78,8 +79,12 @@ vec3 seaHue(vec3 dir) {
     float alignment=max(0.,dot(dir,uLunar.xyz));
     moon+=uLunar.w*vec3(.064,.192,.253)*(.43*above+pow(alignment,11.)+.84*pow(alignment,92.));
   }
-  float dim = smoothstep(63.,363.,depth);
+  // The last scattering from overhead vanishes more slowly than a
+  // resolved image of the sky. Keep the lower hemisphere genuinely dark.
+  float dim = smoothstep(37.,133.,depth);
   vec3 residual = mix(vec3(.003,.01,.023),vec3(.011,.048,.088)*(.56+.97*above),dim);
+  float twilight=smoothstep(26.,91.,depth)*exp(-depth*.008);
+  residual+=vec3(.003,.071,.131)*twilight*(.18+1.57*above*above);
   vec3 water=residual+moon+(tone+scatter*exp(-depth*.024))*gold
      *(.04+.96*clear)*(.082+.918*day);
   if(uPack.z>0.) {
@@ -135,8 +140,12 @@ vec3 shafts(vec3 dir, float d) {
   return mix(mix(vec3(.63,.94,1.),vec3(1.54,1.58,.98),uZone.w),vec3(.18,.72,1.),uMoon.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
 }
 
+float flood(vec3 dir) {
+  return smoothstep(uFlood.x,uFlood.y,dot(dir,uForward))*uFlood.z;
+}
+
 vec3 lampHaze(vec3 dir, float d) {
-  float beam = smoothstep(.81,.99,dot(dir,uForward));
+  float beam=flood(dir);
   return vec3(.093,.129,.151)*beam*beam*uFrame.y*(1.-exp(-.08*d))*(.28+uSea.w*.93);
 }
 
@@ -151,6 +160,13 @@ vec3 grade(vec3 c,vec3 dir) {
     c=mix(c,vec3(signal),.31*gain);
     c*=1.+gain*vec3(.44,1.042,1.26)/(1.+3.4*signal);
   }
+  // At depth the dark-adapted eye favours short wavelengths.
+  // Roll sensitivity off for lit signs, the torch and their reflections.
+  // Black stays black. Avoid automatic gains driven by the moving image.
+  float response=dot(c,vec3(.213,.715,.072));
+  float sensitivity=uGain/(1.+41.*response*response);
+  c=mix(c,vec3(response),.163*sensitivity);
+  c*=1.+sensitivity*vec3(.612,.962,.878);
   c *= 1.08;
   vec3 excess = max(vec3(0.),c-.67);
   return min(c,vec3(.67)) + .33*excess/(.33+excess);
