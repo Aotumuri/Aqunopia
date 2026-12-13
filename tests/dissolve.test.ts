@@ -95,7 +95,7 @@ test('rigid placement keeps its own detail textures alive without another instan
   record.group.dispose()
 })
 
-test('only mapped faces in the colour pass request their detail sets, including during fallback',()=>{
+test('only visible mapped copies request detail, including during fallback after failure',()=>{
   const {library,resident}=fixture()
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(64,1,.1,40)
@@ -120,16 +120,27 @@ test('only mapped faces in the colour pass request their detail sets, including 
     library.populate(scene,frustum)
   }
   place(0)
-  assert.deepEqual(uses,[[2],[]])
+  assert.deepEqual(uses,[[],[]])
+  library.records.get(10).retry=240
+  place(0)
+  assert.deepEqual(uses,[[3],[]])
   place(-20)
-  assert.deepEqual(uses,[[2],[3]])
+  assert.deepEqual(uses,[[3],[4]])
   place(0,10,true)
   assert(scene.children.some((o:any)=>o.castShadow && o.userData.casters))
   place(-20,11)
   place(-55)
-  assert.deepEqual(uses,[[2],[3]])
+  assert.deepEqual(uses,[[3],[4]])
+  // A visible coarse copy shares the batch with a hidden detail
+  // request. It must not pull the detail maps into memory.
+  record.group.begin()
+  library.frame++
+  assert(library.instance(10,vec(-60,0,-4),0,1,[1,1,1]))
+  assert(library.instance(11,vec(0,0,-4),0,1,[1,1,1]))
+  library.populate(scene,frustum)
+  assert.deepEqual(uses,[[3],[4]])
   place(0)
-  assert.deepEqual(uses,[[2,7],[3]])
+  assert.deepEqual(uses,[[3,9],[4]])
   record.group.dispose()
 })
 

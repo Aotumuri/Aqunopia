@@ -42,7 +42,8 @@ export function overlaps(frustum,bounds,matrix) {
 // The fragment and shadow passes share an instance buffer. Keep the
 // color pass in original order at the front and retain every offscreen
 // caster behind it. Only use static bounds on rigid geometry.
-export function visibleFirst(object,frustum,n) {
+export function visibleFirst(object,frustum,n,detail) {
+  object.userData.detail=!!(!frustum && n && detail?.length)
   if(!n || !frustum) return n
   const g=object.geometry
   if(!g.boundingBox) g.computeBoundingBox()
@@ -50,6 +51,9 @@ export function visibleFirst(object,frustum,n) {
   for(let i=0;i<n;i++) {
     object.getMatrixAt(i,local)
     if(!overlaps(frustum,g.boundingBox,local)) continue
+    // The input index still identifies the original request before
+    // compacting matrices into their visible prefix.
+    if(detail?.[i]) object.userData.detail=true
     if(i!==seen) {
       exchange(object.instanceMatrix,i,seen)
       exchange(object.instanceColor,i,seen)

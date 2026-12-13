@@ -12,6 +12,7 @@ export class Colonies {
   visible=0
   casts=true
   shadowCopies=[]
+  detail=[]
   capacity=0
   frame=new T.Matrix4()
   transform=new T.Matrix4()
@@ -108,6 +109,7 @@ export class Colonies {
     this.count=this.visible=0
     this.casts=true
     this.shadowCopies.length=0
+    this.detail.length=0
   }
 
   submit(scene,frustum) {
@@ -116,7 +118,7 @@ export class Colonies {
     if(!this.count) return 0
     for(const part of this.parts) {
       const {obj}=part
-      obj.count=part.visible=part.copies*visibleFirst(obj,part.layout?null:frustum,this.visible)
+      obj.count=part.visible=part.copies*visibleFirst(obj,part.layout?null:frustum,this.visible,this.detail)
       if(!obj.count && !this.casts) continue
       obj.castShadow=this.casts
       obj.userData.casters=this.casts?this.count*part.copies:0

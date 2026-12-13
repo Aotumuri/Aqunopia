@@ -15,7 +15,7 @@ const urls=JSON.parse(MODEL_JSON)
 const castSurface=name=>name==='m26'
 
 function contributes(parts,test) {
-  return !parts || parts.some(({visible,source:{material:m}})=>visible && m.normalMap && test(m.name))
+  return !parts || parts.some(({obj,source:{material:m}})=>obj?.userData.detail && m.normalMap && test(m.name))
 }
 
 function offline(url,signal) {
@@ -293,8 +293,13 @@ export class Library {
     // Defer a rigid batch until the per-material frustum test. One
     // tall model can put only its upper part inside the colour pass.
     if(kind==='rigid' && !shadowOnly && id%10===0) {
-      rec.detailFrame=this.frame
-      rec.detailId=id
+      // A temporary substitute can cover a different portion of the
+      // screen. Only use its bounds after the requested tier has failed.
+      if(rec.id===id || Number.isFinite(this.records.get(id)?.retry)) {
+        const group=this.group(rec,false)
+        group.detail[group.count]=true
+        rec.detailId=id
+      }
     }
     return this.submit(rec,offset,yaw,size,tint,pitch,shadowOnly)
   }
@@ -325,7 +330,7 @@ export class Library {
     for(const rec of this.records.values()) {
       const n=rec.group?.submit(scene,rec.soft?null:frustum)
       if(!n) continue
-      if(rec.detailFrame===this.frame) this.finish(rec.detailId,rec.assets,rec.group.parts)
+      if(rec.group.detail.length) this.finish(rec.detailId,rec.assets,rec.group.parts)
       this.populations.set(rec.id,n)
     }
     return this.populations.size>0
