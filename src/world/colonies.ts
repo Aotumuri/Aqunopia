@@ -1,3 +1,5 @@
+import { inStand } from './kelp.ts'
+import type { Bed } from './ocean.ts'
 import { frozenBoundary } from './frost.ts'
 import { profiles } from './profiles.ts'
 import { envelope } from './envelope.ts'
@@ -23,8 +25,13 @@ const morphs: Readonly<Record<string,readonly [number,Tint]>>={
 export function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
 
 export function smallGrowth(model:string,p:Vec) {
-  if(!inShelf(p)) return model
+  if(!inShelf(p) && !inStand(p)) return model
   if(model==='fan') return 'plume'
+  if(inStand(p)) {
+    if(model==='indigo') return 'duskScroll'
+    if(model==='peony') return 'roseScroll'
+    if(model==='gold') return 'ochreScroll'
+  }
   return model==='antler'?'fork':model==='ember'?'table':model==='violet'?'domes':model
 }
 
@@ -36,7 +43,16 @@ export function outcrop(p:Vec,phase:number) {
 const fields:Record<number,keyof typeof profiles>={
   10:'branch',230:'table',240:'digits',20:'fan',30:'sponge',210:'ochre',40:'whorl',50:'lobe',140:'basket',
 }
-const expansion=(base:number)=>base===40 ? 1.27 : 1
+const expansion=(base:number,p:Vec)=>base===40 ? (inShelf(p)?1.27:.986) : 1
+
+// The exposed part of the scroll grows toward the light, so turn its
+// axis part way to the local surface normal. Keep survey positions fixed.
+export function scrollSlope(a:Plant,bed:Bed) {
+  if(morphs[a.model]?.[0]!==40 || !inStand(a.p)) return
+  const {p:{x,z},yaw,size}=a
+  const radius=.317*size,dx=Math.sin(yaw)*radius,dz=Math.cos(yaw)*radius
+  return Math.atan((bed(x-dx,z-dz)-bed(x+dx,z+dz))/(2*radius))*.662
+}
 
 export function rooted(plant:Plant) {
   return inShelf(plant.p) && plant.model!=='basket' && !!morphs[plant.model]
@@ -50,7 +66,7 @@ function family(model:string,phase:number) {
 export function boundary(plant:Plant) {
   const {model,p,size,yaw,phase}=plant
   if(model==='frost') return frozenBoundary(plant)
-  if(model!=='basket' && !inShelf(p)) return
+  if(model!=='basket' && !inShelf(p) && !inStand(p)) return
   if(model==='boulder') {
     const stone=outcrop(p,phase)
     if(stone!=='limestone') return envelope(p,profiles[stone],size,yaw)
@@ -58,7 +74,7 @@ export function boundary(plant:Plant) {
   const base=family(model,phase)
   if(!base || (!plant.fixed && size<.74)) return
   const variation=plant.fixed?1:1.085
-  return envelope(p,profiles[fields[base]],size*expansion(base)*variation,yaw)
+  return envelope(p,profiles[fields[base]],size*expansion(base,p)*variation,yaw,plant.pitch)
 }
 
 // Soft-bottom colonies occur in deep water beyond the reef. Keep the
@@ -85,18 +101,21 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
   const {p,model,size,yaw,phase,tone}=plant
   if(model==='bells') return feather(r,plant,scale,distanceSq)
   const variant=morphs[model]
-  if(!variant || (model!=='basket' && !inShelf(p))) return false
+  if(!variant || (model!=='basket' && !inShelf(p) && !inStand(p))) return false
   const base=family(model,phase)
-  const extent=size*scale*expansion(base)
+  const extent=size*scale*expansion(base,p)
   const pixels=extent*r.canvas.height/(2*r.sy*Math.sqrt(Math.max(.01,distanceSq)))
   if(pixels<27 || !r.visible(p,extent*1.35)) return false
-  const palette=variant[1]
+  const cool=base===40 && inStand(p)
+  const palette=cool && model==='indigo'?[.223,.819,3.527]:
+    cool && model==='peony'?[.826,.638,.723]:variant[1]
   // Less exposed satellite growth includes russet and ochre morphs.
   const tint=model==='sponge' && !plant.fixed ?
     (phase>3.9 ? [.64,.43,1.63] : phase<1.6 ? [1.09,.41,.53] : [.74,1.29,.93]) : palette
   const coverage=pixels*(model==='sponge' ? .625 : 1.)
   const pigment=[tint[0]*tone,tint[1]*tone*(1+.28*Math.sin(phase)),tint[2]*tone*(1+.31*Math.cos(phase))]
   const offset=sub(p,r.eye)
+  if(cool && distanceSq<256*size*size) r.burrow(offset,2.61*extent)
   const fan=model==='fan'
   if(fan || base===10 || base===230 || base===240) {
     // The near fan resolves individual feeding polyps. Keep the curved
@@ -111,5 +130,6 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
     return r.assets.budding(base+(coverage>=71?1:2),0,offset,yaw,extent,pigment,fan)
   }
   const id=base+(coverage>164?0:coverage>66?1:2)
+  if(plant.pitch) return r.assets.instance(id,offset,yaw,extent,pigment,'tissue',plant.pitch)
   return r.assets.plant(id,offset,yaw,extent,pigment)
 }

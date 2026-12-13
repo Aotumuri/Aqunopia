@@ -6,7 +6,7 @@ import { ledgePatch } from './understory.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
 import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
-import { boundary } from './colonies.ts'
+import { boundary, scrollSlope } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
 
 export interface Plant extends Instance {
@@ -52,6 +52,12 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       size*=1.-.79*water.stress
     }
     const plant:Plant={model,p,size,yaw,phase,tone,priority,pitch:0,fixed}
+    const tilt=scrollSlope(plant,bed)
+    if(tilt!==undefined) {
+      plant.pitch=tilt
+      plant.foot={model:phase<2.38?'rubble':phase<4.17?'spur':'talus',
+        p:offset(p,0,.083*size,0),size:size*.827,yaw,pitch:tilt,phase,tone:tone*.596}
+    }
     items.push(plant)
     lo = Math.min(lo,p.y-size)
     const giant=forestPlant(plant)

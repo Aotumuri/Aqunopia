@@ -22,8 +22,10 @@ export function waterColumn(seed:number,p:Vec,bed:Bed) {
 
 // Prove the dense canopy on a contiguous illuminated shelf. Keep the same
 // seed, establishment sites and survey subjects as the rest of the ocean.
+export function inStand(p:Vec) { return range(p)<39 }
+
 export function forestPlant(a:Plant) {
-  return (a.model==='kelp' || a.model==='canopy') && range(a.p)<39
+  return (a.model==='kelp' || a.model==='canopy') && inStand(a.p)
 }
 
 // A solitary stipe carries its entire crown at the surface. Aim

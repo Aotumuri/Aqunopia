@@ -1,5 +1,6 @@
 import { add, lerp, mix, offset, PI, scale, TAU, tint, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
+import { scrolls } from './scrolls.ts'
 import { thickets } from './thicket.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { oval, pipe, polar } from './shapes.ts'
@@ -119,6 +120,7 @@ function lobe(lod: number) {
 
 export const reefs = {
   ...thickets,
+  ...scrolls,
   antler: (lod: number) => staghorn(lod,false,[.92,.32,.21],790),
   ember: (lod: number) => staghorn(lod,false,[1,.145,.063],1552),
   violet: (lod: number) => staghorn(lod,false,[.49,.28,.79],601),

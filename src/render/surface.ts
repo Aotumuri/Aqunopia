@@ -123,6 +123,13 @@ void main() {
     }
     vec2 a = vec2(cos(pose.x),sin(pose.x));
     vec2 b = vec2(cos(pose.y),sin(pose.y));
+    // Scroll colonies and their mineral seats share local X as the
+    // axis of slope with the loaded three-dimensional model.
+    if((mat==2 || mat==21) && pose.y!=0.) {
+      p.yz=mat2(b.x,b.y,-b.y,b.x)*p.yz;
+      n.yz=mat2(b.x,b.y,-b.y,b.x)*n.yz;
+      b=vec2(1.,0.);
+    }
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
     if(!silver && !grazer && !basslet && !paddle) vColor *= pose.w;

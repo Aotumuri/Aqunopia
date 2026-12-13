@@ -28,9 +28,24 @@ export interface Envelope {
   size:number
 }
 
-export function envelope(p:Vec,shape:ReturnType<typeof profile>,size:number,yaw:number):Envelope {
-  const {planes,r}=shape
-  return {form:'hull',p,r:vec(size*r.x,size*r.y,size*r.z),c:Math.cos(yaw),s:Math.sin(yaw),planes,size}
+export function envelope(p:Vec,shape:ReturnType<typeof profile>,size:number,yaw:number,pitch=0):Envelope {
+  const {r}=shape
+  const half=vec(size*r.x,size*r.y,size*r.z)
+  let planes=shape.planes
+  if(pitch) {
+    // Rotate the fixed support planes once. Their normal lengths and
+    // offsets stay the same. Include the tilted ends in the bin bounds.
+    planes=planes.slice()
+    const c=Math.cos(pitch),s=Math.sin(pitch)
+    for(let i=0;i<planes.length;i+=4) {
+      const y=planes[i+1],z=planes[i+2]
+      planes[i+1]=c*y-s*z
+      planes[i+2]=s*y+c*z
+    }
+    half.y=size*(Math.abs(c)*r.y+Math.abs(s)*r.z)
+    half.z=size*(Math.abs(s)*r.y+Math.abs(c)*r.z)
+  }
+  return {form:'hull',p,r:half,c:Math.cos(yaw),s:Math.sin(yaw),planes,size}
 }
 
 // A conservative signed clearance. Outside a corner the nearest plane
