@@ -6,6 +6,9 @@ export function beamWeight(depth:number,day:number,cold:number) {
   return smooth(.28,.74,day)*(1-smooth(34,58,depth))*(1-smooth(.05,.57,cold))
 }
 
+export const sunLimit=29
+export const shaftTint='mix(vec3(.659,.89,1.),vec3(1.14,1.08,.754),uZone.w)'
+
 export const sunbeams=`
 #include <packing>
 uniform highp sampler2D uOccluders;
@@ -24,13 +27,13 @@ float litSegment(vec3 q) {
   return 1.-uShadeWeight*cover*smoothstep(.00028,.00162,q.z-z);
 }
 
-// Integrate only the water between the eye and the nearer of the surface
-// and the first solid. Follow the beam up to the same moving irradiance
+// Integrate up to the surface or the supplied distance. Retain the
+// intermediate sums and follow the beam up to the moving irradiance
 // field which lights the bed. Project the endpoints only, since the sun
 // uses an orthographic shadow camera.
-vec3 shaftsThroughWater(vec3 dir,float d) {
+vec4 shaftsThroughWater(vec3 dir,float d) {
   float depth=uSea.x;
-  float distance=min(min(29.,d),depth/max(.001,dir.y));
+  float distance=min(min(${sunLimit}.,d),depth/max(.001,dir.y));
   vec2 incline=uSun.xz/uSun.y;
   vec2 origin=uEye.xz+incline*depth;
   vec2 speed=dir.xz-dir.y*incline;
@@ -42,6 +45,7 @@ vec3 shaftsThroughWater(vec3 dir,float d) {
   vec2 drift=vec2(.00067,-.00052)*uFrame.x;
   vec2 cloud=origin*(71./4096.)+drift;
   vec2 travel=speed*(71./4096.);
+  vec4 sums=vec4(0.);
   float through=0.;
   float decay=exp(-.057*interval);
   float transmit=sqrt(decay);
@@ -53,13 +57,16 @@ vec3 shaftsThroughWater(vec3 dir,float d) {
     float power=.139+2.24*smoothstep(.108,.213,lens);
     float visibility=litSegment(shadow+shadowRate*s);
     through+=visibility*source*power*transmit;
+    if(i==3) sums.x=through;
+    if(i==8) sums.y=through;
+    if(i==16) sums.z=through;
     transmit*=decay;
   }
   float forward=max(.0,dot(dir,uSun));
   float phase=.036+.291*forward*forward+1.37*pow(forward,9.);
-  float weight=.087*interval*through*uSkylight*exp(-.032*depth);
-  vec3 tint=mix(vec3(.659,.89,1.),vec3(1.14,1.08,.754),uZone.w);
-  float value=phase*weight;
-  return tint*value/(1.+.91*value);
+  sums.w=through;
+  float weight=.087*interval*uSkylight*exp(-.032*depth);
+  vec4 value=sums*phase*weight;
+  return value/(1.+.91*value);
 }
 `

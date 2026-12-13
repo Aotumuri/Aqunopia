@@ -80,7 +80,10 @@ export class Stage {
       uFocal:{value:0},uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
     }
     this.dust=primitive(shader(dustVS,dustFS,{...u,...this.trails},{
-      transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+      // Add particulate radiance without changing the covered path.
+      transparent:true,blending:T.CustomBlending,depthWrite:false,
+      blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,
+      blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
     }),true)
     this.shadows=new Shadows(r,shader,u)
     this.material=[false,true,true].map((value,i)=>{
@@ -90,7 +93,7 @@ export class Stage {
       return mat
     })
     this.post=primitive(shader(backgroundVS,resolveFS,{
-      uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
+      uZone:u.uZone,uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
       uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
     },{depthTest:false,depthWrite:false}))
   }
@@ -210,10 +213,12 @@ export class Stage {
 
   scatter(target) {
     const fields=this.post.material.uniforms
-    const active=this.library.volume.bytes>0 || this.uniforms.uSkylight.value>0
-    fields.uScattering.value=+active
+    // Local emitters require RGB and depth. Daylight alone can use
+    // the same four channels for the length-dependent scalar profile.
+    const mode=this.library.volume.bytes?1:this.uniforms.uSkylight.value>0?2:0
+    fields.uScattering.value=mode
     fields.uScatter.value=null
-    if(!active) return
+    if(!mode) return
     const {uFar,uDepth}=fields
     this.haze??=primitive(shader(backgroundVS,scatterFS,{...this.uniforms,...this.shadows.values,uFar,uDepth},
       {depthTest:false,depthWrite:false}))

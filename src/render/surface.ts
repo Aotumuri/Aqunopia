@@ -350,5 +350,5 @@ void main() {
   col = visibility(col,dir,d,dim,scatter,1.);
   col += vHaze;
   col += shafts(dir,d) + lampHaze(dir,d);
-  pixel = vec4(grade(col,dir),1.);
+  pixel = vec4(grade(col,dir),daylightPath(d,vPoint.y));
 }`

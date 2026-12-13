@@ -20,10 +20,11 @@ ${uniforms}
 ${optics}
 ${lighting}
 ${focusLight}
-vec3 underWater(vec3 light,vec3 viewPos,float presence) {
+vec3 underWater(vec3 light,vec3 viewPos,float presence,out float waterLength) {
   vec3 p=viewPos*mat3(viewMatrix);
   float d=max(.001,length(p));
   vec3 dir=p/d;
+  waterLength=daylightPath(d,p.y);
   float h=max(0.,depth-p.y);
   float f=h<84. && day>.12 ? caustic(p+uEye,h)*day : 0.;
   float cover=blocked(p,h);
@@ -223,7 +224,8 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
-        'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+');')
+        'float waterLength; gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+',waterLength);'+
+        '\n#ifdef OPAQUE\ngl_FragColor.a=waterLength;\n#endif\n')
   }
   m.customProgramCacheKey=()=>reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':fan?'fan01':soft?'tissue01':'ocean01'
 }

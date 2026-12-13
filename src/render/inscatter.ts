@@ -1,4 +1,4 @@
-import { sunbeams } from './sunbeams.ts'
+import { shaftTint, sunLimit, sunbeams } from './sunbeams.ts'
 import { volumeSampling } from './volume.ts'
 
 // A low-frequency lobe from suspended particles supplements the tightly
@@ -39,21 +39,35 @@ vec3 indirectLight(vec3 dir, float distanceToHit){
   return 1.21*scatter/(1.21+scatter);
 }
 void main(){
+  vec3 view=uForward+uRight*(uv.x*uScale.x)+uUp*(uv.y*uScale.y);
+  vec3 dir=normalize(view);
+  if(uGridScale.x<=0.) {
+    // Do not clip a whole low resolution ray to a single fine leaf.
+    // Store cumulative light at four distances along the column.
+    pixel=sqrt(shaftsThroughWater(dir,${sunLimit}.));
+    return;
+  }
   float z=texture(uDepth,.5+.5*uv).r;
   float eye=.052*uFar / max(.052,uFar-z*(uFar-.052));
-  vec3 view=uForward+uRight*(uv.x*uScale.x)+uUp*(uv.y*uScale.y);
   float distanceToHit=min(eye*length(view),uFrame.z*1.21);
-  vec3 dir=normalize(view);
-  vec3 scatter=vec3(0.);
-  if(uGridScale.x>0.) scatter=indirectLight(dir,distanceToHit);
-  if(uSkylight>0.) scatter+=shaftsThroughWater(dir,distanceToHit);
+  vec3 scatter=indirectLight(dir,distanceToHit);
+  if(uSkylight>0.) scatter+=${shaftTint}*shaftsThroughWater(dir,distanceToHit).w;
   pixel=vec4(sqrt(max(vec3(0.),scatter)),sqrt(eye/uFar));
 }
 `
 
 export const integrate=`
 uniform highp int uScattering;
+uniform vec4 uZone;
 uniform sampler2D uScatter;
+vec3 shaftProfile(vec2 p,float fraction) {
+  vec4 sums=texture(uScatter,p);
+  sums*=sums;
+  // Linear interpolation between the 4th, 9th, 17th and 28th samples.
+  float t=28.*fraction;
+  vec4 weight=clamp((t-vec4(0.,4.,9.,17.))/vec4(4.,5.,8.,11.),0.,1.);
+  return ${shaftTint}*dot(sums,weight-vec4(weight.yzw,0.));
+}
 vec3 volumeLight(vec2 p, float z) {
   ivec2 size=textureSize(uScatter,0);
   vec2 q=p*vec2(size)-.5;

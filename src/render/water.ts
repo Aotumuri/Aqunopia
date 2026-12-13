@@ -1,3 +1,4 @@
+import { sunLimit } from './sunbeams.ts'
 import { shelfTransfer } from './daylight.ts'
 import { boundary } from './interface.ts'
 import { lighting } from './lights.ts'
@@ -30,6 +31,12 @@ float wave(float f){return cycles(f/6.2831853)*6.2831853;}
 `
 
 export const optics = `
+float daylightPath(float metres,float rise) {
+  // Fraction of the illuminated path up to the nearer of the surface
+  // or the integration limit. Alpha resolves across sample coverage.
+  return uSkylight>0.?clamp(max(metres/${sunLimit}.,rise/max(.001,uSea.x)),0.,1.):1.;
+}
+
 // Sample the exact geometry from above. uPack stores the eye in map UV
 // and the inverse extent. Absent cover costs no texture lookup.
 float opacityAt(vec2 p,float blur) {

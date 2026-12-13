@@ -26,7 +26,8 @@ float brightness(vec3 c){return dot(c,vec3(.25,.6,.15));}
 
 void main() {
   vec2 p = uv*.5+.5;
-  vec3 c = texture(uColor,p).rgb;
+  vec4 surface = texture(uColor,p);
+  vec3 c = surface.rgb;
   vec3 l = texture(uColor,p-vec2(uPixel.x,0.)).rgb;
   vec3 r = texture(uColor,p+vec2(uPixel.x,0.)).rgb;
   vec3 a = texture(uColor,p-vec2(0.,uPixel.y)).rgb;
@@ -48,6 +49,7 @@ void main() {
       + contact(p,s*vec2(.32,.47),z,range*.63)+contact(p,s*vec2(.47,-.32),z,range*.63);
     c *= 1.-vec3(.12,.101,.076)*shade*(1.-smoothstep(11.,44.,z));
   }
-  if(uScattering>0) c+=(1.-c)*volumeLight(p,z);
+  if(uScattering==2) c+=(1.-c)*shaftProfile(p,surface.a);
+  else if(uScattering>0) c+=(1.-c)*volumeLight(p,z);
   pixel=vec4(c,1.);
 }`
