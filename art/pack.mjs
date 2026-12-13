@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { refilter } from './refilter.mjs'
 import { cleanPng } from '../tools/png.mjs'
 import { verifyLibraries } from '../tools/libraries.mjs'
 
@@ -34,7 +35,7 @@ function open(data) {
   return {g,view,array}
 }
 
-function writer(g,codec) {
+function writer(g,codec,compact) {
   let decoded=0,offset=0
   const data=[],views=[]
   function append(bytes) {
@@ -58,7 +59,8 @@ function writer(g,codec) {
   function finish(view) {
     for(const img of g.images??[]) {
       assert.equal(img.mimeType,'image/png')
-      img.bufferView=views.push(append(cleanPng(view(img.bufferView))))-1
+      const png=cleanPng(view(img.bufferView))
+      img.bufferView=views.push(append(compact?refilter(png):png))-1
     }
     g.bufferViews=views
     g.buffers=[{byteLength:offset},{byteLength:decoded,extensions:{[meshopt]:{fallback:true}}}]
@@ -203,14 +205,14 @@ function attribute(source,id,key,scale,uv,remap,encode) {
   return Math.sqrt(error)
 }
 
-export async function pack(data) {
+export async function pack(data,compact=false) {
   verifyLibraries()
   const { MeshoptEncoder:codec }=await import('../vendor/meshopt_encoder.module.js')
   await codec.ready
   const source=open(data),{g}=source
   const primitives=g.meshes.flatMap(m=>m.primitives)
   const [scale,uv]=factors(source,primitives)
-  const sink=writer(g,codec)
+  const sink=writer(g,codec,compact)
   const errors={},seen=new Set(),draws=new Map()
   for(const p of primitives) {
     assert(!p.targets && (p.mode??4)===4)
@@ -246,10 +248,11 @@ export async function pack(data) {
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const [, ,input,output]=process.argv
+  const [, ,input,output,mode]=process.argv
+  assert(!mode || mode==='--refilter')
   assert(input && output && input!==output)
   const t=performance.now()
-  const {bytes,decoded,errors}=await pack(await readFile(input))
+  const {bytes,decoded,errors}=await pack(await readFile(input),mode==='--refilter')
   await mkdir(dirname(output),{recursive:true})
   await writeFile(output,bytes)
   console.log({bytes:bytes.length,decoded,errors,ms:Math.round(performance.now()-t)})

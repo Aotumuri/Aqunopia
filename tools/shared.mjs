@@ -1,19 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { crc32, deflateSync } from 'node:zlib'
-import { cleanPng } from './png.mjs'
+import { deflateSync } from 'node:zlib'
+import { chunk, cleanPng } from './png.mjs'
 
 const align=n=>Math.ceil(n/4)*4
 export const digest=b=>createHash('sha256').update(b).digest('hex')
-
-function chunk(type,data) {
-  const block=Buffer.alloc(data.length+12)
-  block.writeUInt32BE(data.length)
-  block.write(type,4)
-  data.copy(block,8)
-  block.writeUInt32BE(crc32(block.subarray(4,-4)),block.length-4)
-  return block
-}
 
 // A compact GLB stays valid on its own. Neutral normals and unit
 // coefficients also give third-party mesh inspectors a sane preview.

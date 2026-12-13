@@ -243,3 +243,8 @@ Colour, fin contours and posture were studied in
 and [DORIS / FFESSM](https://doris.ffessm.fr/Especes/Zanclus-cornutus-Idole-maure-2225).
 The observations informed the original work. No pixels, meshes, source text
 or animation data from those references are distributed.
+
+The optional lossless texture pass is an original Node implementation
+based on the [W3C PNG specification](https://www.w3.org/TR/png-3/)
+consulted on 2026-12-13. No encoder source, example media or binary
+library from the specification is included.

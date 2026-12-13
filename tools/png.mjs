@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
+import { crc32 } from 'node:zlib'
 
 const keep=new Set(['IHDR','PLTE','tRNS','sRGB','gAMA','cHRM','IDAT','IEND'])
 const magic=Buffer.from([137,80,78,71,13,10,26,10])
+
+export function chunk(type,data) {
+  const block=Buffer.alloc(data.length+12)
+  block.writeUInt32BE(data.length)
+  block.write(type,4)
+  data.copy(block,8)
+  block.writeUInt32BE(crc32(block.subarray(4,-4)),block.length-4)
+  return block
+}
 
 // Preserve pixels, alpha and standard color characteristics. Reject unknown
 // critical chunks and omit ancillary data like text, location and EXIF.
