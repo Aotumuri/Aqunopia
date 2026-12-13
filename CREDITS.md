@@ -455,3 +455,10 @@ Metal surface study, reviewed 2026-12-14.
 Canadian Conservation Institute, Government of Canada. Reference for
 colour and layering on iron and copper alloys. Rights remain with the
 publisher. No text, photographs or measurements were incorporated.
+
+Street drainage study, reviewed 2026-12-14.
+[Alcantarilla, Buenos Aires](https://commons.wikimedia.org/wiki/File:Alcantarilla_-_Buenos_Aires.JPG)
+by Gelpgim22 (Sergio Panei Pitrau), Wikimedia Commons,
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Reference for iron grate depth, curb opening and relaid paving edges.
+No photograph, crop or derived texture is distributed.
