@@ -485,3 +485,11 @@ and [McGuire et al., Scalable Ambient Obscurance](https://casual-effects.com/res
 Background for depth reconstruction and the effect of thin blockers.
 All rights remain with their owners. No code, diagrams, data or
 reference images incorporated.
+
+Deep silt observation, 2026-12-14.
+[Sedimented Seafloor](https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-seascape-alaska-ex2304-features-geology-media-sediment/).
+Image courtesy of NOAA Ocean Exploration, Seascape Alaska.
+[NOAA media terms](https://oceanexplorer.noaa.gov/faqs/) indicate
+public domain unless marked otherwise and request the original credit.
+Examined fine surface relief and the beam footprint. No image pixels,
+sampled maps or traced geometry included.
