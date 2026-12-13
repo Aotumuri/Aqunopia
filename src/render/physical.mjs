@@ -2,6 +2,7 @@ import * as T from 'three'
 import { uniforms, optics } from './water.ts'
 import { lighting } from './lights.ts'
 import { localSignature } from './occlusion.mjs'
+import { rind } from './rind.mjs'
 import { weather } from './deposits.mjs'
 import { reefskin } from './reefskin.mjs'
 import { silver } from './silver.mjs'
@@ -161,7 +162,8 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 
 export function immerse(m,u,soft=false,swimming=false) {
   // The buried rock shares a mesh with a clasp, never its transmission.
-  if(m.name==='m08') soft=false
+  const ledge=m.name==='m63'
+  if(m.name==='m08' || ledge) soft=false
   const pen=soft && (m.name==='m59' || m.name==='m60')
   const fan=soft && /^m5[4-6]$/.test(m.name)
   const leaf=soft && /^m(0[67]|6[12])$/.test(m.name)
@@ -207,7 +209,8 @@ export function immerse(m,u,soft=false,swimming=false) {
   }
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
-    if(solid) weather(shader,m.name)
+    if(ledge) rind(shader)
+    else if(solid) weather(shader,m.name)
     else if(ice) glacial(shader,m.name)
     else if(lens) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',diffuser)
     else if(guided) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',channel)
@@ -227,7 +230,7 @@ export function immerse(m,u,soft=false,swimming=false) {
         'float waterLength; gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+',waterLength);'+
         '\n#ifdef OPAQUE\ngl_FragColor.a=waterLength;\n#endif\n')
   }
-  m.customProgramCacheKey=()=>reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':fan?'fan01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>ledge?'rind01':reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':fan?'fan01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the
