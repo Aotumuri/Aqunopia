@@ -39,7 +39,7 @@ void main() {
   if(uInstanced) {
     float cycle = t*(2.35 + 2.6/(.18+center.w)) + pose.z;
 #if defined(SCHOOL) || defined(OCCLUDER) || defined(REFLECTION)
-    bool silver=mat>=5 && mat<=7 && flex.y==6.;
+    bool silver=mat>=5 && mat<=7 && (flex.y==6. || flex.y==11.);
 #else
     const bool silver=false;
 #endif
@@ -58,12 +58,25 @@ void main() {
         turn=.066*sin(.756*pose.z+4.98*p.x)+pose.w*.233;
         slope=-2.*d*turn;
       }
-      p.z+=turn*d*d;
+      if(silver && flex.y==11.) {
+        // A shoaling jack uses a three-term expansion of the linked
+        // yaw rotations, including the opposite sweep of the caudal fin.
+        vUv.xy=point.xy;
+        vec2 beat=vec2(sin(pose.z),cos(pose.z));
+        float shift=dot(info.yz,beat)+flex.x*pose.w;
+        p.z+=shift;
+        slope=-2.4*shift/max(.15,d);
+      } else p.z+=turn*d*d;
       n=normalize(vec3(n.x-n.z*slope,n.y,n.z+n.x*slope));
       vec2 roll=vec2(cos(pose.w),sin(pose.w));
       mat2 twist=mat2(roll,-roll.y,roll.x);
       p.yz=twist*p.yz;
       n.yz=twist*n.yz;
+      if(silver && flex.y==11.) {
+        // The shared placement helper reflects the local Z axis.
+        p.z=-p.z;
+        n.z=-n.z;
+      }
     } else if(mat>=5 && mat<=7) {
       float tail = max(0.,.31-p.x);
       float phase = flex.y==7. ? pose.z+6.6*p.x-1.36 : cycle + p.x*5.8;
@@ -334,7 +347,20 @@ void main() {
     float horizon=exp(-10.*line*line);
     float direct=pow(max(0.,dot(ray,uSun)),45.);
     float sheen=.237+.34*horizon+.45*window+.93*direct;
-    if(vMat==5) {
+    if(vUv.z==11.) {
+      if(vMat==5) {
+        float pale=smoothstep(.07,.58,vColor.g);
+        float stripe=1.-smoothstep(-.03,.023,vUv.y);
+        vec3 sheen=vec3(.68,.88,.965);
+        col*=vec3(.29,.335,.36);
+        col+=sheen*sky*(.019+.117*window+.109*horizon+
+          (.122+.236*stripe)*pale+.098*direct);
+        col+=vColor*fill*.127+sky*vec3(.082,.069,.04)*(1.-pale);
+      } else if(vMat==6) {
+        col=mix(.591*col,seaHue(dir),.36)+fill*vec3(.167,.17,.131);
+        col+=fill*.124*smoothstep(.057,.146,vUv.x)*(1.-smoothstep(.018,.075,abs(vUv.y)));
+      } else col+=fill*(.138+.58*window+.73*direct);
+    } else if(vMat==5) {
       float side=cos(6.2831853*vUv.x);
       float cheek=smoothstep(-.89,-.46,side)*(1.-smoothstep(.18,.91,side));
       float plate=cheek*smoothstep(.023,.23,vUv.y)*(1.-smoothstep(.891,.977,vUv.y));

@@ -155,7 +155,7 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
     : a.kind==='ray' ? flight(a,c,guide) : guide
   // Intermittent effort, staggered across the school. A startled fish
   // abandons its short glide and commits to the escape stroke.
-  const glide=a.kind==='silver'||a.kind==='anthias'
+  const glide=a.kind==='silver'||a.kind==='anthias'||a.kind==='jack'
   const coast=glide ? .46*smooth(.19,.89,Math.sin(a.phase+c.time*2.23))*
     (1-smooth(.01,.31,a.danger)) : 0
   const pulse = type.manner==='drift' ? drive(a.beat) : 1-coast
@@ -172,18 +172,19 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
 function banked(a: Animal,target: Vec,dt: number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
   if(a.kind==='sleeper') return cruise(a,target,dt)
-  if(a.kind!=='anthias' && a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly' && a.kind!=='turtle') return target
-  const ray=a.kind==='ray',turtle=a.kind==='turtle'
+  if(a.kind!=='jack' && a.kind!=='anthias' && a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly' && a.kind!=='turtle') return target
+  const ray=a.kind==='ray',turtle=a.kind==='turtle',jack=a.kind==='jack'
   const speed=length(target)
   const yaw=heading(a.velocity),pitch=inclination(a.velocity)
   const delta=(speed>.002?heading(target):yaw)-yaw
   const arc=Math.atan2(Math.sin(delta),Math.cos(delta))
-  const limit=dt*(turtle?.633:ray?.71:4.15)
-  const rise=dt*(turtle?.353:ray?.35:2.28)
+  const limit=dt*(turtle?.633:ray?.71:jack?2.78:4.15)
+  const rise=dt*(turtle?.353:ray?.35:jack?1.27:2.28)
   const turn=yaw+clamp(arc,-limit,limit)
   const limitY=turtle?.381:ray?.41:.63
   const lift=clamp(inclination(target),-limitY,limitY)
   const axis=look(turn,pitch+clamp(lift-pitch,-rise,rise))
+  if(jack) return scale(axis,Math.max(speed,.21))
   if(!ray && !turtle) return scale(axis,Math.max(speed,.047))
   const prior=length(a.velocity)
   if(turtle) return scale(axis,clamp(Math.max(speed,.146),prior-dt*.232,prior+dt*.439))
@@ -235,6 +236,7 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   const rate=a.kind==='veil' ? 2*Math.PI*(.049+.447*speed/a.size)
     : a.kind==='sleeper' ? tailRate(speed)
     : a.kind==='turtle' ? flipperRate(speed,a.size)
+    : a.kind==='jack' ? 2*Math.PI*Math.min(4.17,.338+.796*speed/a.size)
     : a.kind==='silver' ? 2*Math.PI*(.468+.776*speed/a.size)
     : a.kind==='anthias' ? 2*Math.PI*Math.min(6.97,.964+.797*speed/a.size)
     : a.kind==='jelly' ? pace(a.size,a.phase,a.danger)

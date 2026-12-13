@@ -2,17 +2,20 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { load, meshes, swimmer, T } from '../tools/skins.mjs'
 
-function point(obj,x:number) {
+function point(obj,x:number,dorsal=false) {
   obj.updateMatrixWorld(true)
   const m=meshes(obj)[0]
   const pos=m.geometry.getAttribute('position')
-  let k=0
-  for(let i=0;i<pos.count;i++)
-    if(Math.abs(pos.getX(i)-x)<Math.abs(pos.getX(k)-x)) k=i
+  let k=-1
+  for(let i=0;i<pos.count;i++) {
+    if(dorsal && pos.getY(i)<.029) continue
+    if(k===-1 || Math.abs(pos.getX(i)-x)<Math.abs(pos.getX(k)-x)) k=i
+  }
+  assert(k>=0)
   return m.getVertexPosition(k,new T.Vector3())
 }
 
-for(const id of [100,101,102,190,191,192,270,271,272,280,281,282]) test('skinned groups share one pose only inside swimmer '+id,async()=>{
+for(const id of [100,101,102,190,191,192,270,271,272,280,281,282,4000,4001,4002]) test('skinned groups share one pose only inside swimmer '+id,async()=>{
   const root=await load(id)
   let bytes=0
   const make=()=>swimmer(root,id,n=>{bytes+=n})
@@ -31,7 +34,7 @@ for(const id of [100,101,102,190,191,192,270,271,272,280,281,282]) test('skinned
   const end=point(a.obj,-.32)
   assert(start.distanceTo(end)>.02)
   assert(point(b.obj,-.32).distanceTo(rest)<1e-6)
-  assert(point(a.obj,.43).distanceTo(point(root,.43))<1e-5)
+  assert(point(a.obj,.43,id>=4000).distanceTo(point(root,.43,id>=4000))<1e-5)
   pose(0)
   assert(point(a.obj,-.32).distanceTo(start)<1e-6)
   a.dispose()

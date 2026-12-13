@@ -112,7 +112,7 @@ export function turningRadius(kind: SpeciesKey,size: number) {
   if(kind==='jelly') return 1.013*size
   if(kind==='butterfly') return 1.03*size
   if(kind==='turtle') return .684*size
-  if(kind==='tang' || kind==='silver') return .59*size
+  if(kind==='tang' || kind==='silver' || kind==='jack') return .59*size
   return radius(kind,size)
 }
 

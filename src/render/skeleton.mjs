@@ -1,5 +1,6 @@
 import { sweepTail } from '../life/sleeper.ts'
 import { paddling } from '../life/paddling.ts'
+import { coast } from '../life/jack.ts'
 import { sail } from '../life/sail.ts'
 import * as T from 'three'
 import { visibility } from './visibility.mjs'
@@ -76,6 +77,7 @@ export function swimmer(root,id,account) {
       else if(id>=260 && id<=262) paddling(turn,motion,pitch)
       else if(id>=250 && id<=252) banner(turn,motion,pitch)
       else if(id>=270 && id<=282) picker(turn,motion,id>=280)
+      else if(id>=4000 && id<=4002) coast(turn,motion)
       else flutter(turn,motion)
     },
   }
