@@ -82,6 +82,9 @@ export function separation(solid: Solid, p: Vec) {
 const BIN = 8
 const key = (x: number,y: number,z: number) => x + '/' + y + '/' + z
 export class Obstacles {
+  // Coarse shapes remain available beyond the precision contact bins.
+  // A long swimmer must start turning well before it meets a surface.
+  horizons=new Set<{p:Vec,radius:number}>()
   bins = new Map<string, Set<Solid>>()
   size = 0
 

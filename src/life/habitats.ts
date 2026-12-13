@@ -2,6 +2,7 @@ import { clamp, dist2, offset, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, random } from '../core/random.ts'
 import { habitat } from '../world/ocean.ts'
 import { free, type WaterSpace } from '../world/solids.ts'
+import { deepEnough } from './clearance.ts'
 import { species, type SpeciesKey } from './species.ts'
 
 export interface Nest {
@@ -101,6 +102,7 @@ export function initialPoint(n: Nest, id: number, space: WaterSpace, size: numbe
   for(let tries=0;tries<6;tries++) {
     const scale = n.spread*Math.sqrt(rng()), a = rng()*TAU
     const p = offset(n.p,Math.cos(a)*scale,(rng()-.5)*scale*.94,Math.sin(a)*scale)
+    if(n.kind==='veil' && !deepEnough(space,p,size)) continue
     if(free(space,envelope(p,n.kind,size),turningRadius(n.kind,size)+.045)) return p
   }
   return undefined

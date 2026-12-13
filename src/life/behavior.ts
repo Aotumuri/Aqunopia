@@ -1,5 +1,6 @@
 import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look, madd, offset, scale, smooth, sub, unit, vec, type Vec } from '../core/math.ts'
 import { free, sweep, type WaterSpace } from '../world/solids.ts'
+import { bankAway, slowTurn } from './clearance.ts'
 import { drive, pace } from './pulse.ts'
 import { species, type SpeciesKey } from './species.ts'
 import { envelope, turningRadius, type Nest } from './habitats.ts'
@@ -148,7 +149,8 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   let force = add(patrol(a,c),neighbors(a,near,c.time))
   force = react(a,c,force)
   const guide = feeler(a,c,unit(force))
-  const direction = a.kind==='ray'?flight(a,c,guide):guide
+  const direction = a.kind==='veil' ? bankAway(a,c.space,guide)
+    : a.kind==='ray' ? flight(a,c,guide) : guide
   const pulse = type.manner==='drift' ? drive(a.beat) : 1
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
   const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
@@ -159,6 +161,7 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
 // Apply angular inertia on each physics step. A steering sample can span
 // several steps and may point directly behind a slowing swimmer.
 function banked(a: Animal,target: Vec,dt: number) {
+  if(a.kind==='veil') return slowTurn(a,target,dt)
   if(a.kind!=='tang' && a.kind!=='ray') return target
   const ray=a.kind==='ray'
   const speed=length(target)
@@ -217,9 +220,11 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   const banking=clamp(turn*.177/Math.max(dt,.001),-.49,.49)
   a.bank+=(banking-a.bank)*ease(4.7,dt)
   const speed=length(velocity)
-  a.beat+=a.kind==='jelly' ? dt*pace(a.size,a.phase,a.danger) : a.kind==='ray'
-    ? dt*2*Math.PI*(.189+.223*speed/(.914*a.size))
-    : dt*(2.35+2.6/(.18+a.size))*(.47+.59*speed/species[a.kind].speed)
+  const rate=a.kind==='veil' ? 2*Math.PI*(.049+.447*speed/a.size)
+    : a.kind==='jelly' ? pace(a.size,a.phase,a.danger)
+    : a.kind==='ray' ? 2*Math.PI*(.189+.223*speed/(.914*a.size))
+    : (2.35+2.6/(.18+a.size))*(.47+.59*speed/species[a.kind].speed)
+  a.beat+=dt*rate
   if(a.kind==='jelly') followFlow(a,velocity,dt)
   a.velocity = velocity
   a.p = p
