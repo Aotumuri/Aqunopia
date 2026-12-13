@@ -85,3 +85,33 @@ test('visible rocks share the same tilted centre during both tier transitions',(
     assert.equal(drawn,id)
   }
 })
+
+async function relief(id:number) {
+  const root=await load(id)
+  root.updateMatrixWorld(true)
+  const ray=new T.Raycaster()
+  const height:number[]=[]
+  root.traverse((part:InstanceType<typeof T.Mesh>)=>{
+    if(!part.isMesh || part.material.name!=='m63') return
+    for(let j=-12;j<=12;j++) for(let i=-19;i<=19;i++) {
+      ray.set(new T.Vector3(i/36,.9,j/36),new T.Vector3(0,-1,0))
+      const hit=ray.intersectObject(part,false)[0]
+      height.push(Math.max(0,hit?.point.y??0))
+    }
+  })
+  assert.equal(height.length,975)
+  return height
+}
+
+test('the exposed crown keeps its relief while crossing both projected size bands',async()=>{
+  const top=await relief(4010)
+  assert(top.filter(y=>y>.04).length>300)
+  for(const [id,pixels] of [[4011,378],[4012,125]]) {
+    const lower=await relief(id)
+    const error=top.map((h,i)=>Math.abs(h-lower[i])*pixels).sort((a,b)=>a-b)
+    // At the large end of each band keep the 95th percentile below
+    // three pixels and RMS below one and a half on the unit model.
+    assert(error[Math.floor(.95*error.length)]<3)
+    assert(Math.sqrt(error.reduce((s,d)=>s+d*d,0)/error.length)<1.5)
+  }
+})

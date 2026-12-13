@@ -6,11 +6,11 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from anatomy import blend
-from bearing import triangular
+from abrade import ledge
 from form import TAU, Y, Vector, basis, begin
 from finish import surface
 from holdfast import Base
-from strata import rind, spur
+from strata import rind
 
 
 def segment(g,p,direction,side,w,c,tip):
@@ -66,39 +66,43 @@ def sprig(g,p,up,side,chord,w,pigment,seed):
         up=axis
 
 
-def carpet(g,bearing,x,z,seed):
+def carpet(g,master,bearing,x,z,seed):
     rng=random.Random(seed)
     for i in range(27):
         a=i*2.4+seed
         radius=.059*math.sqrt((i*7%27)/27.)
         out=Vector((math.cos(a),0.,-math.sin(a)))
-        p,normal=bearing.contact(Vector((x,0,z))+out*radius)
+        site=Vector((x,0,z))+out*radius
+        p,normal=master.contact(site)
+        if g.lod:
+            p,_=bearing.contact(site)
         side=Vector((math.sin(a),0.,math.cos(a)))
         height=rng.uniform(.057,.156)*(.974-5.36*radius)
         up=(Y+normal*.563+out*(radius*13.)+side*rng.uniform(-.34,.42)).normalized()
         color=blend((.057,.004,.019),(.336,.061,.124),rng.random())
         root=p-Y*.004
         width=rng.uniform(.00169,.00323)
-        if g.lod==2:
-            if not i%5:
+        if g.lod==2 or g.lod==1 and i%3:
+            if g.lod==1 or not i%3:
                 # The tuft's split silhouette survives at a few pixels.
                 g.layer(0,tuple(.711*t for t in color))
-                blade=g.points([root-side*.01,root+side*.01,root+up*height+side*.007,
-                                root+up*height-side*.013])
-                g.face(blade,1)
-        elif g.lod==0 or i%3==0:
-            sprig(g,root,up,side,height,width*(1.+.602*g.lod),color,seed+43*i)
+                tip=root+up*height
+                r=width*(1.034 if g.lod==1 else 2.58)
+                g.face(g.points([root-side*r,root+side*r,tip+side*r*.69,tip-side*r*.71]),1)
+                g.face(g.points([root-out*r,root+out*r,tip+side*.013]),1)
+        else:
+            sprig(g,root,up,side,height,width*(1.+.193*g.lod),color,seed+43*i)
 
 
 def build(folder,lod):
     begin()
     g=Base(lod)
-    spur(g)
-    bearing=triangular(g)
+    stone=rind(lod)
+    master,bearing=ledge(g,stone)
     for x,z,seed in [(.183,-.053,906),(.293,-.097,116),(-.23,.138,411),
                      (-.337,.053,117),(.147,.147,748)]:
-        carpet(g,bearing,x,z,seed)
-    g.publish([rind(lod),surface('m64',(1.,1.,1.),.026,.478)],
+        carpet(g,master,bearing,x,z,seed)
+    g.publish([stone,surface('m64',(1.,1.,1.),.026,.478)],
               folder/('coralline-'+str(lod)+'.glb'),.091)
 
 

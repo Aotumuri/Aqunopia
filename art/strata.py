@@ -11,7 +11,7 @@ from livery import paint, ramp
 
 def rind(lod):
     """Mineral grit under lobed crusts with a narrow calcified margin."""
-    n=(480,224,96)[lod]
+    n=480
     a,b,c,d,e,f=[field(n,k,k+261) for k in (4,13,31,78,197,n)]
     h=field(n,9,18)
     fleck=field(n,n,41)
@@ -32,8 +32,15 @@ def rind(lod):
     rock*=(.39+.434*d+.376*e+.25*f+.182*fleck-.354*pores)[:,:,None]
     height=.214*b+.109*c+.096*d+.061*e+.032*f+.015*fleck
     height+=.12*lip+.026*edge+.029*living+.092*scabs-.153*pores
-    skin=pigment_image('t00',(np.round(np.sqrt(rock)*96.)/96.)**2)
-    bumps=image('t01',np.round(normal_map(height,n/97)*102.)/102.)
+    # Both smaller tiers sample the same field with the same phase.
+    # Average linear pigment and tangent vectors before encoding.
+    def reduced(values):
+        if lod==0:
+            return values
+        k=(1,2,5)[lod]
+        return values.reshape(n//k,k,n//k,k,3).mean(axis=(1,3))
+    skin=pigment_image('t00',(np.round(np.sqrt(reduced(rock))*96.)/96.)**2)
+    bumps=image('t01',np.round(reduced(normal_map(height,n/97))*102.)/102.)
     return surface('m63',skin,.017,.746,bumps,.779)
 
 
@@ -80,7 +87,7 @@ def bench(g,offset,radii,strike,phase,density,lean):
         vein=math.sin(8.3*phase+14.*p.z+37.*p.x+6.2*curl(p*4.71))
         grain=(.384+.539*smooth(-.072,.124,p.y))*(.926+.37*curl(p*23.)-.242*smooth(.62,.982,vein))
         return tuple(k*grain for k in blend((.135,.164,.128),(.963,.958,.977),f))
-    n,m=((78,34),(37,17),(13,6))[g.lod]
+    n,m=78,34
     g.patch(round(n*density),round(m*density),0,point,tint,seal=True,uv=uv)
 
 
