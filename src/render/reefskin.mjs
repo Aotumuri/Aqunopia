@@ -54,11 +54,11 @@ outgoingLight=outgoingLight*.367+sunlit*(.026*vec3(.523,.728,.964)*high+
 `
 function rays(translucent,basslet=false) {
   return `
-float rib=vUv.x*${basslet?'160.':'40.'};
+float rib=vUv.x*${basslet?'160.':'64.'};
 float width=clamp(fwidth(rib)*.54,.025,.56);
 float gap=abs(fract(rib+.5)-.5);
 float strip=(1.-smoothstep(.044-width,.104+width,gap))*(1.-smoothstep(.184,.547,width));
-float outer=smoothstep(.5,.99,${basslet?'1.-vUv.y':'vUv.y'});
+float outer=smoothstep(.5,.99,1.-vUv.y);
 float fold=cos(6.2831853*(rib-.123))*(1.-smoothstep(.136,.51,width));
 float transmission=smoothstep(-.31,.75,dot(-nSea,uSun));
 vec3 silk=outgoingLight*(.871+.108*fold+.072*strip);

@@ -77,6 +77,17 @@ class Anatomy(Form):
         self.weights=[]
         self.layer(0)
 
+    def unit_uv(self):
+        """Preserve unit coordinates for fin rays evaluated outside sampled maps."""
+        # Only unused planar UVs from untextured tubes can be cropped.
+        # One outlier changes the packing scale for every primitive.
+        protected={i for face,slot in zip(self.polys,self.slots) if slot!=EDGE for i in face}
+        for i,(u,v) in enumerate(self.uv):
+            if i in protected:
+                assert 0<=u<=1 and 0<=v<=1,(i,u,v)
+            else:
+                self.uv[i]=(min(1.,max(0.,u)),min(1.,max(0.,v)))
+
     def layer(self,weights,color=WHITE):
         self.factors=weights
         self.color=color

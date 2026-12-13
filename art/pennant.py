@@ -20,7 +20,7 @@ knots=[p[0] for p in outline['pennant'][:-1]]
 def blade(g,point,dye,rays,radius,alpha=False):
     n=(3*rays,2*rays,max(10,rays//2))[g.lod]
     m=(14,8,5)[g.lod]
-    g.patch(n,m,FIN if alpha else RAYS,point,dye,uv=lambda u,v:(rays*u/40,v))
+    g.patch(n,m,FIN if alpha else RAYS,point,dye,uv=lambda u,v:(rays*u/64,v))
     # Rays rise from the web and taper before the flexible rim.
     for j in (0,rays):
         u=j/rays

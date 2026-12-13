@@ -68,6 +68,7 @@ def build(folder,lod):
     mats[2]=surface('m46',WHITE,.042,.248)
     mats[3].name='m47'
     mats.append(surface('m48',WHITE,.031,.512))
+    g.unit_uv()
     g.bind(mats,bones(),folder/('idol-'+str(lod)+'.glb'),.027)
 
 

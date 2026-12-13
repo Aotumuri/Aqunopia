@@ -95,10 +95,7 @@ def build(folder,lod,display):
     materials=finishes(scales(lod,display))
     materials[2].name='m46'
     materials[3].name='m58'
-    # Projected UVs on untextured lip tubes can extend past one. Keep
-    # the packed scale at unity for membrane coordinates read directly
-    # by the shader, outside glTF's sampled image transforms.
-    g.uv=[(min(1.,max(0.,u)),min(1.,max(0.,v))) for u,v in g.uv]
+    g.unit_uv()
     prefix='lyretail' if display else 'basslet'
     g.bind(materials,rig(b,display),folder/(prefix+'-'+str(lod)+'.glb'),.0083)
 

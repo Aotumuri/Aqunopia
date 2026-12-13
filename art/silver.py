@@ -149,6 +149,7 @@ def build(folder,lod):
     stream(g,b,.053,-.314,1,35)
     stream(g,b,.11,-.32,-1,34)
     tail(g)
+    g.unit_uv()
     g.bind(finishes(scales(lod)),rig(b),folder/('silver-'+str(lod)+'.glb'))
 
 
