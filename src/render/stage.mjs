@@ -97,7 +97,7 @@ export class Stage {
       return mat
     })
     this.post=primitive(shader(backgroundVS,resolveFS,{
-      uZone:u.uZone,uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
+      ...u,...this.shadows.values,uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
       uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
     },{depthTest:false,depthWrite:false}))
   }
