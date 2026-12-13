@@ -1,0 +1,84 @@
+// Narrow pairs protect fine silhouettes in the foreground and at a
+// distance. At intermediate range, estimate local hemispherical visibility.
+export const localShade = `
+float fold(vec2 p, vec2 r, float z, float range){
+  vec2 d = (z-vec2(eye(p+r),eye(p-r)))/range;
+  float fade = 1.-smoothstep(.65,1.42,max(abs(d.x),abs(d.y)));
+  return fade*smoothstep(.012,.55,d.x+d.y);
+}
+float localShade(vec2 p,float z) {
+  vec2 s=uPixel*clamp(.026/(z*uPixel.y),1.51,10.);
+  float range=.202+.0036*z;
+  return fold(p,s*vec2(1.,.19),z,range)+fold(p,s*vec2(-.19,1.),z,range)
+    +fold(p,s*vec2(.32,.47),z,range*.63)+fold(p,s*vec2(.47,-.32),z,range*.63);
+}
+// Reconstruct the local tangent plane from the more continuous
+// neighbour. Reproject using the actual texel centre even at silhouettes.
+vec3 toSample(vec2 p,float z,vec3 view,vec2 steps) {
+  vec2 q=clamp(p+steps*uPixel,.5*uPixel,1.-.5*uPixel);
+  float t=eye(q);
+  return vec3(2.*uScale*(q-p)*t,0.)+view*(t-z);
+}
+vec3 tangentAt(vec2 p,float z,vec3 view,vec2 stepAxis) {
+  vec3 a=toSample(p,z,view,stepAxis);
+  vec3 b=toSample(p,z,view,-stepAxis);
+  return abs(a.z)<abs(b.z)?a:-b;
+}
+// Separate the height of a low lip from the evidence that a neighbouring
+// observation faces the same way. Discount isolated strips.
+vec2 elevation(vec3 h,vec3 n,float bias) {
+  float r2=max(dot(h,h),1.e-10);
+  float height=max(0.,dot(h,n)-bias);
+  float along=max(0.,r2-height*height);
+  float ratio=height*height/r2;
+  float fade=(1.-smoothstep(.092,.243,r2))*(1.-smoothstep(.0,.187,along));
+  return vec2(fade*smoothstep(.002,.275,ratio),smoothstep(.002,.086,ratio));
+}
+// Estimate the contribution of an inclined surface continuing between
+// probes. Its intersection with the receiving plane can be near the
+// eye ray even when the first visible sample is far along that face.
+vec4 face(vec3 a,vec3 b,vec3 n) {
+  vec3 delta=b-a;
+  float low=dot(a,n),rise=dot(delta,n);
+  float slope=rise*rise/max(1.e-9,dot(delta,delta));
+  float match=smoothstep(.003,.015,low)*smoothstep(.012,.112,rise)*smoothstep(.39,.92,slope);
+  vec3 foot=a-delta*min(5.,low/max(.009,rise));
+  float visible=max(0.,1.-dot(foot,foot)*4.42);
+  return vec4(foot+delta*(.119/max(.009,rise)),visible*visible*match);
+}
+float sector(vec2 p,float z,vec3 view,vec3 n,vec2 dir,float radius,float bias) {
+  vec3 y=toSample(p,z,view,round(dir*max(3.,radius*.726)));
+  vec3 w=toSample(p,z,view,round(dir*radius));
+  // Reproject a point 119 mm up the predicted face. Look for a nearby
+  // feature there before trusting the fit across a possible water gap.
+  vec4 fit=face(y,w,n);
+  vec2 stepNear=dir*max(2.,radius*.105);
+  if(fit.w>.003) stepNear=(fit.xy-view.xy*fit.z)*.5/(max(.1,z+fit.z)*uScale*uPixel);
+  vec3 x=toSample(p,z,view,round(stepNear));
+  vec2 a=elevation(x,n,bias),b=elevation(y,n,bias),c=elevation(w,n,bias);
+  float support=max(min(a.y,b.y),min(b.y,c.y));
+  float single=max(max(.186*a.x,.247*b.x),.61*c.x);
+  float low=mix(single,.91*max(a.x,max(b.x,c.x)),support);
+  float anchor=smoothstep(.002,.031,dot(x,n))*(1.-smoothstep(.145,.246,dot(x,x)));
+  return max(low,fit.w*anchor);
+}
+float contact(vec2 p,float z) {
+  vec3 view=vec3((2.*p-1.)*uScale,1.);
+  vec3 dx=tangentAt(p,z,view,vec2(1.,0.));
+  vec3 dy=tangentAt(p,z,view,vec2(0.,1.));
+  vec3 axis=cross(dy,dx);
+  float valid=dot(axis,axis);
+  if(valid<1.e-16) return 0.;
+  vec3 n=axis*inversesqrt(valid);
+  float texel=2.*uPixel.y*uScale.y*z;
+  float radius=clamp(.422/texel,5.,247.);
+  float bias=.00058+.049*texel;
+  float total=0.;
+  vec2 dir=vec2(.97993,.19937);
+  for(int i=0;i<6;i++) {
+    total+=sector(p,z,view,n,dir,radius,bias);
+    dir=dir*.5+vec2(-dir.y,dir.x)*.8660254;
+  }
+  return total/6.;
+}
+`

@@ -1,8 +1,7 @@
+import { localShade } from './contact.ts'
 import { integrate } from './inscatter.ts'
 
 // Reconstruct view depth using the same projection as the surface pass.
-// Opposite sample pairs cancel a smooth slope. Reject large discontinuities
-// so a nearby fin doesn't darken an unrelated surface across the water.
 export const resolveFS = `#version 300 es
 precision highp float;
 uniform highp sampler2D uDepth;
@@ -14,14 +13,10 @@ ${integrate}
 in vec2 uv;
 out vec4 pixel;
 float eye(vec2 p){
-  float z = texture(uDepth,p).r;
+  float z = textureLod(uDepth,p,0.).r;
   return .052*uFar / max(.052,uFar-z*(uFar-.052));
 }
-float contact(vec2 p, vec2 r, float z, float range){
-  vec2 d = (z-vec2(eye(p+r),eye(p-r)))/range;
-  float fade = 1.-smoothstep(.65,1.42,max(abs(d.x),abs(d.y)));
-  return fade*smoothstep(.012,.55,d.x+d.y);
-}
+${localShade}
 float brightness(vec3 c){return dot(c,vec3(.25,.6,.15));}
 
 void main() {
@@ -41,19 +36,15 @@ void main() {
   float spike = smoothstep(.13,.42,abs(brightness(mid-c)));
   c = mix(filtered,mid,.15*edge*uFilter+.29*spike);
   float z=eye(p);
-  // Keep a thin foreground fold from shading the unrelated water
-  // behind it. Reject gaps outside a short depth interval. Only the
-  // transmitted light belongs to the obscured surface.
+  // Apply only to transmitted light, ahead of the water integral.
   float diameter=.026/(z*uPixel.y);
   if(z<44. && diameter>.51) {
-    float px=clamp(diameter,1.51,10.);
-    vec2 s = uPixel * px;
-    float range=.202+.0036*z;
-    float shade = contact(p,s*vec2(1.,.19),z,range)+contact(p,s*vec2(-.19,1.),z,range)
-      + contact(p,s*vec2(.32,.47),z,range*.63)+contact(p,s*vec2(.47,-.32),z,range*.63);
-    float fog=exp(-z*mix(.019,.119,uZone.w));
-    float visible=smoothstep(.51,1.71,diameter);
-    c *= 1.-vec3(.12,.101,.076)*shade*fog*visible*(1.-smoothstep(11.,44.,z));
+    float reach=smoothstep(.66,1.34,z)*(1.-smoothstep(8.,15.,z))*smoothstep(.51,.91,diameter);
+    float narrow=reach<1.?localShade(p,z):0.;
+    float broad=reach>0.?contact(p,z):0.;
+    float fog=exp(-z*mix(.019,.119,uZone.w))*(1.-smoothstep(11.,44.,z));
+    vec3 detailShade=vec3(.12,.101,.076)*narrow*smoothstep(.51,1.71,diameter);
+    c*=1.-mix(detailShade,vec3(.879,.776,.653)*broad,reach)*fog;
   }
   if(uScattering==2) c+=(1.-c)*shaftProfile(p,surface.a);
   else if(uScattering>0) c+=(1.-c)*volumeLight(p,z);
