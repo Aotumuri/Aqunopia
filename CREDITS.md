@@ -478,3 +478,10 @@ including the Gulf of Alaska video credited to NOAA/UAF/Oceaneering.
 domain material by default with exceptions and request the original
 credit. Treated as an observation only. No video, frames or sampled
 textures included.
+
+Technical reading on local obscurance, 2026-12-14.
+[Jimenez et al., Practical Realtime Strategies for Accurate Indirect Occlusion](https://research.activision.com/publications/archives/atvi-tr-16-01practical-realtime-strategies-for-accurate-indirect-occlusion)
+and [McGuire et al., Scalable Ambient Obscurance](https://casual-effects.com/research/McGuire2012SAO/index.html).
+Background for depth reconstruction and the effect of thin blockers.
+All rights remain with their owners. No code, diagrams, data or
+reference images incorporated.
