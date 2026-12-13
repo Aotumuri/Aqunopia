@@ -1,7 +1,8 @@
-import { add, clamp, offset, PI, TAU, tint, vec, type Color } from '../core/math.ts'
+import { add, clamp, offset, PI, TAU, vec, type Color } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mesh, Mat } from './mesh.ts'
 import { oval, pipe, polar } from './shapes.ts'
+import { turtle } from './turtle.ts'
 import { sleeper } from './predator.ts'
 import { blend } from './scales.ts'
 
@@ -45,45 +46,6 @@ function ray(lod: number, large = false) {
     const p = vec(.328,-.024,z)
     pipe(mesh,[p,offset(p,.038,-.141,0),offset(p,-.244,-.259+z*z*3,z*.52)],
       [.012,.006,.001],[.053,.194,.236],Mat.wing,5)
-  }
-  return mesh.finish()
-}
-
-function turtle(lod: number) {
-  const mesh = new Mesh(), n = [30,16,9][lod]
-  const olive: Color = [.282,.417,.18], skin: Color = [.467,.528,.244]
-  const shell: Color = [.296,.224,.113]
-  const plate = (u:number,v:number) => {
-    const a = u*TAU
-    const r = .002+.998*Math.cos(v*PI*.5)
-    return vec(-.074+Math.cos(a)*.403*r,.163*Math.sin(v*PI*.5),Math.sin(a)*.31*r)
-  }
-  mesh.patch(n,Math.round(n*.45),plate,(u,v)=>tint(shell,.9+.31*Math.sin(u*TAU*10+v*10)),
-    Mat.shell,{wrap:true,flip:true})
-  oval(mesh,vec(-.072,-.025,0),vec(.393,.071,.294),[.811,.742,.457],Mat.shell,n)
-  if (lod<2) {
-    for(let i=0;i<12;i++) {
-      const points = Array.from({length:6},(_,j)=>plate((i/12+j*.004),j*.118))
-      pipe(mesh,points,points.map(()=>.006),olive,Mat.shell,4)
-    }
-    for(const band of [.04,.31,.57]) {
-      const path = Array.from({length:49},(_,i)=>plate(i/48,band+.026*Math.sin(i*PI/2)))
-      pipe(mesh,path,path.map(()=>.006),olive,Mat.shell,4)
-    }
-  }
-  oval(mesh,vec(.298,.02,0),vec(.12,.067,.072),olive,Mat.shell,10)
-  oval(mesh,vec(.419,.049,0),vec(.13,.091,.095),skin,Mat.shell,n)
-  for(const sign of [-1,1]) {
-    oval(mesh,vec(.467,.082,.079*sign),vec(.021,.019,.01),charcoal,Mat.eye,lod?5:9)
-    for (const front of [true,false]) {
-      const length = front?.46:.215
-      const base = front?.229:-.314
-      mesh.patch(lod?4:10,lod?6:13,(u,v)=>{
-        const w = .093*(.002+Math.sin(v*PI))**.68
-        return vec(base+w*(u*2-1)-v*(front?.13:.155),-.028-.125*v-.014*Math.sin(PI*u),sign*(.12+length*v))
-      },(u,v)=>blend(olive,skin,.5+.49*Math.sin(13*u+23*v)),Mat.wing,
-      {bend:(_u,v)=>v**1.5*(front?.24:.056)})
-    }
   }
   return mesh.finish()
 }

@@ -44,6 +44,7 @@ void main() {
     const bool silver=false;
 #endif
     bool grazer=mat>=5 && mat<=7 && flex.y==8.;
+    bool paddle=mat==8 && flex.y==9.;
     if(grazer) vUv.xy=point.xy;
     if(silver || grazer) {
       // Small-angle envelope of the seven linked axial rotations. Use
@@ -71,6 +72,32 @@ void main() {
     } else if(mat==18) {
       float tail = max(0.,.23-p.x);
       p.y += sin(t*1.8+pose.z+p.x*5.15)*tail*tail*.26;
+    } else if(paddle) {
+      float s=sign(p.z);
+      float span=smoothstep(.232,.89,flex.x);
+      float beat=fract(pose.z*.15915494-.065*span);
+      float coast=smoothstep(.467,.887,cos(.298*pose.z+.122));
+      float drive=span*(.902-.733*coast)*(1.-.88*s*pose.w);
+      float lift=.656-1.63*(smoothstep(.0,.257,beat)-smoothstep(.381,.932,beat));
+      float forward=.251-.876*(smoothstep(.102,.36,beat)-smoothstep(.367,.826,beat));
+      float sweep=s*drive*forward;
+      p.xz-=vec2(.214,s*.167);
+      vec2 turn=vec2(cos(sweep),sin(sweep));
+      mat2 yaw=mat2(turn.x,-turn.y,turn.y,turn.x);
+      p.xz=yaw*p.xz;
+      n.xz=yaw*n.xz;
+      p.y+=.032;
+      float angle=-s*lift*drive;
+      vec2 stroke=vec2(cos(angle),sin(angle));
+      mat2 bend=mat2(stroke,-stroke.y,stroke.x);
+      p.yz=bend*p.yz;
+      n.yz=bend*n.yz;
+      p+=vec3(.214,-.032,s*.167);
+      vec2 roll=vec2(cos(pose.w),sin(pose.w));
+      mat2 bank=mat2(roll,-roll.y,roll.x);
+      p.yz=bank*p.yz;
+      n.yz=bank*n.yz;
+      vUv.z=1.;
     } else if(mat==8) {
       p.y += flex.x*sin(t*2.22+pose.z-abs(p.z)*3.15);
       n.z -= sign(p.z)*flex.x*.5*cos(t*2.22+pose.z-abs(p.z)*3.15);
@@ -84,7 +111,7 @@ void main() {
     vec2 b = vec2(cos(pose.y),sin(pose.y));
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
-    if(!silver && !grazer) vColor *= pose.w;
+    if(!silver && !grazer && !paddle) vColor *= pose.w;
     if(mat==20) {
       ${sway}
     } else if(mat==3 || mat==17) {

@@ -248,3 +248,19 @@ The optional lossless texture pass is an original Node implementation
 based on the [W3C PNG specification](https://www.w3.org/TR/png-3/)
 consulted on 2026-12-13. No encoder source, example media or binary
 library from the specification is included.
+
+The green turtle is an original Blender loft with independently authored
+pigmentation, 16 articulated joints and a speed-dependent swimming cycle.
+The anatomy and motion studies on 2026-12-13 drew on
+[FAO's identification account](https://www.fao.org/4/y4162e/y4162e73.pdf),
+[NOAA's Anatomy of Sea Turtles](https://seabirdrescue.org.au/wp-content/uploads/2022/08/Sea-Turtle-Anatomy-NOAA.pdf)
+and [field observations published in Scientific Reports](https://doi.org/10.1038/s41598-022-21459-y).
+Photographic comparisons used [Maui](https://reefguide.org/carib/pixhtml/greenturtle9.html),
+[Wakatobi](https://reefguide.org/baja/pixhtml/greenturtle14.html),
+[Jan Bartík](https://photobartik.com/klicova-slova/zelva-zelenava-195.html),
+[iNaturalist](https://www.inaturalist.org/guide_taxa/2360577),
+[a lateral view](https://commons.wikimedia.org/wiki/File%3AUnderwater_portrait_of_green_turtle.jpg),
+[a dorsal view at Moorea](https://commons.wikimedia.org/wiki/File%3AGreen_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg)
+and [a swimming pose](https://unsplash.com/photos/tB9Y9CvcB0s).
+These references were for observation only. The project redistributes no
+third-party pictures, meshes, numerical recordings or motion curves from them.

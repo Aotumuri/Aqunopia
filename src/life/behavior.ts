@@ -2,6 +2,7 @@ import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look,
 import { free, sweep, type WaterSpace } from '../world/solids.ts'
 import { bankAway, slowTurn } from './clearance.ts'
 import { cruise, tailRate } from './sleeper.ts'
+import { flipperRate } from './paddling.ts'
 import { drive, pace } from './pulse.ts'
 import { species, type SpeciesKey } from './species.ts'
 import { envelope, turningRadius, type Nest } from './habitats.ts'
@@ -170,19 +171,21 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
 function banked(a: Animal,target: Vec,dt: number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
   if(a.kind==='sleeper') return cruise(a,target,dt)
-  if(a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly') return target
-  const ray=a.kind==='ray'
+  if(a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly' && a.kind!=='turtle') return target
+  const ray=a.kind==='ray',turtle=a.kind==='turtle'
   const speed=length(target)
   const yaw=heading(a.velocity),pitch=inclination(a.velocity)
   const delta=(speed>.002?heading(target):yaw)-yaw
   const arc=Math.atan2(Math.sin(delta),Math.cos(delta))
-  const limit=dt*(ray?.71:4.15)
-  const rise=dt*(ray?.35:2.28)
+  const limit=dt*(turtle?.633:ray?.71:4.15)
+  const rise=dt*(turtle?.353:ray?.35:2.28)
   const turn=yaw+clamp(arc,-limit,limit)
-  const lift=clamp(inclination(target),ray?-.41:-.63,ray?.41:.63)
+  const limitY=turtle?.381:ray?.41:.63
+  const lift=clamp(inclination(target),-limitY,limitY)
   const axis=look(turn,pitch+clamp(lift-pitch,-rise,rise))
-  if(!ray) return scale(axis,Math.max(speed,.047))
+  if(!ray && !turtle) return scale(axis,Math.max(speed,.047))
   const prior=length(a.velocity)
+  if(turtle) return scale(axis,clamp(Math.max(speed,.146),prior-dt*.232,prior+dt*.439))
   return scale(axis,clamp(Math.max(speed,.461),prior-dt*.31,prior+dt*.58))
 }
 
@@ -230,6 +233,7 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   const speed=length(velocity)
   const rate=a.kind==='veil' ? 2*Math.PI*(.049+.447*speed/a.size)
     : a.kind==='sleeper' ? tailRate(speed)
+    : a.kind==='turtle' ? flipperRate(speed,a.size)
     : a.kind==='silver' ? 2*Math.PI*(.468+.776*speed/a.size)
     : a.kind==='jelly' ? pace(a.size,a.phase,a.danger)
     : a.kind==='ray' ? 2*Math.PI*(.189+.223*speed/(.914*a.size))

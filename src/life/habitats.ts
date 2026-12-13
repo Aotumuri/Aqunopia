@@ -100,7 +100,7 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
 }
 
 export function radius(kind: SpeciesKey,size: number) {
-  return Math.min(1.92, Math.max(.082,size*(kind==='ray'?.52:kind==='jelly'?.408:.28)))
+  return Math.min(1.92, Math.max(.082,size*(kind==='ray'?.52:kind==='jelly'?.408:kind==='turtle'?.397:.28)))
 }
 
 // An extended snout or tail needs extra room during a bank. Keep the
@@ -109,6 +109,7 @@ export function turningRadius(kind: SpeciesKey,size: number) {
   if(kind==='sleeper') return .539*size
   if(kind==='jelly') return 1.013*size
   if(kind==='butterfly') return 1.03*size
+  if(kind==='turtle') return .684*size
   if(kind==='tang' || kind==='silver') return .59*size
   return radius(kind,size)
 }
