@@ -57,10 +57,11 @@ function niche(seed: number,p: Vec,floor: number,choice: number): SpeciesKey {
 
 // Select on the actual depth after vertical placement. Coastal dispersal
 // allows some overlap at the warmer edge of the shelf.
-function acclimate(seed:number,p:Vec,draft:SpeciesKey,choice:number):SpeciesKey {
+function acclimate(seed:number,p:Vec,draft:SpeciesKey,choice:number,abundance:number):SpeciesKey {
   if(draft==='veil' || draft==='whale' || draft==='jelly' || draft==='lantern') return draft
-  if(p.y < -110) return choice<.14?'lantern':'jelly'
   const h=habitat(seed,p.x,p.z,p.y)
+  if(draft==='shark' && h.temperature<7 && p.y< -6.4 && abundance>.95-.117*h.food) return 'sleeper'
+  if(p.y < -110) return choice<.14?'lantern':'jelly'
   if(h.temperature>9.5+3*choice) return draft
   if(p.y < -82 && h.stress<.13) return 'lantern'
   return choice>.86?'jelly':'silver'
@@ -87,7 +88,7 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
         // of the following cohort. Saved losses address a fixed cell slot.
         const heading=rng()*TAU,phase=rng()*TAU,abundance=.56+rng()*.44
         if ((x-eye.x)**2+(z-eye.z)**2>92**2 || dist2(p,eye)>95**2) continue
-        const kind=acclimate(seed,p,draft,choice),typ=species[kind]
+        const kind=acclimate(seed,p,draft,choice,abundance),typ=species[kind]
         const count=Math.ceil(typ.group*abundance)
         if (typ.size>4 && !free(space,p,2)) continue
         groups.push({kind,p,key:[i,j,k,m].join('.'),heading,phase,count,
@@ -105,6 +106,7 @@ export function radius(kind: SpeciesKey,size: number) {
 // An extended snout or tail needs extra room during a bank. Keep the
 // spacing used for shoaling and observing independent of hard contact.
 export function turningRadius(kind: SpeciesKey,size: number) {
+  if(kind==='sleeper') return .539*size
   if(kind==='jelly') return 1.013*size
   if(kind==='tang' || kind==='silver') return .59*size
   return radius(kind,size)

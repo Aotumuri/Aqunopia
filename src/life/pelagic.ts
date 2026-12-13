@@ -5,6 +5,7 @@ import { unobstructed, type WaterSpace } from '../world/solids.ts'
 import { advance, steer, type Animal, type Conditions } from './behavior.ts'
 import { initialPoint, MAX_LIFE, radius, ranges, type Nest, type Stock } from './habitats.ts'
 import { overlaps } from './contact.ts'
+import { breathe, feeding } from './sleeper.ts'
 import { intake } from './sail.ts'
 import { species } from './species.ts'
 import type { Batches } from '../render/batches.ts'
@@ -97,13 +98,14 @@ export class Pelagic {
     // neighborhood. Prefer it over one distant member of a dense shoal,
     // even on refreshes where the population has reached the cap.
     for(const a of this.animals) {
-      if(a.size<8 || this.losses[a.key] || dist2(a.p,eye)>240**2 || active.includes(a)) continue
+      if((a.size<8 && a.kind!=='sleeper') || this.losses[a.key] ||
+          dist2(a.p,eye)>(a.kind==='sleeper'?149:240)**2 || active.includes(a)) continue
       if(active.length<MAX_LIFE) active.push(a)
       else {
         let far=-1,range=0
         for(let i=0;i<active.length;i++){
           const b=active[i]
-          if(b.size>=8) continue
+          if(b.size>=8 || b.kind==='sleeper') continue
           const d=dist2(b.p,eye)
           if(far<0 || d>range){far=i;range=d}
         }
@@ -130,7 +132,8 @@ export class Pelagic {
     for (const a of this.animals) {
       advance(a,c,dt)
       const b = a.prey
-      if (b && !this.losses[b.key] && dist2(a.p,b.p)<(.36*a.size+b.radius)**2 &&
+      if (b && !this.losses[b.key] &&
+          (a.kind==='sleeper'?feeding(a,b):dist2(a.p,b.p)<(.36*a.size+b.radius)**2) &&
           unobstructed(this.space,a.p,b.p,.04)) {
         this.losses[b.key] = time+DAY*(.41+.075*b.phase)
         a.lastMeal = time
@@ -146,17 +149,17 @@ export class Pelagic {
       const d = Math.sqrt(dist2(a.p,batches.r.eye))
       const shy = gentle && (species[a.kind].manner==='hunt' || a.size>8)
       const reach = Math.min(batches.r.reach,37+54*a.size)
-      const giant=a.kind==='veil'
-      if (d>reach || (!giant && population<1 && d>16 && a.phase>population*2*PI)) continue
+      const giant=a.kind==='veil',shark=a.kind==='sleeper',solid=giant||shark
+      if (d>reach || (!solid && population<1 && d>16 && a.phase>population*2*PI)) continue
       const far = 1-smooth(reach*.64,reach,d)
       const enter = a.born<1 ? 1 : smooth(0,1.13,time-a.born)
       const safe = shy ? smooth(.6+a.radius,5+a.radius,d) : smooth(.18,.39,d)
       const factor = Math.min(far,enter,safe)
       // A disc can span most of the view well before its center reaches
       // the observer. Fade through the water at its physical dimensions.
-      const presence=giant?Math.min(enter,1-smooth(.82*reach,reach,d),
+      const presence=solid?Math.min(enter,1-smooth(.82*reach,reach,d),
         shy?smooth(1.18*a.size,1.93*a.size,d):1):factor
-      if(presence<.002 || (!giant && factor<.02)) continue
+      if(presence<.002 || (!solid && factor<.02)) continue
       const yaw = PI/2-(a.attitude?.yaw??heading(a.velocity))
       const pitch = clamp(inclination(a.velocity),-.64,.64)
       const speed = length(a.velocity)
@@ -170,6 +173,13 @@ export class Pelagic {
           detail:smooth(25,33,width)}
         const lean=-.146*stroke.effort+.048*Math.sin(a.beat+.37)
         if(r.swim(120+tier,a.p,yaw,lean,a.size*factor,stroke)) continue
+      }
+      if(shark) {
+        const r=batches.r
+        if(!r.visible(a.p,a.size*.59)) continue
+        const pixels=r.canvas.height*a.size/(2*r.sy*Math.max(.01,d))
+        const tier=pixels>491?0:pixels>183?1:2
+        if(r.swim(200+tier,a.p,yaw,pitch,a.size,{presence,...breathe(a,time)})) continue
       }
       if(giant){
         const r=batches.r
@@ -192,8 +202,9 @@ export class Pelagic {
           if(r.swim((ray?110:silver?190:100)+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
         }
       }
-      batches.add({model:a.kind,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,phase:a.kind==='silver'?a.beat:a.phase,bank:a.kind==='silver'?a.bank:undefined,
-        tone:a.tone*(.96+.04*Math.min(1,speed))},giant?1:factor,a.size)
+      batches.add({model:a.kind,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,
+        phase:a.kind==='silver'||shark?a.beat:a.phase,bank:a.kind==='silver'?a.bank:undefined,
+        tone:a.tone*(.96+.04*Math.min(1,speed))},solid?1:factor,a.size)
     }
   }
 }

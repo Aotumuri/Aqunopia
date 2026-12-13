@@ -28,6 +28,7 @@ export const species = {
   ray: kind(2.65,.98,2,'pass',.21),
   turtle: kind(1.04,.47,1,'bold',.11),
   jelly: kind(.71,.15,8,'drift',.09,-.55),
+  sleeper: kind(4.08,.448,1,'hunt',.04,-.291),
   silver: kind(.229,.394,22,'shy',.92,.26),
   lantern: kind(.32,.56,25,'shy',.84,-1),
   whale: kind(11.6,2.1,1,'pass',.04,.05),

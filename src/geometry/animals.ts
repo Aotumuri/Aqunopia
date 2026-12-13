@@ -2,6 +2,7 @@ import { add, clamp, offset, PI, TAU, tint, vec, type Color } from '../core/math
 import { random } from '../core/random.ts'
 import { Mesh, Mat } from './mesh.ts'
 import { oval, pipe, polar } from './shapes.ts'
+import { sleeper } from './predator.ts'
 import { blend } from './scales.ts'
 
 const charcoal: Color = [.047,.091,.127]
@@ -106,4 +107,4 @@ function jelly(lod: number) {
   }
   return mesh.finish()
 }
-export const animals = { ray:(lod:number)=>ray(lod),veil:(lod:number)=>ray(lod,true),turtle,jelly }
+export const animals = { sleeper,ray:(lod:number)=>ray(lod),veil:(lod:number)=>ray(lod,true),turtle,jelly }

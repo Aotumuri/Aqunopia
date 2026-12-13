@@ -57,7 +57,7 @@ void main() {
       n.yz=twist*n.yz;
     } else if(mat>=5 && mat<=7) {
       float tail = max(0.,.31-p.x);
-      float phase = cycle + p.x*5.8;
+      float phase = flex.y==7. ? pose.z+6.6*p.x-1.36 : cycle + p.x*5.8;
       p.z += sin(phase)*tail*tail*.21;
       p.y += cos(phase*.5)*flex.x*.036;
       n.x -= .53*tail*n.z*cos(phase);

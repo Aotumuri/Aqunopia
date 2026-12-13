@@ -1,6 +1,7 @@
 import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look, madd, offset, scale, smooth, sub, unit, vec, type Vec } from '../core/math.ts'
 import { free, sweep, type WaterSpace } from '../world/solids.ts'
 import { bankAway, slowTurn } from './clearance.ts'
+import { cruise, tailRate } from './sleeper.ts'
 import { drive, pace } from './pulse.ts'
 import { species, type SpeciesKey } from './species.ts'
 import { envelope, turningRadius, type Nest } from './habitats.ts'
@@ -145,7 +146,7 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   const type = species[a.kind]
   a.danger *= Math.exp(-dt*1.61)
   const quiet = clamp(.52+.48*type.activity*c.sun)
-  const work = .43+.56*quiet
+  const work = a.kind==='sleeper' ? .47+.655*quiet+.063*Math.sin(c.time*.193+a.phase) : .43+.56*quiet
   let force = add(patrol(a,c),neighbors(a,near,c.time))
   force = react(a,c,force)
   const guide = feeler(a,c,unit(force))
@@ -159,13 +160,16 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
   const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
   const agility = 1.12+2.4/(.53+a.size)
-  a.next = lerp(a.velocity,desired,ease(agility,dt))
+  // A slow swimmer already limits thrust and yaw independently in cruise.
+  // Averaging opposed headings here would cancel its forward speed.
+  a.next = a.kind==='sleeper' ? desired : lerp(a.velocity,desired,ease(agility,dt))
 }
 
 // Apply angular inertia on each physics step. A steering sample can span
 // several steps and may point directly behind a slowing swimmer.
 function banked(a: Animal,target: Vec,dt: number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
+  if(a.kind==='sleeper') return cruise(a,target,dt)
   if(a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver') return target
   const ray=a.kind==='ray'
   const speed=length(target)
@@ -207,7 +211,7 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   let p = displace(a,c,before,scale(velocity,dt),r)
   const away = sub(p,c.eye)
   const space = length(away)
-  const limit = .39+a.radius
+  const limit = .39+(a.kind==='sleeper'?.094*a.size:a.radius)
   if (space<limit) {
     const normal = space<.001 ? look(a.phase) : unit(away)
     p = displace(a,c,p,scale(normal,limit-space),r)
@@ -225,6 +229,7 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   a.bank+=(banking-a.bank)*ease(4.7,dt)
   const speed=length(velocity)
   const rate=a.kind==='veil' ? 2*Math.PI*(.049+.447*speed/a.size)
+    : a.kind==='sleeper' ? tailRate(speed)
     : a.kind==='silver' ? 2*Math.PI*(.468+.776*speed/a.size)
     : a.kind==='jelly' ? pace(a.size,a.phase,a.danger)
     : a.kind==='ray' ? 2*Math.PI*(.189+.223*speed/(.914*a.size))

@@ -40,11 +40,15 @@ test('the chilled shelf and deep water exclude reef species after placement',()=
       vec(0,-5,-6),vec(123,-221,1024),vec(-300,-454,370)]) {
       for(const n of ranges(seed,space,p)) {
         const {x,y,z}=n.p
+        if(n.kind==='sleeper') {
+          assert(y< -6.4)
+          assert(habitat(seed,x,z,y).temperature<7)
+        }
         if(y< -110) {
-          assert(['jelly','lantern','veil'].includes(n.kind))
+          assert(['jelly','lantern','veil','sleeper'].includes(n.kind))
           deep++
         } else if(habitat(seed,x,z,y).temperature<7) {
-          assert(['silver','whale','jelly','lantern'].includes(n.kind))
+          assert(['silver','whale','jelly','lantern','sleeper'].includes(n.kind))
           if(n.kind==='silver') shelf++
         }
       }

@@ -3,17 +3,12 @@ import { bodies } from '../life/species.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { blend } from './scales.ts'
 import { oval } from './shapes.ts'
+import { profile } from './sections.ts'
 import stations from './silver.json' with {type:'json'}
 
 // Preserve the profile while a detailed swimmer streams, and in the
 // small instanced silhouettes beyond the individually rigged group.
-function section(t:number) {
-  const x=mix(stations[0][0],stations[stations.length-1][0],t)
-  let i=1
-  while(i+1<stations.length && stations[i][0]<x) i++
-  const a=stations[i-1], b=stations[i]
-  return a.map((v,j)=>mix(v,b[j],(x-a[0])/(b[0]-a[0])))
-}
+const section=profile(stations)
 
 export function silverfish(lod:number) {
   const mesh=new Mesh()
