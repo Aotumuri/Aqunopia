@@ -297,3 +297,12 @@ natural light and anatomical relationships in Phillip Colla's OceanLight
 All reference images remain the property of their creators. No image or
 extracted photographic data is included. Meshes, pigments, rig and motion
 are original.
+
+Historical engineering photographs, consulted 2026-12-13 for relationships
+between human reach, construction joints, spans and service access.
+[ProgettoDighe, Giuseppe Volpi at Ampezzo](https://progettodighe.it/centrali/giuseppe-volpi-ampezzo-ud/)
+shows the machine hall during construction. Treat as rights reserved.
+[University of Washington Libraries, SPWS 384](https://commons.wikimedia.org/wiki/File:Man_standing_in_completed_penstock_tunnel_between_dam_and_powerhouse,_October_22,_1925_(SPWS_384).jpg)
+shows a worker in a four-way junction, 1925, photographer unknown,
+catalogued as public domain in the US. Observation only for both images.
+No photographic content, derived maps or scanned meshes are distributed.
