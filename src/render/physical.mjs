@@ -159,6 +159,8 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 `
 
 export function immerse(m,u,soft=false,swimming=false) {
+  // The buried rock shares a mesh with a clasp, never its transmission.
+  if(m.name==='m08') soft=false
   const pen=soft && (m.name==='m59' || m.name==='m60')
   const fan=soft && /^m5[4-6]$/.test(m.name)
   const leaf=soft && /^m(0[67]|6[12])$/.test(m.name)

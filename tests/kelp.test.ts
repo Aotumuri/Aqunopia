@@ -82,9 +82,9 @@ test('culling envelopes include all authored varieties, all tiers and the full c
   }
 })
 
-test('quantized floats, serrations and tapered blade tips keep finite surface area',async()=>{
+test('quantized tendrils, floats, serrations and tapered blade tips keep finite surface area',async()=>{
   const [a,b,c]=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
-  for(const id of [70,71,72,80,81,82,300,301,302]) {
+  for(const id of [60,61,62,70,71,72,80,81,82,300,301,302]) {
     const root=await load(id),materials=new Set()
     root.traverse(o=>{
       if(!o.isMesh) return
@@ -97,6 +97,6 @@ test('quantized floats, serrations and tapered blade tips keep finite surface ar
         assert(b.cross(c).lengthSq()>1e-30,'degenerate triangle in '+id+' at '+i)
       }
     })
-    assert.deepEqual(materials,new Set(id>=300?['m61','m62']:['m06','m07']))
+    assert.deepEqual(materials,new Set(id<70?['m06','m07','m08']:id>=300?['m61','m62']:['m06','m07']))
   }
 })
