@@ -69,3 +69,22 @@ test('culling envelopes include both authored varieties, all tiers and the full 
     })
   }
 })
+
+test('quantized floats, serrations and tapered blade tips keep finite surface area',async()=>{
+  const [a,b,c]=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
+  for(const id of [70,71,72,80,81,82]) {
+    const root=await load(id),materials=new Set()
+    root.traverse(o=>{
+      if(!o.isMesh) return
+      materials.add(o.material.name)
+      const {index,attributes:{position}}=o.geometry
+      for(let i=0;i<index.count;i+=3) {
+        a.fromBufferAttribute(position,index.getX(i))
+        b.fromBufferAttribute(position,index.getX(i+1)).sub(a)
+        c.fromBufferAttribute(position,index.getX(i+2)).sub(a)
+        assert(b.cross(c).lengthSq()>1e-30,'degenerate triangle in '+id+' at '+i)
+      }
+    })
+    assert.deepEqual(materials,new Set(['m06','m07']))
+  }
+})

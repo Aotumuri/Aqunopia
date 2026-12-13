@@ -8,24 +8,32 @@ float distanceToEye=length(vViewPosition);
 float beam=max(0.,dot(-viewDir,sunBeam));
 float column=max(0.,uSea.x-(-vViewPosition*mat3(viewMatrix)).y);
 float visibility=getShadowMask();
-float sunlight=uSea.y*exp(-.028*column);
+float sunlight=uSea.y*exp(-.025*column);
 float facing=dot(normal,sunBeam);
 float broad=max(0.,(normal*mat3(viewMatrix)).y*.31+.67);
 float gloss=roughnessFactor*roughnessFactor;
 float spec=pow(max(.0,dot(reflect(-viewDir,normal),sunBeam)),max(6.,1.36/(gloss*gloss)));
 float sky=max(0.,(reflect(-viewDir,normal)*mat3(viewMatrix)).y);
 float rim=pow(1.-clamp(dot(viewDir,normal),0.,1.),4.);
-vec3 diffuseSky=vec3(.153,.259,.263)*(.55+.45*broad)*(.076+.924*sunlight);
+vec3 diffuseSky=vec3(.167,.313,.337)*(.54+.46*broad)*(.079+.921*sunlight);
+float transmitted=beam*beam;
+float shoulder=pow(1.-abs(clamp(facing,-1.,1.)),2.);
 vec3 lit=vec3(.917,1.03,.865)*(.052+max(0.,facing)*.718);
-vec3 scattered=vec3(1.51,1.47,.73)*(.139+.788*max(.0,-facing)+.671*beam*beam);
+// Light arriving through a thin blade follows the back-facing wrinkles.
+// A float has a longer path through its sides. Its warm centre transmits
+// more than the dark rim when seen against the surface.
+vec3 scattered=vec3(1.67,1.27,.53)*(.141+.872*max(.0,-facing)+.693*transmitted);
 #ifdef STIPE
-  scattered=vec3(.284,.187,.096)*(.35+.52*beam);
+  float through=pow(max(0.,dot(normal,viewDir)),1.7);
+  scattered=vec3(1.82,1.35,.314)*(.14+.09*shoulder+through*(.238+1.96*transmitted));
+  lit*=.83;
+#else
+  scattered*=1.-.29*rim;
 #endif
-vec3 outgoingLight=diffuseColor.rgb*(diffuseSky+sunlight*(lit*visibility+scattered*(.63+.37*visibility)));
+vec3 outgoingLight=diffuseColor.rgb*(diffuseSky+sunlight*(lit*visibility+scattered*(.56+.44*visibility)));
 outgoingLight+=sunlight*(vec3(.073,.097,.105)*(.115+sky*sky)*(.46+rim)+vec3(.181,.207,.176)*visibility*spec);
 if(uFrame.y>0.) {
-  float cone=-dot(viewDir,mat3(viewMatrix)*uForward);
-  float direct=smoothstep(.813,.987,cone)*min(3.15,10./(.31+distanceToEye*distanceToEye));
+  float direct=flood(-viewDir*mat3(viewMatrix))*min(2.4,9./(.31+distanceToEye*distanceToEye));
   outgoingLight+=direct*(diffuseColor.rgb*max(.18,dot(normal,viewDir))+.004);
 }
 `

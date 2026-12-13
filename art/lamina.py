@@ -1,44 +1,51 @@
-"""Two-sided blade tissue. Long corrugations, weathered margins and scars."""
+"""Two-sided blades and floats. Longitudinal wrinkles, pits and healed margins."""
 import numpy as np
 from finish import image, normal_map, surface, field
 from livery import ramp, paint
 
 
+def pigment_image(name,linear):
+    # Blender stores this byte buffer verbatim in the sRGB PNG.
+    # The shader's texture sampling undoes this encoding once.
+    c=np.clip(linear,0,1)
+    return image(name,np.where(c<.0031308,c*12.92,1.055*c**(1./2.4)-.055),False)
+
+
 def lamina(lod,seed):
-    # Keep roughly square texels on a long blade. Introduce irregular
-    # lateral folds where the margin grows more quickly than the midline.
     h=(1024,512,256)[lod]
     w=h//4
     v,u=np.mgrid[0:h,0:w].astype('f')
     u/=w
     v/=h
-    def grain(m):
-        return field(h,m,seed+m)[:,:w]
-    a,b,c,d,e=[grain(m) for m in (12,46,97,201,h)]
+    a,b,c,d,e=[field(h,m,seed+m)[:,:w] for m in (11,36,81,179,h)]
     edge=abs(u-.5)*2.
-    row=u*22.+.31*a+.21*b+.091*c+.08*d+.4*np.sin(v*12.+u*1.6)
-    fibers=.5+.5*np.sin(row*6.2832)
-    wave=v*40.9+edge*1.24+.427*b+.21*c+.83*a+.6*np.sin(15.*u+v*8.)
-    wrinkle=.5+.5*np.cos(wave*6.2832)
-    sun=ramp(.11,.92,b*.41+a*.26+.21*d+.12*c)
-    scar=ramp(.682,.914,.47*c+.39*d+.14*e)
-    fringe=ramp(.748,.974,edge+.12*(c-.5))
-    wear=ramp(.27,.99,v)*ramp(.48,.793,b*.45+c*.36+d*.19)
-    light=paint((.139,.129,.013),(.453,.332,.039),sun)
-    light=paint(light,(.657,.481,.071),.42*fringe)
-    light=paint(light,(.185,.079,.008),wear)
-    light=paint(light,(.706,.636,.374),scar*.747)
-    light*=(.836+.153*c+.128*e+.039*fibers+.115*wrinkle-.109*b-.069*ramp(.82,.951,v))[:,:,None]
-    ridges=.162*a+.188*b+.167*c+.074*d+.047*e+.034*fibers+(.039+.115*edge)*wrinkle
-    normal=normal_map(ridges,h/389)
-    normal=np.round(normal*84)/84
-    light=(np.round(np.sqrt(light)*96)/96)**2
-    return surface('m06',image('t00',light,False),.002,.387,image('t01',normal),.714)
+    # The folds bunch near the mouth. Long compressed cells interrupt
+    # the lines so they do not resolve into stripes when viewed end-on.
+    axis=u*15.2+.47*a+.252*b+.123*c+.039*d+.43*np.sin(v*16.+u*4.)
+    ridge=.5+.5*np.sin(axis*6.2832)
+    flap=.5+.5*np.cos((u*1.73+v*48.9+1.53*a+.71*b+.23*c+edge**3*1.45)*6.2832)
+    fold=ramp(.0,.346,v)*ramp(1.,.69,v)*(.47+.51*b)
+    sacs=ramp(.27,.751,.33*ridge+.32*flap+.22*c+.13*d)
+    warm=ramp(.11,.89,b*.19+a*.49+.08*d+.18*c+.06*sacs)
+    scar=ramp(.715,.877,.357*b+.36*c+.224*d+.059*e)
+    fringe=ramp(.821,.992,edge+.061*(c-.5))
+    wear=ramp(.26,.93,v)*ramp(.527,.823,b*.46+c*.33+d*.21)
+    light=paint((.113,.072,.003),(.342,.245,.018),warm)
+    light=paint(light,(.609,.446,.047),.35*fringe)
+    light=paint(light,(.214,.074,.008),wear*.742)
+    light=paint(light,(.527,.41,.139),scar*.41)
+    light*=(.916+.115*c+.073*e+.195*fold*sacs-.138*fold*ridge-.12*b)[:,:,None]
+    ridges=.183*a+.091*b+.083*c+.058*d+.021*e+.083*fringe-.094*scar
+    ridges+=fold*(.193*ridge+.067*flap+.204*sacs)+.057*edge*flap
+    normal=normal_map(ridges,h/337.)
+    normal=np.round(normal*94)/94
+    light=(np.round(np.sqrt(light)*108)/108)**2
+    return surface('m06',pigment_image('t00',light),0.,.429,image('t01',normal),.832)
 
 
 def stem(lod,seed):
     n=(192,96,48)[lod]
     a,b,c=[field(n,m,seed+3*m) for m in (8,31,n)]
-    pigment=paint((.092,.047,.009),(.312,.22,.034),.5*a+.3*b+.2*c)
-    normal=normal_map(.104*a+.083*b+.035*c,.93)
-    return surface('m07',image('t02',pigment,False),.019,.487,image('t03',normal),.86)
+    pigment=paint((.262,.147,.007),(.593,.379,.039),.57*a+.31*b+.12*c)
+    normal=normal_map(.057*a+.034*b+.019*c,.92)
+    return surface('m07',pigment_image('t02',pigment),0.,.288,image('t03',normal),.711)
