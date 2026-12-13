@@ -1,3 +1,4 @@
+import { shelfTransfer } from './daylight.ts'
 import { boundary } from './interface.ts'
 import { lighting } from './lights.ts'
 
@@ -48,12 +49,18 @@ vec3 extinction(float dim) {
   return mix(clear,vec3(.124,.067,.094),uZone.w);
 }
 
+vec3 seaHue(vec3 dir);
+${shelfTransfer}
+
 vec3 seaHue(vec3 dir) {
   float above = sat(dir.y*.88+.46);
   float clear = exp(-depth*.009);
   vec3 shallow = mix(vec3(.006,.108,.282),vec3(.026,.75,.81),pow(above,1.25));
   vec3 blue = mix(vec3(.008,.035,.108),vec3(.016,.32,.59),above);
   vec3 tone = mix(blue,shallow,exp(-depth*.032));
+  vec3 lagoon=mix(vec3(.007,.066,.139),vec3(.053,.369,.538),above*above+.17*above);
+  lagoon+=vec3(.0,.063,.128)*pow(max(.0,dot(dir,uSun)),2.);
+  tone=mix(tone,lagoon,clearDay());
   tone=mix(tone,tone*vec3(1.65,1.06,.68),uZone.z*.88);
   vec3 green=mix(vec3(.026,.133,.145),vec3(.412,.741,.547),above*above);
   green*=.45+.55*exp(-depth*.031);
@@ -119,6 +126,10 @@ vec3 shafts(vec3 dir, float d) {
     flux+=(.062+.074*streak)*(1.-cut)*smoothstep(.02,.41,uZone.x);
   }
   float around = mix(.19,.026,uMoon.w) + .81*pow(max(dot(dir,source),0.),2.);
+  float openSea=clearDay();
+  streak*=1.-.87*openSea;
+  layers*=1.-.941*openSea;
+  flux*=1.-.757*openSea;
   float fade = (1.-exp(-d*.13))*smoothstep(-.85,.32,dir.y);
   return mix(mix(vec3(.63,.94,1.),vec3(1.54,1.58,.98),uZone.w),vec3(.18,.72,1.),uMoon.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
 }

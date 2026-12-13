@@ -25,7 +25,7 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   vec2 drift=vec2(t*.043,-t*.019);
   vec2 cap=texture(uAtlas,hit*cycles(vec2(.291,.961))+drift+wave.xy*.067).rg-.5;
   vec2 tiny=texture(uAtlas,hit.yx*cycles(vec2(1.62,.47))-drift*1.6).gr-.5;
-  vec2 slope=wave.xy+.27*cap+.152*tiny;
+  vec2 slope=wave.xy*(1.+.225*clearDay())+.27*cap+.152*tiny;
   vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
   float cosI=clamp(dot(dir,normal),.001,1.);
   float eta=1.333;
@@ -54,6 +54,11 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
     vec4 local=texture(uMirror,sampleUV*.5+.5);
     reflected=mix(reflected,local.rgb,local.a*edge*step(.2,facing)*.86*(1.-smoothstep(11.,18.,depth)));
   }
+  vec3 reflectedSky=mix(vec3(.012,.064,.121),vec3(.178,.289,.339),horizon);
+  float gleam=smoothstep(.26,.86,-bounce.y);
+  float crest=smoothstep(.021,.36,dot(-slope,uSun.xz));
+  reflected=mix(reflected,reflectedSky,clearDay()*.228);
+  reflected+=clearDay()*gleam*crest*vec3(.347,.412,.427);
   reflected+=vec3(.029,.171,.204)*smoothstep(.36,.96,abs(slope.x*2.+slope.y));
   vec3 noon=mix(vec3(.781,.994,1.26),vec3(.124,.537,1.02),sqrt(sat(exitDir.y)));
   float alignment=max(0.,dot(exitDir,uIncident));
@@ -91,6 +96,6 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   }
   float rangeFade=smoothstep(.007,.135,dir.y)*(1.-smoothstep(58.,123.,plane));
   vec3 clarity=exp(-mix(vec3(.062,.031,.022),vec3(.112,.057,.086),uZone.w)*max(.0,plane)*(.83+uSea.w*.69));
-  return mix(water,surface,clarity*rangeFade);
+  return mix(water,waterPath(surface,water,plane,clarity),rangeFade);
 }
 `

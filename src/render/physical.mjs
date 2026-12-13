@@ -33,8 +33,7 @@ vec3 underWater(vec3 light,vec3 viewPos,float presence) {
   c=(c*(2.05*c+.14))/(c*(2.14*c+.67)+.179);
   c=pow(c,vec3(.454545));
   float dim=smoothstep(39.,198.,depth);
-  vec3 pass=exp(-extinction(dim)*d)*(1.-smoothstep(.53,1.,d/uFrame.z));
-  vec3 col=mix(seaHue(dir),c,pass*presence);
+  vec3 col=visibility(c,dir,d,dim,1.,presence);
   if(uCount>0 && depth>40.) col+=scatterLights(dir,d);
   return grade(col+shafts(dir,d)+lampHaze(dir,d),dir);
 }

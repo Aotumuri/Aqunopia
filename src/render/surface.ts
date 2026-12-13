@@ -295,11 +295,8 @@ void main() {
     else col+=fill*(.21+.23*window+.78*direct);
   }
 #endif
-  vec3 haze = seaHue(dir);
   float scatter = max(.32,1.-.61*glow);
-  vec3 pass = exp(-extinction(dim)*d*scatter);
-  pass *= 1.-smoothstep(.53,1.,d/uFrame.z);
-  col = mix(haze,col,pass);
+  col = visibility(col,dir,d,dim,scatter,1.);
   col += vHaze;
   col += shafts(dir,d) + lampHaze(dir,d);
   pixel = vec4(grade(col,dir),1.);

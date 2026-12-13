@@ -169,3 +169,11 @@ tips, venation and fouling were studied on 2026-12-13 in
 and [the IUCN field guide, p. 43](https://portals.iucn.org/library/sites/library/files/documents/2011-057.pdf#page=43).
 The plants represent related growth forms. No photographs, illustrations or
 data files from the references are incorporated or redistributed.
+
+The shelf optics and scattering model use original code and artist-selected
+parameters. [Akkaynak and Treibitz (2018)](https://openaccess.thecvf.com/content_cvpr_2018/CameraReady/0068.pdf)
+informed the distinction between direct transmission and backscatter.
+The [Nature TTL reef photography guide](https://www.naturettl.com/how-to-photograph-coral-reefscapes/)
+and the Maldives and OM System references listed above informed the
+study of depth, illumination and colour. Consulted on
+2026-12-13. No reference images, code or measured data are distributed.
