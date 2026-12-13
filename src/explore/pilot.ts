@@ -3,6 +3,7 @@ import type { Animal } from '../life/behavior.ts'
 import type { Session } from '../state/session.ts'
 import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Command } from './motion.ts'
+import { Crossing } from './passages.ts'
 import { frontierGoal } from './frontier.ts'
 import { scenicGoal, type Column } from './scenery.ts'
 import { rotate } from './motion.ts'
@@ -16,7 +17,7 @@ export interface PilotInput {
   survey: Survey
   drift: Vec
   animals: Animal[]
-  grove?: { columns: (eye:Vec)=>Column[] }
+  grove?: { columns: (eye:Vec,reach?:number)=>Column[] }
 }
 
 export class Pilot {
@@ -34,9 +35,13 @@ export class Pilot {
   sampleTime = 0
   avoidUntil = 0
   private cruise = 0
+  private track:Vec[]=[]
+  private crossing=new Crossing()
 
   start(mode: Mode | null,s: Session) {
     this.mode = mode
+    this.track=[]
+    this.crossing=new Crossing()
     this.path = []
     this.focus = this.goal = undefined
     this.nextLook = this.nextPlan = this.nextRoute = 0
@@ -56,12 +61,15 @@ export class Pilot {
       this.goal = s.target ?? undefined
       return
     }
-    if (this.mode==='scenic') {
-      this.goal=scenicGoal(sea,survey,p,heading(this.direction),s.time,input.grove?.columns(p)??[])
-      return
-    }
-    if (this.mode==='frontier') {
-      this.goal=frontierGoal(sea,survey,p,heading(this.direction),s.time,s.pose.lamp,input.grove?.columns(p)??[])
+    if (this.mode==='scenic' || this.mode==='frontier') {
+      this.track.push(p)
+      if(this.track.length>74) this.track.shift()
+      const direction=heading(this.direction),scenic=this.mode==='scenic'
+      const pace=Math.min(scenic?1.17:2.6,s.pose.speed)
+      const next=this.crossing.seek(sea,survey,this.track,direction,s.time,pace,scenic)
+      const columns=input.grove?.columns(p)??[]
+      this.goal=next??(scenic?scenicGoal(sea,survey,p,direction,s.time,columns,this.track):
+        frontierGoal(sea,survey,p,direction,s.time,s.pose.lamp,columns,this.track))
       return
     }
     if (this.mode==='life') {
@@ -94,7 +102,8 @@ export class Pilot {
   private plan(input: PilotInput) {
     const {sea,session:s,drift} = input
     const {p,yaw} = s.pose
-    if (!this.goal || s.time>this.nextLook) this.choose(input)
+    const short=this.mode==='frontier' && this.goal && distance(p,this.goal)<3.24
+    if (!this.goal || short || s.time>this.nextLook) this.choose(input)
     if (this.focus && !input.animals.includes(this.focus)) this.focus=undefined
     let target = this.focus?.p ?? this.goal ?? madd(p,look(yaw,.2),8)
     if(this.mode==='drift') target = madd(p,unit(add(drift,scale(look(yaw),.11))),10)
@@ -121,7 +130,9 @@ export class Pilot {
     const pace = direct?Math.min(s.pose.speed,gap*.58,this.path.length?2.3:9):
       this.mode==='drift'?.24:this.mode==='life'?.81:this.mode==='scenic'?1.17:2.6
     this.cruise = Math.min(s.pose.speed,pace)
-    this.aim = final ? desired : bearing(sea,p,guide,this.direction,clamp(this.cruise*2.4,3.2,14))
+    const reach=clamp(this.cruise*2.4,3.2,14)
+    const columns=this.mode==='scenic'||this.mode==='frontier'?input.grove?.columns(p,reach+3.7):undefined
+    this.aim = final ? desired : bearing(sea,p,guide,this.direction,reach,columns)
     this.nextPlan=s.time+.24
   }
 

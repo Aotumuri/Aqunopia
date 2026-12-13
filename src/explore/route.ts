@@ -1,4 +1,5 @@
 import { add, distance, dot, look, madd, scale, unit, vec, type Vec } from '../core/math.ts'
+import type { Column } from './scenery.ts'
 import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
 
 // Look beyond the local collision search. A dive toward a distant coordinate
@@ -61,7 +62,26 @@ export function detour(space: WaterSpace, origin: Vec, goal: Vec, maxNodes = 180
   return path.reverse()
 }
 
-export function bearing(space: WaterSpace,start: Vec,desired: Vec,prior: Vec,reach: number) {
+// A near blade can enter the lens while travelling between two clear
+// compositions. Treat its stipe as a soft penalty on this short segment.
+// Ignore stems behind the swimmer so an escape direction stays available.
+function foliage(start:Vec,v:Vec,reach:number,columns:Column[]) {
+  let cover=0
+  const length2=Math.max(.001,v.x*v.x+v.z*v.z)
+  for(const {p,height,radius} of columns) {
+    const dx=p.x-start.x,dz=p.z-start.z
+    const projection=(dx*v.x+dz*v.z)/length2
+    if(projection<0) continue
+    const t=Math.min(reach,projection)
+    const rise=start.y+v.y*t-p.y
+    if(rise<-.28 || rise>height+.37) continue
+    const ratio=((dx-v.x*t)**2+(dz-v.z*t)**2)/(radius+.35)**2
+    if(ratio<1) cover=Math.max(cover,(1-ratio)*(1-.27*t/reach))
+  }
+  return cover
+}
+
+export function bearing(space: WaterSpace,start: Vec,desired: Vec,prior: Vec,reach: number,columns:Column[]=[]) {
   let best = -Infinity, choice = vec()
   const options = [desired,unit(add(desired,prior)),prior]
   for(const pitch of [0,.53,-.53,1.23,-1.23]) {
@@ -76,7 +96,8 @@ export function bearing(space: WaterSpace,start: Vec,desired: Vec,prior: Vec,rea
       clear = d
     }
     if(clear<.65) continue
-    const score = dot(desired,direction)*1.32 + dot(prior,direction)*.47 + 1.76*clear/reach
+    let score = dot(desired,direction)*1.32 + dot(prior,direction)*.47 + 1.76*clear/reach
+    if(columns.length && score>best) score-=.807*foliage(start,direction,clear,columns)
     if (score>best) { best = score; choice = scale(direction,Math.min(1,clear/2.25)) }
   }
   return choice

@@ -55,13 +55,13 @@ export class Grove {
     }
   }
 
-  columns(eye:Vec) {
+  columns(eye:Vec,reach=22) {
     const columns=[]
     for(const {mid,garden} of this.tiles.values()) {
-      if(Math.hypot(eye.x-mid.x,eye.z-mid.z)>TILE*.72+22) continue
+      if(Math.hypot(eye.x-mid.x,eye.z-mid.z)>TILE*.72+reach) continue
       for(const a of garden.items) {
         if(a.model!=='kelp' && a.model!=='canopy') continue
-        if(Math.hypot(a.p.x-eye.x,a.p.z-eye.z)>22) continue
+        if((a.p.x-eye.x)**2+(a.p.z-eye.z)**2>reach*reach) continue
         const height=forestPlant(a)?frondLength(a):a.size
         if(a.p.y-7<eye.y && a.p.y+height+6>eye.y)
           columns.push({p:a.p,height,radius:Math.min(3.3,.26+height*.137)})

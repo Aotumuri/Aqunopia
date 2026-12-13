@@ -23,11 +23,23 @@ export function aisle(p: Vec, end: Vec, columns: Column[]) {
   return side*.44-1.68*Math.min(2,overlap)
 }
 
+// A short personal track distinguishes today's approach from the
+// permanent chart. Remember the horizontal passage through a forest
+// even when the last swim was a few metres higher in the canopy.
+export function familiar(point:Vec,track:Vec[]) {
+  let gap=26*26
+  for(let i=0;i<track.length-1;i++) {
+    const q=track[i]
+    gap=Math.min(gap,(q.x-point.x)**2+(q.z-point.z)**2)
+  }
+  return 1-smooth(4,26,Math.sqrt(gap))
+}
+
 // Trace local contours. The middle of each candidate matters because a
 // new composition will be selected before the whole segment is travelled.
-export function scenicGoal(sea: WaterSpace,survey: Survey,p: Vec,yaw:number,time:number,columns:Column[]) {
+export function scenicGoal(sea: WaterSpace,survey: Survey,p: Vec,yaw:number,time:number,columns:Column[],track:Vec[]=[]) {
   const start=sea.floor(p.x,p.z)
-  const outer=smooth(22,59,-p.y)
+  const outer=smooth(31,72,-p.y)
   let best=-Infinity,goal
   for(let i=0;i<24;i++) {
     const a=yaw+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12+Math.sin(time*.093)*.174
@@ -46,9 +58,14 @@ export function scenicGoal(sea: WaterSpace,survey: Survey,p: Vec,yaw:number,time
     // Prefer nearby illuminated contours. At a drop, turn along the rim.
     // Retain a way out into open water on steep or enclosed terrain.
     let score=1.74*Math.cos(a-yaw)+(clear?2.1:0)+.54*smooth(.06,3,relief)
-    score-=Math.min(2.3,space*.147)+Math.min(2,Math.max(0,-floor-33)*.059)
+    score-=Math.min(2.3,space*.147)+Math.min(2,Math.max(0,-floor-42)*.057)
     score+=outer*(1.74*grade+.69*clamp((end.y-p.y)/5,-1,1))
-    score+=aisle(p,end,columns)+(survey.visited(end)?0:.56)
+    const beyond=madd(p,look(a),32)
+    beyond.y=clamp(sea.floor(beyond.x,beyond.z)+lift,end.y-7,Math.min(top,end.y+8))
+    score+=aisle(p,end,columns)+(survey.visited(end)?0:.94)
+    score-=1.53*familiar(end,track)+1.08*familiar(beyond,track)
+    score-=4.62*smooth(14,36,end.y-h)+2.47*smooth(14,36,(end.y+p.y)*.5-m)
+    if(!survey.visited(beyond)) score+=.71
     if(score>best) { best=score; goal=end }
   }
   return goal
