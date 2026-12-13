@@ -9,6 +9,7 @@ import { pigment } from './pigment.mjs'
 import { glacial } from './glacial.mjs'
 import { gelatin } from './gel.mjs'
 import { illuminateBlade } from './blades.mjs'
+import { photocytes } from './feather.mjs'
 import { focusLight } from './surface.ts'
 
 // Import the same finite sightline, red attenuation, local scattering and
@@ -158,6 +159,7 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 `
 
 export function immerse(m,u,soft=false,swimming=false) {
+  const pen=soft && (m.name==='m59' || m.name==='m60')
   const fan=soft && /^m5[4-6]$/.test(m.name)
   const leaf=soft && (m.name==='m06' || m.name==='m07')
   const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21' || m.name==='m24' || m.name==='m26')
@@ -210,6 +212,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     else if(reef) reefskin(shader,m.name)
     else if(mirror) silver(shader)
     else if(hide) pigment(shader,m.name)
+    else if(pen) photocytes(shader)
     else if(leaf) illuminateBlade(shader,m.name==='m07')
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:fan?fanTissue:soft?tissue:cavity)
@@ -220,7 +223,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+');')
   }
-  m.customProgramCacheKey=()=>reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:fan?'fan01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':fan?'fan01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

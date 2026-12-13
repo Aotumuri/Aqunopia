@@ -2,6 +2,7 @@ import * as T from 'three'
 import { silhouette, visibleFirst } from './occlusion.mjs'
 import { dissolve } from './dissolve.mjs'
 import { flexible } from './fronds.mjs'
+import { collect,repeat } from './rosettes.mjs'
 
 // The instance buffers have a different lifetime from the imported GLB.
 // The owning library disposes geometry, maps and materials only once.
@@ -20,14 +21,18 @@ export class Colonies {
   constructor(root,account,sway,paired=false) {
     this.paired=paired
     this.account=account
-    root.updateMatrixWorld(true)
+    this.parts=collect(root)
+    this.stride=0
     this.depth=new Map()
-    root.traverse(o=>{
-      if(!o.isMesh) return
-      if(paired) dissolve(o.material)
-      if(sway && !this.depth.has(o.material)) this.depth.set(o.material,flexible(o.material,sway))
-      this.parts.push({source:o,matrix:o.matrixWorld.clone()})
-    })
+    const prepared=new Set()
+    for(const {source,layout} of this.parts){
+      this.stride+=(paired?80:76)+(layout?.length??0)*4
+      const m=source.material
+      if(prepared.has(m)) continue
+      prepared.add(m)
+      if(paired) dissolve(m)
+      if(sway) this.depth.set(m,flexible(m,sway))
+    }
   }
 
   // A compile-only stand-in must include both instance attributes. Leave
@@ -48,7 +53,7 @@ export class Colonies {
       const {geometry,material}=part.source
       const obj=new T.InstancedMesh(geometry,material,capacity)
       if(this.paired) {
-        // A paired colony owns a single, unshared primitive. Release
+        // A paired batch owns its geometry and tier stream. Release
         // the old VAO and its cut buffer before replacing the stream.
         const old=geometry.getAttribute('tierCut')
         const cuts=new T.InstancedBufferAttribute(new Float32Array(capacity),1)
@@ -70,6 +75,7 @@ export class Colonies {
       obj.instanceMatrix.setUsage(T.DynamicDrawUsage)
       obj.setColorAt(0,this.color)
       obj.instanceColor.setUsage(T.DynamicDrawUsage)
+      if(part.layout) repeat(obj,part,capacity)
       if(part.obj) {
         obj.instanceMatrix.array.set(part.obj.instanceMatrix.array)
         obj.instanceColor.array.set(part.obj.instanceColor.array)
@@ -77,7 +83,7 @@ export class Colonies {
       }
       part.obj=obj
     }
-    this.account((capacity-this.capacity)*(this.paired?80:76)*this.parts.length)
+    this.account((capacity-this.capacity)*this.stride)
     this.capacity=capacity
   }
 
@@ -107,10 +113,10 @@ export class Colonies {
     if(!this.count) return 0
     for(const part of this.parts) {
       const {obj}=part
-      obj.count=part.visible=visibleFirst(obj,frustum,this.visible)
+      obj.count=part.visible=part.copies*visibleFirst(obj,part.layout?null:frustum,this.visible)
       if(!obj.count && !this.casts) continue
       obj.castShadow=this.casts
-      obj.userData.casters=this.casts?this.count:0
+      obj.userData.casters=this.casts?this.count*part.copies:0
       const streams=[obj.instanceMatrix,obj.instanceColor]
       if(this.paired) streams.push(obj.geometry.attributes.tierCut)
       for(const a of streams) {
@@ -129,6 +135,6 @@ export class Colonies {
       obj?.dispose()
     }
     for(const depth of this.depth.values()) depth.dispose()
-    this.account(-this.capacity*(this.paired?80:76)*this.parts.length)
+    this.account(-this.capacity*this.stride)
   }
 }

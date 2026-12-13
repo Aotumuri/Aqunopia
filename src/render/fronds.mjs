@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { flexAxis } from './feather.mjs'
 
 // Apply the same lateral deflection to both faces and their cast shadow.
 // The holdfast stays put. Use the instance origin to keep an individual
@@ -81,8 +82,10 @@ function current(shader,u) {
 
 export function flexible(material,u) {
   const stipe=material.name==='m06' || material.name==='m07'
-  const deform=stipe?current:modify
-  const key=stipe?'-flow':'-flex'
+  const tips=material.name==='m60'
+  const colony=material.name==='m59' || tips
+  const deform=colony?(shader,u)=>flexAxis(shader,u,tips):stipe?current:modify
+  const key=colony?tips?'-feeding':'-axis':stipe?'-flow':'-flex'
   const apply=material.onBeforeCompile
   const program=material.customProgramCacheKey()
   material.onBeforeCompile=(shader,r)=>{
