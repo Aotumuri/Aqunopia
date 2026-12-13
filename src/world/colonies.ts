@@ -22,6 +22,11 @@ const morphs: Readonly<Record<string,readonly [number,Tint]>>={
 
 export function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
 
+export function smallGrowth(model:string,p:Vec) {
+  if(!inShelf(p)) return model
+  return model==='antler'?'fork':model==='ember'?'table':model==='violet'?'domes':model
+}
+
 export function outcrop(p:Vec,phase:number) {
   if(!inShelf(p)) return 'limestone'
   return phase<2?'crest':phase<4?'lip':'knoll'

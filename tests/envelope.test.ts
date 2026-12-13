@@ -5,6 +5,8 @@ import { bake, sculpture } from '../art/bounds.mjs'
 import { vec } from '../src/core/math.ts'
 import { envelope } from '../src/world/envelope.ts'
 import { profiles } from '../src/world/profiles.ts'
+import { thickets } from '../src/geometry/thicket.ts'
+import { smallGrowth } from '../src/world/colonies.ts'
 import { garden } from '../src/geometry/garden.ts'
 import { Mat, STRIDE } from '../src/geometry/mesh.ts'
 import { Obstacles, separation } from '../src/world/solids.ts'
@@ -39,4 +41,23 @@ test('rock and colony envelopes are current and contain every vertex after scale
   for(const [key,base] of [['branch',10],['digits',240],['table',230],['fan',20],['sponge',30],['ochre',210],['whorl',40],['lobe',50],['basket',140],
     ['firn',160],['rime',170],['druse',180]] as const)
     check(key,add=>{for(let i=0;i<3;i++) sculpture(base+i,add)})
+})
+
+test('pending and distant shoots fit the same solid as their streamed host',()=>{
+  for(const [model,proxy,key] of [['antler','fork','branch'],['violet','domes','digits'],
+    ['ember','table','table']] as const){
+    assert.equal(smallGrowth(model,vec()),proxy)
+    assert.equal(smallGrowth(model,vec(40,0,0)),model)
+    const solid=envelope(vec(),profiles[key],1,0)
+    let last=Infinity
+    for(let level=0;level<3;level++){
+      const {vertices:a,indices}=thickets[proxy](level)
+      assert(indices.length<last)
+      last=indices.length
+      for(let i=0;i<a.length;i+=STRIDE) {
+        const p=vec(a[i],a[i+1],a[i+2])
+        assert(separation(solid,p)<=0,model+' proxy escapes at '+level)
+      }
+    }
+  }
 })

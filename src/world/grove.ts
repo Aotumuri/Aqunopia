@@ -3,7 +3,7 @@ import { frozen } from './frost.ts'
 import { forestPlant, frondLength, fronds } from './kelp.ts'
 import { core, screens, type CoreList } from './umbra.ts'
 import { bushes, type Bush } from './pocillopora.ts'
-import { colony, outcrop } from './colonies.ts'
+import { colony, outcrop, smallGrowth } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
 import { nursery, type Garden, type Plant, type PlantFilter } from './garden.ts'
 import type { Obstacles } from './solids.ts'
@@ -97,7 +97,8 @@ export class Grove {
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
           fronds(r,plant,fade,growth) || colony(r,plant,fade*growth,d2)
         if(!drawn) {
-          const item=shallowRock ? {...plant,model:outcrop(plant.p,plant.phase)} : plant
+          const model=shallowRock ? outcrop(plant.p,plant.phase) : smallGrowth(plant.model,plant.p)
+          const item=model===plant.model ? plant : {...plant,model}
           batches.add(item,fade*growth)
         }
         if (d2<324) this.nearest.push(plant)

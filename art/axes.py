@@ -47,6 +47,7 @@ class Axes:
         self.g=g
         self.axes=[]
         self.tips=[]
+        self.shoots=[]
         self.pores=[]
 
     def support(self,points,thickness,n=13):
@@ -65,6 +66,7 @@ class Axes:
         h=(tip-origin).length
         self.axes.append((origin,axis,arm,flank,h,width,angle))
         self.tips.append(tip)
+        self.shoots.append((origin,tip,width))
         n=36
         last=None
         def ring(f,level,k=0):
