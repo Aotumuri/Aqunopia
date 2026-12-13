@@ -119,8 +119,12 @@ export function climate(h: Habitat, y: number, floor: number): Climate {
   return 'sands'
 }
 
+// Octaves shared by the drift and the suspended matter.
+export const circulation = { bearing: { key:72, pitch:140 }, speed: { key:77, pitch:80 } }
+
 export function current(s: number, x: number, z: number, y: number, time: number) {
-  const theta = noise(s + 72,x,z,140) * 3.6 + time * .008
-  const speed = .07 + .13 * (1 + noise(s + 77,x,z,80)) + .08 * Math.sin(time * .24 + y * .2)
+  const { bearing, speed: rate } = circulation
+  const theta = noise(s + bearing.key,x,z,bearing.pitch) * 3.6 + time * .008
+  const speed = .07 + .13 * (1 + noise(s + rate.key,x,z,rate.pitch)) + .08 * Math.sin(time * .24 + y * .2)
   return vec(Math.cos(theta) * speed, .034 * Math.cos(x * .23 + z * .12 + time * .22), Math.sin(theta) * speed)
 }

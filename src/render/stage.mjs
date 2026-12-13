@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { backgroundFS, backgroundVS } from './water.ts'
 import { surfaceFS, surfaceVS } from './surface.ts'
+import { DriftField, suspension } from './advection.ts'
 import { dustFS, dustVS } from './particles.ts'
 import { scatterFS } from './inscatter.ts'
 import { resolveFS } from './resolve.ts'
@@ -76,7 +77,9 @@ export class Stage {
     r.setClearColor(0x032136)
     const u=this.uniforms
     this.water=primitive(shader(backgroundVS,backgroundFS,u))
+    const flow=this.flow=new DriftField()
     this.trails={
+      uKnots:{value:flow.knots},uOrigin:{value:flow.origin},uPhase:{value:flow.phase},
       uDensities:{value:new Float32Array(2)},
       uFocal:{value:0},uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
     }
@@ -140,11 +143,13 @@ export class Stage {
       this.beam.fromArray(this.uniforms.uLights.value,4*i)
       this.beam.w=1.26/this.beam.w
     }
-    const spray=this.uniforms.uLunar.value.w>.001 && this.uniforms.uSea.value.x<21 ? f.quality.dust*2:0
+    const base=Math.round(f.quality.dust)
+    const {x:depth,w:silt}=this.uniforms.uSea.value
+    this.flow.sample(f.seed,f.eye,f.time)
+    const spray=this.uniforms.uLunar.value.w>.001 && depth<21 ? base*2:0
     this.trails.uFocal.value=height*.5/view.sy
     this.trails.uSurfaceCount.value=spray
-    const base=f.quality.dust
-    const extra=4*base*this.uniforms.uZone.value.w
+    const extra=base*suspension(depth,silt,this.uniforms.uZone.value.w)
     this.trails.uDensities.value[0]=base
     this.trails.uDensities.value[1]=extra
     this.trails.uAmbientCount.value=base+spray+Math.floor(extra)

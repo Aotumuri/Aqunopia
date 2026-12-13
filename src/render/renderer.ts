@@ -9,6 +9,7 @@ import type { Quality } from './quality.ts'
 import type { Geometry } from '../geometry/mesh.ts'
 
 export interface Frame {
+  seed: number
   eye: Vec
   yaw: number
   pitch: number
