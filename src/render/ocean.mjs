@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { seaLevel, sky } from '../world/ocean.ts'
 import { smooth, unit, vec } from '../core/math.ts'
-import { collect, darkGain, fixture, localWeight } from './lights.ts'
+import { collect, darkGain, defaultHalfAngle, fixture, localWeight } from './lights.ts'
 import { beamWeight } from './sunbeams.ts'
 import { waterTexture } from './atlas.ts'
 
@@ -27,7 +27,7 @@ export function ocean() {
     uIncident:new T.Vector3(),uFocused:0,uSkylight:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
-    uGain:0,uFlood:new T.Vector3(),uFixture:-1,uFixtureWeight:0,uLocalWeight:1,uAim:new T.Vector3(),
+    uGain:0,uFlood:new T.Vector3(),uFixture:-1,uFixtureWeight:0,uHalfAngle:defaultHalfAngle,uLocalWeight:1,uAim:new T.Vector3(),
     uStems:0,uBurrows:new Float32Array(16),
     uCount:0,uLights:new Float32Array(24),uColors:new Float32Array(18),uAtlas:atlas(),
   }
@@ -80,6 +80,7 @@ export function advance(u,view,f) {
   u.uLocalWeight.value=f.quality.detail && f.lights?.length?localWeight(f.lights,f.eye):1
   u.uFixture.value=chosen?chosen.index:-1
   u.uFixtureWeight.value=chosen?chosen.fade:0
+  u.uHalfAngle.value=chosen?.halfAngle??defaultHalfAngle
   if(chosen) u.uAim.value.copy(chosen.target)
   points.forEach(({point:p,color,invRadius,fade},i)=>{
     u.uLights.value.set([p.x,p.y,p.z,invRadius],i*4)

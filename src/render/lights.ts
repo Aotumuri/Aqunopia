@@ -1,6 +1,9 @@
 import { distance, length, smooth, sub, type Color, type Vec } from '../core/math.ts'
 
-export interface Light { p: Vec, color: Color, reach: number, aim?: Vec, indirect?: boolean }
+export interface Light { p: Vec, color: Color, reach: number, aim?: Vec, halfAngle?: number, indirect?: boolean }
+// Spot light cone from axis to rim, in radians. The same key is reused
+// for the camera-selected fill between fixed sources.
+export const defaultHalfAngle=1.29
 const limit=6
 
 // Fade through the seventh influence at the edge of the active set. A
@@ -18,7 +21,7 @@ export function collect(lights: Light[],eye: Vec) {
   const cutoff=ranked[limit]?.weight??3.6
   return ranked.slice(0,limit).map(({source,weight})=>({
     point:sub(source.p,eye),color:source.color,
-    target:source.aim && sub(source.aim,eye),
+    target:source.aim && sub(source.aim,eye),halfAngle:source.halfAngle,
     invRadius:1/source.reach,fade:Math.min(1,(cutoff-weight)*3.8),
   }))
 }
@@ -69,7 +72,8 @@ export function fixture(points: ReturnType<typeof collect>) {
   if(index<0 || best>=18) return
   const fade=Math.min(1,(18-best)/5,(next-best)/1.9)
   if(fade<=0) return
-  return {index,fade:fade*fade*(3-2*fade),target:points[index].target!}
+  const {target,halfAngle}=points[index]
+  return {index,fade:fade*fade*(3-2*fade),target:target!,halfAngle}
 }
 
 export const lighting = `

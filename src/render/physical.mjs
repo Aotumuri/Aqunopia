@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { uniforms, optics } from './water.ts'
-import { lighting } from './lights.ts'
+import { defaultHalfAngle, lighting } from './lights.ts'
 import { localSignature } from './occlusion.mjs'
 import { rind } from './rind.mjs'
 import { weather } from './deposits.mjs'
@@ -261,7 +261,7 @@ export class Rig {
   ambient=new T.HemisphereLight(0x9ddfff,0x334452)
   sun=new T.DirectionalLight()
   lamp=new T.SpotLight(0xfff7df,0,44,.619,.79,1.53)
-  key=new T.SpotLight(0xffffff,0,13,1.29,.63,1.78)
+  key=new T.SpotLight(0xffffff,0,13,defaultHalfAngle,.63,1.78)
   fill=new T.PointLight(0xffffff,0,14,1.8)
   map=environment()
 
@@ -300,6 +300,7 @@ export class Rig {
     const daylight=day*Math.exp(-.022*h)
     const range=instances[0]?.obj.position.length()??Infinity
     const fixed=(u.uFixture?.value??-1)>=0
+    key.angle=u.uHalfAngle?.value??defaultHalfAngle
     const local=u.uLocalWeight?.value??1
     const lamps=fixed?this.fixture(u):this.local(u,instances,local)
     const distance=fixed?key.position.length():range

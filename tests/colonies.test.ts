@@ -15,7 +15,7 @@ const T=await import('three')
 const { buffer }=await import('../src/render/buffers.mjs')
 const { ReflectedFronds }=await import('../src/render/reflection.mjs')
 const { Colonies }=await import('../src/render/colonies.mjs')
-const { nocturne }=await import('../src/render/ocean.mjs')
+const { advance, nocturne, ocean }=await import('../src/render/ocean.mjs')
 const { Rig,immerse }=await import('../src/render/physical.mjs')
 const { Shadows }=await import('../src/render/shadows.mjs')
 const { localSignature,overlaps }=await import('../src/render/occlusion.mjs')
@@ -122,6 +122,29 @@ test('the local lamp on imported surfaces follows the same eye ray as the water'
   rig.light({},scene,{...u,uForward:{value:new T.Vector3(0,1,0)}},[])
   assert.equal(rig.lamp.intensity,0)
   rig.dispose()
+})
+
+test('a fixed cone tracks its own source and releases the shadow camera on exit',()=>{
+  const rig=new Rig(),scene=new T.Scene(),u=ocean()
+  const axis=new T.Vector3(),forward=new T.Vector3(0,0,-1)
+  const view={right:axis,up:axis,forward,sx:1,sy:1,reach:41}
+  const spot={p:new T.Vector3(0,-53,-3),aim:new T.Vector3(0,-57,-5),reach:12,color:[1,.81,.37]}
+  const frame={eye:new T.Vector3(0,-55,0),time:46,water:{silt:.21,cold:0,forest:0,heat:0}}
+  const wide=rig.key.angle
+  function draw(lights:unknown[],detail=true) {
+    advance(u,view,{...frame,lights,quality:{detail,rays:false},lamp:false})
+    rig.light({getRenderTarget:()=>true,shadowMap:{}},scene,u,[])
+    return rig.key.angle
+  }
+  const narrow={...spot,halfAngle:.69}
+  assert.equal(draw([narrow]),.69)
+  assert.equal(rig.key.target.position.y,-2)
+  assert.equal(draw([]),wide)
+  assert.equal(draw([narrow]),.69)
+  assert.equal(draw([spot]),wide)
+  assert.equal(draw([narrow],false),wide)
+  rig.dispose()
+  u.uAtlas.value.dispose()
 })
 
 test('a local depth pass survives floating-origin changes and tracks motion in its cone',()=>{
