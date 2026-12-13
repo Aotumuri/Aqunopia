@@ -339,3 +339,13 @@ and [Cabrillo National Monument, Seaweeds](https://www.nps.gov/cabr/learn/nature
 Consulted for the taper and spacing of gas floats, toothed blade edges,
 holdfasts and canopy growth. Observation only. Treat external imagery
 as rights reserved. No frames, text, scans or sampled material included.
+
+Bull kelp studies, reviewed 2026-12-13.
+[Monterey Bay Aquarium, Bull Kelp](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/bull-kelp),
+[SIMoN, Kelp Forests](https://sanctuarysimon.org/regional-nms/kelp-forests/)
+(diver photograph by Steve Lonhart, MBNMS)
+and [NOAA NCCOS, canopy kelp in Carmel Bay](https://coastalscience.noaa.gov/project/untangling-how-canopy-kelp-contributes-to-coastal-resilience-in-the-u-s-pacific/)
+(August 2019 photograph credited to NOAA).
+Consulted for light passing through a stand and for the stipe, terminal
+float and streaming crown. Visual reference only. Treat photographs as
+rights reserved. All meshes and textures are original. No embedded imagery.
