@@ -434,3 +434,12 @@ Ra'ike / [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (via Wi
 Observed differences in pipe diameter, the spacing of ties and work
 platforms, access covers and the open structure beneath elevated vessels.
 Reference only. The photographs and their pixels are not distributed.
+
+Elevated tanks, reviewed 2026-12-14.
+[Lanstroper Ei, Dortmund](https://commons.wikimedia.org/wiki/File:Lanstroper_Ei_2021_03.jpg),
+Unukorno / [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[Ilsede steel water tower](https://commons.wikimedia.org/wiki/File:Ilsede_Kugelwasserturm.jpg),
+Radler59 / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Both via Wikimedia Commons. Reference for the transition from a curved
+vessel to an open frame, inspection routes and differential staining.
+The models and maps are original. No photographs or extracts included.
