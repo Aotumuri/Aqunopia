@@ -29,22 +29,28 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   vec4 c=strata(p*cycles(2.387)+.032*b.ggr,weights);
   float rock=vMat==1?1.:smoothstep(.43,.82,vUv.y+.22*vUv.x+.56*a.g+.19*b.r-.193);
 
-  // Wave-sorted sand. Wind the short fronts around the low ridges.
-  // Leave quiet patches and vary the direction along the channel.
-  float axis=p.x*wave(11.73)+p.z*wave(29.17);
-  float split=sin(p.x*wave(1.84)+p.z*wave(3.17)+a.r*4.);
-  float phase=axis+split*2.1+sin(p.x*wave(1.2)+a.g*3.)*3.14+.67*b.g;
-  float ripple=sin(phase)+.28*sin(2.*phase-1.18);
-  float bedload=smoothstep(.2,.77,a.g*.51+a.r*.49);
-  float fine=1.-smoothstep(.39,2.48,fwidth(phase));
+  // Crossing pulses of bedload. Let the trailing fronts break into
+  // shorter ridges, and fall away on the shoulders of the channel.
+  float shear=p.x*wave(3.2)-p.z*wave(2.78)+.83*sin(p.x*wave(1.73)+a.g*4.);
+  float phase=p.x*wave(10.14)+p.z*wave(24.52)+.93*sin(shear)+6.3*a.g+1.41*b.r;
+  float counter=p.x*wave(-4.86)+p.z*wave(32.15)+8.12*a.r+.63*b.g;
+  float direction=smoothstep(.49,.715,a.g*.71+b.r*.29+.105*sin(shear));
+  float swell=sin(phase)+.23*sin(2.*phase-1.18);
+  float oblique=sin(counter)+.126*sin(2.*counter-.93);
+  float ripple=mix(swell,oblique,direction);
+  float bedload=smoothstep(.364,.696,a.g*.38+a.r*.62);
+  float fine=1.-smoothstep(.32,2.58,max(fwidth(phase),fwidth(counter)));
   float settled=smoothstep(47.,192.,depth);
   float sorted=fine*(1.-.912*fragmentsAt(a,b,c)*(1.-smoothstep(13.,29.,length(vPoint))));
-  float dunes=sorted*(.0029+.0072*bedload)*ripple*(1.-.79*settled);
+  float ridge=.0022+.0064*bedload;
+  float trough=smoothstep(.16,.69,.52*b.g+.48*a.r);
+  float rake=smoothstep(.631,.944,n.y)*(.21+.79*trough);
+  float dunes=sorted*ridge*ripple*rake*(1.-.79*settled);
   float fragments=smoothstep(.57,.83,c.r+.35*(b.g-.5));
   float shell=smoothstep(.53,.86,c.g+.38*(c.a-.5));
   float fines=clamp(.809+.12*b.a+.121*c.a+.094*b.r,.78,1.19);
   vec3 sand=mix(vec3(1.07,.89,.705),vec3(1.018,.982,.851),a.r+.135*c.g);
-  sand*=fines*(.814+.132*b.g+.085*c.r+.087*bedload-.12*fragments+.031*ripple*sorted);
+  sand*=fines*(.814+.132*b.g+.085*c.r+.087*bedload-.12*fragments+.021*ripple*sorted*rake);
   sand+=vec3(.12,.074,.044)*shell;
   // At depth quiet water leaves fines, detritus and isolated grains
   // on top of the coarser mobile bed.
