@@ -13,6 +13,7 @@ const hooks=registerHooks({
 })
 const T=await import('three')
 const { buffer }=await import('../src/render/buffers.mjs')
+const { ReflectedFronds }=await import('../src/render/reflection.mjs')
 const { Colonies }=await import('../src/render/colonies.mjs')
 const { nocturne }=await import('../src/render/ocean.mjs')
 const { Rig,immerse }=await import('../src/render/physical.mjs')
@@ -73,6 +74,37 @@ test('shadow silhouettes share a stream but are never drawn in the primary view'
   assert.equal(batch.submit(scene),0)
   assert.equal(scene.children.length,0)
   batch.dispose()
+})
+
+test('the surface borrows coarse stems and restores the main view even after a failed draw',()=>{
+  const source=new T.Group(),scene=new T.Scene()
+  source.add(new T.Mesh())
+  const group=new Colonies(source,()=>{})
+  const pass=new ReflectedFronds({})
+  const library={records:new Map([[72,{group}]])}
+  group.plant({x:0,y:0,z:0},0,1,[1,1,1])
+  group.shadowCopies.push({offset:{x:1,y:0,z:0},yaw:0,size:1})
+  group.submit(scene)
+  const mesh=scene.children[0],original=mesh.material
+  const draw=()=>{
+    assert.notEqual(mesh.material,original)
+    assert.equal(mesh.layers.isEnabled(2),true)
+    assert.equal(mesh.count,2)
+  }
+  pass.render(scene,library,draw)
+  const restored=()=>{
+    assert.equal(mesh.material,original)
+    assert.equal(mesh.layers.mask,1)
+    assert.equal(mesh.count,1)
+    assert.equal(mesh.parent,scene)
+  }
+  restored()
+  assert.throws(()=>pass.render(scene,library,()=>{ draw();throw Error('loss') }),/loss/)
+  restored()
+  group.begin()
+  pass.render(scene,library,restored)
+  pass.dispose()
+  group.dispose()
 })
 
 test('the local lamp on imported surfaces follows the same eye ray as the water',()=>{

@@ -45,14 +45,31 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   vec3 deep=mix(vec3(.003,.038,.121),vec3(.012,.208,.336),roll);
   vec3 reflected=mix(deep,vec3(.042,.418,.415)*(.26+1.31*bank),horizon);
   reflected*=.55+.63*roll+.47*wave.z;
-  if(uMirrored>0 && skyWeight<.999) {
-    vec3 hitPoint=dir*plane+bounce*(8./max(.3,-bounce.y));
+  // Restricted direct light under the canopy and a bank of downwelling
+  // blue between shoots. Near-grazing reflection retains a cool glint.
+  reflected=mix(reflected,vec3(.021,.047,.084)+
+    vec3(.134,.261,.347)*horizon*(.57+.66*bank),uZone.w);
+  if(uMirrored>0) {
+    // The top of a forest intercepts the reflected ray much earlier
+    // than a bare bank. A long extension exaggerates the wave slopes
+    // on leaves that nearly touch their own reflections.
+    float distanceBelow=mix(8.,.584,uZone.w);
+    vec3 hitPoint=dir*plane+bounce*(distanceBelow/max(.3,-bounce.y));
     vec4 projected=uReflection*vec4(hitPoint+uShift,1.);
     float facing=projected.w;
     vec2 sampleUV=projected.xy/max(.01,facing);
-    float edge=1.-smoothstep(.73,.997,max(abs(sampleUV.x),abs(sampleUV.y)));
-    vec4 local=texture(uMirror,sampleUV*.5+.5);
-    reflected=mix(reflected,local.rgb,local.a*edge*step(.2,facing)*.86*(1.-smoothstep(11.,18.,depth)));
+    vec2 coord=sampleUV*.5+.5;
+    float aperture=1.61*uZone.w;
+    vec2 dx=dFdx(coord)*aperture;
+    vec2 dy=dFdy(coord)*aperture;
+    if(skyWeight<.999) {
+      float edge=1.-smoothstep(.73,.997,max(abs(sampleUV.x),abs(sampleUV.y)));
+      float texels=max(length(dx),length(dy))*304.;
+      float lod=.5*log2(1.+3.2*uZone.w+texels*texels);
+      vec4 local=textureLod(uMirror,coord,lod);
+      vec3 radiance=local.rgb/mix(1.,max(.197,local.a),uZone.w);
+      reflected=mix(reflected,radiance,local.a*edge*step(.2,facing)*.86*(1.-smoothstep(11.,18.,depth)));
+    }
   }
   vec3 reflectedSky=mix(vec3(.012,.064,.121),vec3(.178,.289,.339),horizon);
   float gleam=smoothstep(.26,.86,-bounce.y);
@@ -69,7 +86,7 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   float toward=pow(max(dot(dir,uSun),0.),34.);
   vec3 tint=mix(vec3(1.),vec3(1.5,.74,.49),uSea.z);
   vec3 surface=mix(reflected,sky,skyWeight);
-  surface*=tint*day*(1.-.64*uMoon.w)*mix(vec3(1.),vec3(1.36,1.049,.719),uZone.w);
+  surface*=tint*day*(1.-.64*uMoon.w)*mix(vec3(1.),vec3(1.101,1.026,.935),uZone.w);
   surface+=vec3(.041,.069,.137)*(1.-day)*(.37+.52*skyWeight+spot*(1.-uMoon.w));
   if(uLunar.w>.001) {
     // Patches of mechanically disturbed plankton follow the crests.

@@ -1,10 +1,11 @@
 import * as T from 'three'
+import { ReflectedFronds } from './reflection.mjs'
 import { surfaceVS } from './surface.ts'
 
 const reflectFS=`
 precision highp float;
 uniform vec3 uSun;
-uniform vec4 uSea;
+uniform vec4 uSea,uZone;
 in vec3 vColor,vNormal,vPoint;
 flat in int vMat;
 out vec4 pixel;
@@ -15,7 +16,8 @@ void main() {
   vec3 c=vColor*(vec3(.19,.34,.38)*(.73+.25*n.y)+vec3(.79,.9,.84)*diffuse);
   vec3 trans=exp(-vec3(.106,.049,.035)*range);
   c=c*trans+vec3(.002,.124,.266)*(1.-trans);
-  pixel=vec4(c,.96-smoothstep(16.,51.,range)*.96);
+  float coverage=.96-smoothstep(16.,51.,range)*.96;
+  pixel=vec4(c*mix(1.,coverage,uZone.w),coverage);
 }
 `
 
@@ -24,7 +26,9 @@ void main() {
 // It only covers the near field. Outside that footprint, return to haze.
 export class Mirror {
   camera=new T.PerspectiveCamera()
-  target=new T.WebGLRenderTarget(352,224,{minFilter:T.LinearFilter})
+  target=new T.WebGLRenderTarget(352,224,{
+    minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,
+  })
   clear=new T.Color()
   eye=new T.Vector3()
   direction=new T.Vector3()
@@ -38,7 +42,7 @@ export class Mirror {
     u.uMirror.value=this.target.texture
   }
 
-  draw(r,scene,view,u) {
+  draw(r,scene,view,u,library) {
     const {camera,target}=this
     // The surface field still advances on every optical frame. Reproject
     // the last reflected image for small pose changes between captures.
@@ -75,11 +79,18 @@ export class Mirror {
     r.setRenderTarget(target)
     r.setClearColor(0x000000,0)
     r.clear()
-    r.render(scene,camera)
-    r.setClearColor(this.clear,alpha)
-    for(let i=0;i<changed.length;i+=2) changed[i].material=changed[i+1]
+    try {
+      if(u.uZone.value.w>.001) {
+        this.fronds??=new ReflectedFronds(u)
+        this.fronds.render(scene,library,()=>r.render(scene,camera))
+      } else r.render(scene,camera)
+    } finally {
+      r.setClearColor(this.clear,alpha)
+      for(let i=0;i<changed.length;i+=2) changed[i].material=changed[i+1]
+    }
   }
   dispose() {
+    this.fronds?.dispose()
     this.target.dispose()
     for(const material of this.materials) material.dispose()
   }

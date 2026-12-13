@@ -230,6 +230,11 @@ export class Stage {
     r.info.reset()
     const u=this.uniforms
     this.library.ice.render(shader,r,scene,camera)
+    camera.updateMatrixWorld()
+    this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    this.frustum.setFromProjectionMatrix(this.viewProjection)
+    const active=this.library.populate(scene,this.frustum) ||
+      this.library.instances.length>0 || this.library.school.length>0
     u.uFocused.value=+(u.uSea.value.x<65 && u.uFrame.value.w>0)
     if(u.uFocused.value) {
       this.waves??=new Waves(shader,u)
@@ -238,15 +243,10 @@ export class Stage {
     u.uMirrored.value=+(!!target && u.uSea.value.x<18 && u.uForward.value.y+u.uScale.value.y*u.uUp.value.y>Math.max(.05,u.uSea.value.x/56))
     if(u.uMirrored.value) {
       this.mirror??=new Mirror(shader,u)
-      this.mirror.draw(r,scene,camera,u)
+      this.mirror.draw(r,scene,camera,u,this.library)
     }
     r.setRenderTarget(target)
     r.clear()
-    camera.updateMatrixWorld()
-    this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    this.frustum.setFromProjectionMatrix(this.viewProjection)
-    const active=this.library.populate(scene,this.frustum) ||
-      this.library.instances.length>0 || this.library.school.length>0
     scene.add(this.water,this.dust)
     if(active) {
       this.rig??=new Rig()
