@@ -62,17 +62,21 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
       const num = j===-1 ? 4 : 2
       for(let m=0;m<num;m++){
         const x = (i+rng())*RANGE, z = (k+rng())*RANGE
-        if (Math.hypot(x-eye.x,z-eye.z)>92 || (Math.hypot(x,z)<22 && j===-1)) continue
+        if (j===-1 && Math.hypot(x,z)<22) continue
         const floor = space.floor(x,z)
         const lo = Math.max(floor+1.3,j*RANGE), hi = Math.min(-1.3,(j+1)*RANGE)
         if (lo>=hi) continue
         const p = vec(x,lo+(hi-lo)*rng(),z)
-        if (dist2(p,eye)>95**2 || (p.y-floor>68 && rng()<.58)) continue
+        if (p.y-floor>68 && rng()<.58) continue
         const kind = inhabit(seed,p,floor,rng()), typ = species[kind]
-        if (typ.size>4 && !free(space,p,2)) continue
         if (typ.manner==='graze') p.y = clamp(floor+1.43+rng()*4,lo,hi)
-        groups.push({kind,p,key:[i,j,k,m].join('.'),heading:rng()*TAU,phase:rng()*TAU,
-          count:Math.ceil(typ.group*(.56+rng()*.44)),spread:1.2+typ.size*1.4+typ.group*.049})
+        // Visibility and local obstacles must not change the random draws
+        // of the following cohort. Saved losses address a fixed cell slot.
+        const heading=rng()*TAU,phase=rng()*TAU,count=Math.ceil(typ.group*(.56+rng()*.44))
+        if ((x-eye.x)**2+(z-eye.z)**2>92**2 || dist2(p,eye)>95**2) continue
+        if (typ.size>4 && !free(space,p,2)) continue
+        groups.push({kind,p,key:[i,j,k,m].join('.'),heading,phase,count,
+          spread:1.2+typ.size*1.4+typ.group*.049})
       }
     }
   }

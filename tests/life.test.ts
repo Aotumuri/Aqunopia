@@ -128,7 +128,7 @@ test('a full shoal leaves a slot for an approaching giant outside its home cell'
   life.refresh(vec(-550,-454,370),36)
   const giant=life.animals.find(a=>a.kind==='veil')!
   assert(giant)
-  const eye=vec(-500,-471,288)
+  const eye=vec(-507,-528,310)
   assert(distance(eye,giant.nest.p)>95)
   const fresh=new Pelagic(seedKey(OFFICIAL),space,{})
   fresh.refresh(eye,41)
