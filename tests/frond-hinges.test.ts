@@ -6,6 +6,7 @@ test('a strip, its teeth and its torn end share one attachment at every level',a
   for(const id of [70,71,72,80,81,82,300,301,302]) {
     const object=await load(id)
     const nearest=new Map<string,number>()
+    const lower=new Set<string>()
     object.traverse(part=>{
       if(!part.isMesh) return
       const {index,attributes:{position:p,_hinge:h}}=part.geometry
@@ -16,6 +17,7 @@ test('a strip, its teeth and its torn end share one attachment at every level',a
         const k=[h.getX(i),h.getY(i),h.getZ(i),h.getW(i)].join(',')
         const r=Math.hypot(h.getX(i)-p.getX(i),h.getY(i)-p.getY(i),h.getZ(i)-p.getZ(i))
         nearest.set(k,Math.min(r,nearest.get(k)??Infinity))
+        if(h.getY(i)<.5) lower.add(k)
         keys.push(k)
       }
       for(let i=0;i<index.count;i+=3) {
@@ -24,7 +26,10 @@ test('a strip, its teeth and its torn end share one attachment at every level',a
         assert.equal(key,keys[index.getX(i+2)])
       }
     })
-    assert.equal(nearest.size,id<80?73:id<300?47:32)
+    // Old upright shoots have shed most of their basal blades. Keep
+    // the same surviving lower insertions when simplifying the crown.
+    assert.equal(nearest.size,id<80?73:id<300?30:32)
+    assert.equal(lower.size,id<80?13:id<300?5:0)
     // A floating strap's base is a ring about its pivot. A giant leaf
     // starts at a single vertex inside the gas chamber.
     assert(Math.max(...nearest.values())<=(id>=300?.0005:0))
