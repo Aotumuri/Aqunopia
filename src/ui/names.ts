@@ -17,6 +17,7 @@ export const wildlife: Record<SpeciesKey,Pair> = {
   shark:['ツマグロ','Blacktip reef shark'],ray:['オニイトマキエイ','Giant manta ray'],
   turtle:['アオウミガメ','Green sea turtle'],jelly:['アマガサクラゲ','Parasol jelly'],
   lantern:['ハダカイワシの仲間','Lanternfish'],whale:['ヒゲクジラの仲間','Baleen whale'],
+  silver:['氷海の銀魚','Shelf silverfish'],
   veil:['薄明の大翼','Twilight glider'],
 }
 const subjects: Record<string,Pair> = {

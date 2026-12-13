@@ -81,8 +81,9 @@ export class Stage {
       transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     }),true)
     this.shadows=new Shadows(r,shader,u)
-    this.material=[false,true].map(value=>{
+    this.material=[false,true,true].map((value,i)=>{
       const mat=shader(surfaceVS,surfaceFS,{...u,...this.shadows.values,uInstanced:{value}},{side:T.DoubleSide})
+      if(i===2) mat.defines={SCHOOL:1}
       mat.onBeforeRender=this.shadows.bind
       return mat
     })
@@ -93,7 +94,7 @@ export class Stage {
   }
 
   buffer(data,instanced) {
-    const mesh=buffer(data,instanced,this.material[+instanced],delta=>{this.bytes+=delta})
+    const mesh=buffer(data,instanced,this.material[data.school?2:+instanced],delta=>{this.bytes+=delta})
     mesh.object.customDepthMaterial=this.shadows.depth[+instanced]
     mesh.object.castShadow=true
     return mesh
@@ -203,7 +204,7 @@ export class Stage {
     u.uMirrored.value=+(!!target && u.uSea.value.x<18 && u.uForward.value.y+u.uScale.value.y*u.uUp.value.y>Math.max(.05,u.uSea.value.x/56))
     if(u.uMirrored.value) {
       this.mirror??=new Mirror(shader,u)
-      this.mirror.draw(r,scene,camera,u,this.material)
+      this.mirror.draw(r,scene,camera,u)
     }
     r.setRenderTarget(target)
     r.clear()

@@ -37,7 +37,25 @@ void main() {
   vColor = albedo;
   if(uInstanced) {
     float cycle = t*(2.35 + 2.6/(.18+center.w)) + pose.z;
-    if(mat>=5 && mat<=7) {
+#if defined(SCHOOL) || defined(OCCLUDER) || defined(REFLECTION)
+    bool silver=mat>=5 && mat<=7 && flex.y==6.;
+#else
+    const bool silver=false;
+#endif
+    if(silver) {
+      // Small-angle envelope of the seven linked axial rotations. Use
+      // the live stroke and roll, including when a swimmer is slowing.
+      float d=max(0.,.23-p.x);
+      float phase=pose.z-.756-4.58*d*d;
+      float turn=.112*sin(phase)+.674*pose.w;
+      float slope=d*(-2.*turn+1.026*d*d*cos(phase));
+      p.z+=turn*d*d;
+      n=normalize(vec3(n.x-n.z*slope,n.y,n.z+n.x*slope));
+      vec2 roll=vec2(cos(pose.w),sin(pose.w));
+      mat2 twist=mat2(roll,-roll.y,roll.x);
+      p.yz=twist*p.yz;
+      n.yz=twist*n.yz;
+    } else if(mat>=5 && mat<=7) {
       float tail = max(0.,.31-p.x);
       float phase = cycle + p.x*5.8;
       p.z += sin(phase)*tail*tail*.21;
@@ -59,7 +77,7 @@ void main() {
     vec2 b = vec2(cos(pose.y),sin(pose.y));
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
-    vColor *= pose.w;
+    if(!silver) vColor *= pose.w;
     if(mat==3 || mat==17) {
       float w = sin(t*.97+(center.x+uEye.x)*wave(.52)+(center.z+uEye.z)*wave(.6)+point.y*3.+pose.z*.14);
       float bend = center.w*flex.x;
@@ -241,6 +259,28 @@ void main() {
   vec3 col = color * mix(light,vec3(1.),glow)*min(vUv.z,1.1);
   col += gloss*(glint*(1.-.97*shelter)+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
+#ifdef SCHOOL
+  {
+    vec3 ray=reflect(dir,n);
+    float fill=day*exp(-.033*h);
+    float sky=fill*(1.-.74*shelter);
+    float window=smoothstep(.45,.81,ray.y);
+    float line=ray.y-.28;
+    float horizon=exp(-10.*line*line);
+    float direct=pow(max(0.,dot(ray,uSun)),45.);
+    float sheen=.237+.34*horizon+.45*window+.93*direct;
+    if(vMat==5) {
+      float side=cos(6.2831853*vUv.x);
+      float cheek=smoothstep(-.89,-.46,side)*(1.-smoothstep(.18,.91,side));
+      float plate=cheek*smoothstep(.023,.23,vUv.y)*(1.-smoothstep(.891,.977,vUv.y));
+      col*=vec3(.39,.393,.42);
+      float bands=.69+.31*cos(side*5.3);
+      col+=sky*(.034+plate*bands*sheen)*vec3(.71,.91,1.);
+      col+=fill*vec3(.149,.212,.213)*(.29+.39*side+.62*plate);
+    } else if(vMat==6) col=mix(.62*col,seaHue(dir),.33)+fill*vec3(.117,.169,.187);
+    else col+=fill*(.21+.23*window+.78*direct);
+  }
+#endif
   vec3 haze = seaHue(dir);
   float scatter = max(.32,1.-.61*glow);
   vec3 pass = exp(-extinction(dim)*d*scatter);

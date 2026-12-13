@@ -12,6 +12,7 @@ export interface Instance {
   pitch: number
   phase: number
   tone: number
+  bank?: number
 }
 
 interface Group {
@@ -70,7 +71,7 @@ export class Batches {
     a[k+4] = item.yaw
     a[k+5] = item.pitch
     a[k+6] = item.phase
-    a[k+7] = item.tone
+    a[k+7] = item.bank??item.tone
     group.count++
     group.used = this.frame
   }

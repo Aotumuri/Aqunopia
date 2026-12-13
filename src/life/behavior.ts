@@ -151,7 +151,11 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   const guide = feeler(a,c,unit(force))
   const direction = a.kind==='veil' ? bankAway(a,c.space,guide)
     : a.kind==='ray' ? flight(a,c,guide) : guide
-  const pulse = type.manner==='drift' ? drive(a.beat) : 1
+  // Intermittent effort, staggered across the school. A startled fish
+  // abandons its short glide and commits to the escape stroke.
+  const coast=a.kind==='silver' ? .46*smooth(.19,.89,Math.sin(a.phase+c.time*2.23))*
+    (1-smooth(.01,.31,a.danger)) : 0
+  const pulse = type.manner==='drift' ? drive(a.beat) : 1-coast
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
   const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
   const agility = 1.12+2.4/(.53+a.size)
@@ -162,7 +166,7 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
 // several steps and may point directly behind a slowing swimmer.
 function banked(a: Animal,target: Vec,dt: number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
-  if(a.kind!=='tang' && a.kind!=='ray') return target
+  if(a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver') return target
   const ray=a.kind==='ray'
   const speed=length(target)
   const yaw=heading(a.velocity),pitch=inclination(a.velocity)
@@ -221,6 +225,7 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   a.bank+=(banking-a.bank)*ease(4.7,dt)
   const speed=length(velocity)
   const rate=a.kind==='veil' ? 2*Math.PI*(.049+.447*speed/a.size)
+    : a.kind==='silver' ? 2*Math.PI*(.468+.776*speed/a.size)
     : a.kind==='jelly' ? pace(a.size,a.phase,a.danger)
     : a.kind==='ray' ? 2*Math.PI*(.189+.223*speed/(.914*a.size))
     : (2.35+2.6/(.18+a.size))*(.47+.59*speed/species[a.kind].speed)

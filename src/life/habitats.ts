@@ -38,7 +38,9 @@ function nursery(seed: number): Nest[] {
   return out
 }
 
-function inhabit(seed: number,p: Vec,floor: number,choice: number): SpeciesKey {
+// Preserve the placement draws of the generation-one food webs, including
+// the extra elevation draw for animals searching along the bottom.
+function niche(seed: number,p: Vec,floor: number,choice: number): SpeciesKey {
   const h = habitat(seed,p.x,p.z,p.y)
   if (p.y < -110) {
     if (choice<.078 && p.y < -280 && p.y-floor>44) return 'veil'
@@ -51,6 +53,17 @@ function inhabit(seed: number,p: Vec,floor: number,choice: number): SpeciesKey {
   if (h.cold>.62 || h.forest>.4) return choose(choice,'jelly','jack','wrasse','shark','ray','chromis')
   return choose(choice,'anthias','tang','wrasse','chromis','turtle','butterfly','clown',
     'jack','butterfly','tang','ray','anthias','clown','barracuda')
+}
+
+// Select on the actual depth after vertical placement. Coastal dispersal
+// allows some overlap at the warmer edge of the shelf.
+function acclimate(seed:number,p:Vec,draft:SpeciesKey,choice:number):SpeciesKey {
+  if(draft==='veil' || draft==='whale' || draft==='jelly' || draft==='lantern') return draft
+  if(p.y < -110) return choice<.14?'lantern':'jelly'
+  const h=habitat(seed,p.x,p.z,p.y)
+  if(h.temperature>9.5+3*choice) return draft
+  if(p.y < -82 && h.stress<.13) return 'lantern'
+  return choice>.86?'jelly':'silver'
 }
 
 export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
@@ -68,12 +81,14 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
         if (lo>=hi) continue
         const p = vec(x,lo+(hi-lo)*rng(),z)
         if (p.y-floor>68 && rng()<.58) continue
-        const kind = inhabit(seed,p,floor,rng()), typ = species[kind]
-        if (typ.manner==='graze') p.y = clamp(floor+1.43+rng()*4,lo,hi)
+        const choice=rng(),draft=niche(seed,p,floor,choice)
+        if (species[draft].manner==='graze') p.y = clamp(floor+1.43+rng()*4,lo,hi)
         // Visibility and local obstacles must not change the random draws
         // of the following cohort. Saved losses address a fixed cell slot.
-        const heading=rng()*TAU,phase=rng()*TAU,count=Math.ceil(typ.group*(.56+rng()*.44))
+        const heading=rng()*TAU,phase=rng()*TAU,abundance=.56+rng()*.44
         if ((x-eye.x)**2+(z-eye.z)**2>92**2 || dist2(p,eye)>95**2) continue
+        const kind=acclimate(seed,p,draft,choice),typ=species[kind]
+        const count=Math.ceil(typ.group*abundance)
         if (typ.size>4 && !free(space,p,2)) continue
         groups.push({kind,p,key:[i,j,k,m].join('.'),heading,phase,count,
           spread:1.2+typ.size*1.4+typ.group*.049})
@@ -91,7 +106,7 @@ export function radius(kind: SpeciesKey,size: number) {
 // spacing used for shoaling and observing independent of hard contact.
 export function turningRadius(kind: SpeciesKey,size: number) {
   if(kind==='jelly') return 1.013*size
-  if(kind==='tang') return .59*size
+  if(kind==='tang' || kind==='silver') return .59*size
   return radius(kind,size)
 }
 

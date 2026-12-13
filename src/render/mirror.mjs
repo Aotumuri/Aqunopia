@@ -38,7 +38,7 @@ export class Mirror {
     u.uMirror.value=this.target.texture
   }
 
-  draw(r,scene,view,u,materials) {
+  draw(r,scene,view,u) {
     const {camera,target}=this
     // The surface field still advances on every optical frame. Reproject
     // the last reflected image for small pose changes between captures.
@@ -67,8 +67,8 @@ export class Mirror {
     for(const o of scene.children) {
       if(!o.layers.test(camera.layers)) continue
       const i=+o.geometry.isInstancedBufferGeometry||0
+      changed.push(o,o.material)
       o.material=this.materials[i]
-      changed.push(o)
     }
     const alpha=r.getClearAlpha()
     r.getClearColor(this.clear)
@@ -77,7 +77,7 @@ export class Mirror {
     r.clear()
     r.render(scene,camera)
     r.setClearColor(this.clear,alpha)
-    for(const o of changed) o.material=materials[+o.geometry.isInstancedBufferGeometry||0]
+    for(let i=0;i<changed.length;i+=2) changed[i].material=changed[i+1]
   }
   dispose() {
     this.target.dispose()

@@ -2,6 +2,7 @@ import { clamp, lerp, mix, offset, PI, smooth, TAU, tint, vec, type Color, type 
 import { bodies, type FishKey } from '../life/species.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { oval, pipe } from './shapes.ts'
+import { silverfish } from './shoal.ts'
 import { blend, pattern } from './scales.ts'
 
 const ink: Color = [.012,.024,.044]
@@ -127,6 +128,7 @@ function accents(mesh: Mesh, key: FishKey, at: Shape) {
 }
 
 export function fish(key: FishKey, lod: number) {
+  if(key==='silver') return silverfish(lod)
   const mesh = new Mesh(), at = profile(key)
   const skin = ['butterfly','tang','wrasse','clown'].indexOf(key) + 2
   // Light values above one select pigment profiles independent of geometric detail.
