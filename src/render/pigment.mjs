@@ -18,6 +18,57 @@ float sheen=.76+.397*tissueGrain.a+.226*spot;
 roughnessFactor=clamp(roughnessFactor*sheen,.21,.843);
 `
 
+// Split crowns, attached in bind space. Derive relief in the tangent
+// plane of the deformed surface. Remove it before the tips alias.
+const crowns=`
+vec2 skinUV=vec2(vRest.x+.27*vRest.y,vRest.z+.41*vRest.y);
+vec2 lattice=skinUV*vec2(2461.,2897.)+3.86*tissueGrain.rg+1.09*denticles.rg;
+vec2 dLu=dFdx(lattice),dLv=dFdy(lattice);
+float footprint=max(length(dLu),length(dLv));
+float resolved=1.-smoothstep(.073,.276,footprint);
+vec2 gradient=vec2(0.);
+if(resolved>0.) {
+  vec2 tile=floor(lattice);
+  float height=0.;
+  float crown=0.;
+  float pigmentWeight=0.;
+  // Cover the four adjacent nodes. A soft union avoids a cut across a
+  // crown at a cell boundary, even where two groups merge.
+  for(int i=0;i<4;i++) {
+    vec2 id=tile+vec2(float(i%2),float(i/2));
+    float salt=textureLod(uAtlas,(id+.5)/256.,0.).a;
+    vec3 seed=fract(vec3(7.339,13.113,53.79)*salt);
+    float shape=1.52+.63*seed.z;
+    vec2 cell=(lattice-id+.82*(seed.xy-.5))*shape;
+    float rake=.56*salt-.28+.56*(tissueGrain.r-.5);
+    cell.y+=cell.x*rake;
+    float fork=abs(cell.y)-.167-.12*seed.x+.23*cell.x;
+    float a=clamp((cell.x*cell.x+fork*fork*4.78-.051)/.884,0.,1.);
+    float b=clamp((dot(cell*vec2(.874,1.23),cell)-.12)/.8,0.,1.);
+    float split=1.-a*a*(3.-2.*a);
+    float shield=1.-b*b*(3.-2.*b);
+    float sizeWeight=.34+.71*salt+.39*denticles.r;
+    float k=(.74*split+.32*shield)*sizeWeight;
+    if(k>height) {
+      height=k;
+      vec2 da=vec2(cell.x,0.)+4.78*fork*vec2(.23,sign(cell.y));
+      vec2 dh=da*(.74*a*(1.-a)/.884)+cell*vec2(.874,1.23)*(.4*b*(1.-b));
+      gradient=-12.*vec2(dh.x+rake*dh.y,dh.y)*shape*sizeWeight;
+    }
+    crown=max(crown,shield);
+    pigmentWeight+=shield*(.5-seed.x);
+  }
+  gradient*=resolved*.000283;
+  diffuseColor.rgb*=1.+resolved*(.181*height-.069+.293*pigmentWeight-.064*(1.-crown));
+  roughnessFactor=clamp(roughnessFactor+resolved*(.046-.13*crown+.057*pigmentWeight),.23,.713);
+}
+vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+vec3 sx=cross(dy,normal),sy=cross(normal,dx);
+float det=dot(dx,sx);
+vec3 slope=(dot(gradient,dLu)*sx+dot(gradient,dLv)*sy)*sign(det)/max(abs(det),1.e-10);
+normal=normalize(normal-slope);
+`
+
 const tissue=`
 vec2 patchUV=vec2(vRest.x+vRest.z*.413,vRest.y+vRest.z*.811);
 vec4 cloud=texture(uAtlas,patchUV*.723);
@@ -79,7 +130,7 @@ export function pigment(shader,kind) {
   shader.vertexShader=extent+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\nvRest=position;vCoat=uv;vOrigin=length(modelMatrix[0].xyz);')
   shader.fragmentShader=extent+shader.fragmentShader
-    .replace('#include <lights_physical_fragment>',cuticle+'\n#include <lights_physical_fragment>')
+    .replace('#include <lights_physical_fragment>',cuticle+(kind==='m35'?crowns:'')+'\n#include <lights_physical_fragment>')
     .replace('#include <opaque_fragment>',tissue+layer+`
 #ifdef USE_COLOR_ALPHA
 outgoingLight*=vColor.a;
