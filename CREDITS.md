@@ -493,3 +493,11 @@ Image courtesy of NOAA Ocean Exploration, Seascape Alaska.
 public domain unless marked otherwise and request the original credit.
 Examined fine surface relief and the beam footprint. No image pixels,
 sampled maps or traced geometry included.
+
+Submerged edges, examined 2026-12-14.
+[NOAA Ocean Exploration, Pilot House](https://oceanexplorer.noaa.gov/multimedia/pilot-house/),
+image credited to Hibbard Inshore.
+[NOAA media terms](https://oceanexplorer.noaa.gov/faqs/) distinguish
+contributed imagery and request the source credit. Reference only.
+Assume no right to redistribute the contributed image. Observed the
+roughness of encrusted edges. No pixels, maps or traced geometry used.
