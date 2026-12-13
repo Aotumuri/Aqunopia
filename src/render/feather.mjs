@@ -6,15 +6,21 @@ export function photocytes(shader) {
     '#include <opaque_fragment>',`
     float edge=1.-max(.0,dot(normal,normalize(vViewPosition)));
     float reach=length(vViewPosition);
-    float scatter=smoothstep(.78,.991,-dot(normalize(vViewPosition)*mat3(viewMatrix),uForward));
-    vec3 rose=vec3(1.,.497,.364);
-    outgoingLight+=rose*diffuseColor.rgb*scatter*uFrame.y*(.051+.176*edge*edge)/(1.+.133*reach*reach);
+    float scatter=smoothstep(.46,.931,-dot(normalize(vViewPosition)*mat3(viewMatrix),uForward));
+    float nearLight=scatter*uFrame.y/(1.+.133*reach*reach);
+    // Slightly pearl-grey in direct light. The thin margin transmits
+    // more than the vein that carries the polyps.
+    outgoingLight*=mix(vec3(.818,.913,.988),vec3(.224,.319,.416),nearLight);
+    outgoingLight+=diffuseColor.rgb*vec3(.814,.723,.809)*nearLight*(.039+.109*edge*edge);
     #ifdef USE_COLOR_ALPHA
       vec3 blue=mix(vec3(.087,.639,1.),vec3(.158,1.,.689),vFeather.z);
-      float mask=max(0.,vColor.a-.042);
+      float mask=max(0.,vColor.a-.036);
+      float halfLight=1.-.83*nearLight;
+      float phosphor=.029+.239*vFeather.x;
       outgoingLight*=mix(vec3(.781,.637,.711),vec3(.819,1.,1.063),vFeather.y);
-      outgoingLight+=blue*mask*(.289+1.395*vFeather.x)*(.273+.798*vFeather.y);
-      outgoingLight+=vec3(.004,.021,.033)*edge*edge*(.419+vFeather.x);
+      outgoingLight+=blue*mask*(.417+2.32*vFeather.x)*(.217+.921*vFeather.y)*halfLight;
+      outgoingLight+=diffuseColor.rgb*blue*phosphor*halfLight*(.42+.458*vFeather.y);
+      outgoingLight+=vec3(.006,.037,.043)*edge*edge*(.54+vFeather.x)*halfLight;
     #endif
     #include <opaque_fragment>
   `)
@@ -43,12 +49,12 @@ export function flexAxis(shader,u,small=false) {
       float clock=dot(localSite.xyz,vec3(117.,-73.,87.))+.897*uFrame.x+cycles.z;
       vec3 atEye=(instanceMatrix*vec4(localSite.xyz,1.)).xyz;
       float close=1.-smoothstep(.011,.363,dot(atEye,atEye));
-      float shrink=.153*sin(clock)-.39*close;
-      float progress=clamp((position.y-.51)/.313,0.,1.);
+      float shrink=.214*sin(clock)-.357*close;
+      float progress=clamp((position.y-.495)/.264,0.,1.);
       float release=progress*progress*(3.-2.*progress);
-      float derivative=6.*progress*(1.-progress)/.313;
+      float derivative=6.*progress*(1.-progress)/.264;
       float span=1.+release*shrink;
-      float rise=.032*sin(clock+2.17)-.057*close;
+      float rise=.039*sin(clock+2.17)-.052*close;
       float axial=1.+derivative*rise;
       vec2 shear=position.xz*(derivative*shrink);
       vec3 local=position;
@@ -71,11 +77,23 @@ export function flexAxis(shader,u,small=false) {
       float fold=.0306*h*h*cos(ripple)+h*turn;
       float index=.5+.5*cos(cycles.y);
       float width=.87+.253*index;
-      float leanX=.131*sin(cycles.x)+.044*sin(cycles.z+.68*time);
+      // An oblique surge reaches the tip after the lower pinnae. The
+      // secondary wave raises their free margins in the moving frame.
+      float surge=cycles.z+.884*time-2.146*h;
+      float leanX=.089*sin(cycles.x)+.092*sin(surge);
+      float driftX=h*(2.*leanX-h*.197432*cos(surge));
+      float outboard=site.x*width+h*h*leanX;
+      float spine=.057*h*h-.024*sin(6.23*h);
+      float baseSlope=width*(.114*h-.14952*cos(6.23*h))+driftX;
+      float lateral=outboard-width*spine-h*h*leanX;
+      float flutter=cycles.y+1.437*time-12.18*h+4.7*lateral;
+      float lift=.319*sin(flutter);
+      float liftX=lateral*(2.*lift+1.4993*lateral*cos(flutter));
+      float stretch=1.-liftX*baseSlope-3.88542*lateral*lateral*cos(flutter);
       // The water displaced by the observer carries the exposed rows
       // to one side. Use a single direction down the shaft. The smooth
       // gradient and bounded reach keep the field from folding over.
-      vec3 point=vec3(site.x*width+h*h*leanX,site.y,site.z+offset);
+      vec3 point=vec3(outboard,site.y+lateral*lateral*lift,site.z+offset);
       vec3 force=vec3(0.);
       vec3 gradient=vec3(0.);
       float size=max(.01,length(instanceMatrix[1].xyz));
@@ -106,7 +124,8 @@ export function flexAxis(shader,u,small=false) {
       objectNormal=spin(objectNormal);
       `:''}
       objectNormal.x=(objectNormal.x-objectNormal.z*fold)/width;
-      objectNormal.y-=objectNormal.z*slope+2.*leanX*h*objectNormal.x;
+      objectNormal.y=(objectNormal.y-objectNormal.z*slope-driftX*objectNormal.x)/stretch;
+      objectNormal.x-=liftX*objectNormal.y;
       objectNormal-=gradient*dot(objectNormal,force)/(1.+dot(gradient,force));
       #ifdef USE_TANGENT
         ${small?`
@@ -115,7 +134,8 @@ export function flexAxis(shader,u,small=false) {
         objectTangent=spin(objectTangent);
         `:''}
         objectTangent.z+=dot(objectTangent.xy,vec2(fold,slope));
-        objectTangent.x=objectTangent.x*width+objectTangent.y*2.*leanX*h;
+        objectTangent.x=objectTangent.x*width+objectTangent.y*driftX;
+        objectTangent.y=objectTangent.y*stretch+objectTangent.x*liftX;
         objectTangent+=force*dot(gradient,objectTangent);
       #endif
     `)

@@ -18,10 +18,11 @@ def mix(a,b,k):
 
 # Linear albedos. The fourth channel locates tissue capable of emitting.
 SILT=(.176,.064,.053,0.)
-WINE=(.193,.063,.098,0.)
-VEIN=(.567,.301,.283,.017)
-FLESH=(.623,.352,.331,.042)
-CAP=(.653,.538,.562,.147)
+WINE=(.163,.077,.113,0.)
+VEIN=(.537,.381,.432,.012)
+FLESH=(.691,.532,.547,.036)
+CAP=(.694,.673,.717,.077)
+ROWS=24
 
 
 def stem(t):
@@ -29,7 +30,7 @@ def stem(t):
 
 
 def radius(t):
-    return .021-.015*t+.0011*sin(3.49*t)+.0054*max(0.,1-abs(t-.066)/.093)**2+.013*max(0.,1.-t/.081)**2
+    return .0118-.0087*t+.00076*sin(12.83*t)+.0047*max(0.,1.-t/.046)**2
 
 
 class Feather(Form):
@@ -62,19 +63,19 @@ class Feather(Form):
         self.face(old,0)
 
     def stalk(self):
-        base=[(-Y*.184,.019,SILT),(-Y*.103,.038,SILT),(-Y*.021,.044,SILT)]
+        base=[(-Y*.184,.012,SILT),(-Y*.103,.023,SILT),(-Y*.021,.0184,SILT)]
         count=(95,32,12)[self.lod]
         for j in range(count):
             t=.924*j/(count-1)
-            albedo=mix(WINE,VEIN,.149+.47*t+.197*sin(31.*t))
+            albedo=mix(WINE,VEIN,.214+.586*t+.196*sin(21.*t))
             albedo=mix(SILT,albedo,min(1.,max(0.,(t-.011)*9)))
             base.append((stem(t),radius(t),albedo))
-        base.extend([(stem(.939),.0061,FLESH),(stem(.946),.0017,CAP)])
-        self.strand(base,(27,11,6)[self.lod],(.071,.052,.0)[self.lod])
+        base.extend([(stem(.939),.0032,FLESH),(stem(.946),.0014,CAP)])
+        self.strand(base,(23,10,6)[self.lod],(.071,.052,.0)[self.lod])
         if self.lod: return
         # Oblique wrinkles run from the bulb into a thinner trunk.
         rng=Random(39647)
-        for j in range(86):
+        for j in range(47):
             t=rng.uniform(.003,.139)
             a=rng.uniform(0,TAU)
             rows=[]
@@ -85,7 +86,7 @@ class Feather(Form):
                 r=radius(y)*(.919+.117*sin(pi*k))
                 q=stem(y)+(X*sin(az)+Z*cos(az))*r
                 tint=mix(SILT,VEIN,t*3.267)
-                rows.append((q,.00039+.00145*sin(pi*k),tint))
+                rows.append((q,.00027+.00083*sin(pi*k),tint))
             self.strand(rows,5)
         for j in range(7):
             a=(j+.29)*TAU/7
@@ -94,35 +95,35 @@ class Feather(Form):
                 y=.012+.901*i/30
                 r=radius(y)*.871
                 d=a+.164*cos(8*y+3*a)
-                rows.append((stem(y)+(X*sin(d)+Z*cos(d))*r,.00181-.000913*y,VEIN))
+                rows.append((stem(y)+(X*sin(d)+Z*cos(d))*r,.00127-.000684*y,VEIN))
             self.strand(rows,5)
 
     def row(self,i,sign):
         rng=Random(12383+i*83+sign*1811)
-        t=(i+.516+.283*sign+rng.uniform(-.162,.173))/18
-        h=.178+.72*t
-        width=(.043+.162*sin(pi*t)**.69)*(1.115-t*.162)*rng.uniform(.824,1.177)
+        t=(i+.505+.19*sign+rng.uniform(-.177,.194))/ROWS
+        h=.079+.844*t**1.197
+        width=(.029+.195*sin(pi*t**.896)**.62)*(1.19-t*.31)*rng.uniform(.879,1.103)
         foot=stem(h)
         side=X*sign
         # Two banks face the passing current. Distal leaves lean upwards.
-        angle=.285+.301*sin(7.*t+sign*.922)+rng.uniform(-.151,.14)
+        angle=.24+.39*sin(6.63*t+sign*.717)+rng.uniform(-.129,.191)
         d=side*cos(angle)+Z*sin(angle)
         across=Z*cos(angle)-side*sin(angle)
-        sweep=.582*t-.332+rng.uniform(-.112,.127)
+        sweep=.729*t-.438+rng.uniform(-.087,.086)
         curl=.211*sin(19.*t+sign*1.628)
         back=.262+.117*sin(21*t+sign)
         def trace(v):
-            lift=sweep*v+.213*v*v+.037*sin(v*8.+h*13.)*v
+            lift=sweep*v+(.116+.081*sin(h*11.+sign))*v*v+.026*sin(v*8.+h*13.)*v
             return foot+(d*v+Y*lift+across*(back*v*v+curl*sin(pi*v)*v))*width
-        n=(25,9,3)[self.lod]
-        k=(11,6,3)[self.lod]
-        thick=(.00516,.00553,.01124)[self.lod]
+        n=(18,8,4)[self.lod]
+        k=(9,5,3)[self.lod]
+        thick=(.00397,.00423,.00786)[self.lod]
         old=None
         for j in range(n+1):
             v=j/n
             center=trace(v)
             r=thick*(1.34+.39*sin(pi*v)**.63-.852*v)*(.93+.115*sin(56*v+23*h))
-            tissue=mix(WINE,FLESH,.343+.46*v)
+            tissue=mix(WINE,FLESH,.391+.411*v+.162*t)
             pts=[]
             colors=[]
             for a in range(k):
@@ -132,8 +133,8 @@ class Feather(Form):
                 bright=max(0.,.619*y+.57*z)
                 color=mix(tissue,CAP,bright**3)
                 if self.lod==2:
-                    level=.111+.072*cos(29*t+13*v)
-                    color=(*color[:3],level*max(.413,bright)+.069)
+                    level=.061+.043*cos(29*t+13*v)
+                    color=(*color[:3],level*max(.413,bright)+.049)
                 colors.append(color)
             loop=self.points(pts)
             self.paint(colors)
@@ -142,21 +143,19 @@ class Feather(Form):
             old=loop
         self.face(loop,0)
         if self.lod==2: return
-        count=max(3,round(width/.0223))
+        count=max(3,round(width/.0127))
         for j in range(count):
-            v=.108+.892*(j+.687+rng.uniform(-.141,.158))/count
+            v=.068+.932*(j+.667+rng.uniform(-.141,.158))/count
             q=trace(v)
-            a=.17+.271*sin(17.*v+13*h+sign)+.926*(j%2)+rng.uniform(-.197,.17)
+            a=-.49+.201*sin(11.*v+13*h+sign)+1.624*(j%2)+rng.uniform(-.126,.171)
             direction=(across*cos(a)+Y*sin(a)+d*(.622*v+rng.uniform(-.37,.336))).normalized()
-            length=rng.uniform(.0225,.0318)*(.84+.233*sin(pi*v))
-            variety=rng.choices(range(4),weights=(.271,.393,.192,.144))[0]
+            length=rng.uniform(.0129,.0182)*(.81+.274*sin(pi*v))
+            variety=rng.choices(range(4),weights=(.161,.271,.309,.259))[0]
             self.sites.append((variety,q,direction,length,rng.random()*TAU))
             if self.lod==1:
-                sleeve=.379 if variety<2 else .253
-                self.strand([(q,.0043,WINE),(q+direction*length*.27,.0057,WINE),
-                             (q+direction*length*.417,.0059,(.43,.297,.371,.729)),
-                             (q+direction*length*.641,sleeve*length,CAP),
-                             (q+direction*length*.763,.0014,WINE)],5)
+                sleeve=.291 if variety<2 else .202
+                self.strand([(q,.0023,WINE),(q+direction*length*.46,sleeve*length,(.17,.058,.086,.362)),
+                             (q+direction*length*.771,.0017,VEIN)],4)
 
 
 def cortex(lod):
@@ -190,7 +189,7 @@ def colony(folder,lod):
     begin()
     g=Feather(lod)
     g.stalk()
-    for i in range(18):
+    for i in range(ROWS):
         for sign in [-1,1]: g.row(i,sign)
     skin=cortex(lod)
     obj=g.object('g01',[skin],uv_scale=6.239)
@@ -206,8 +205,11 @@ def colony(folder,lod):
             model=shape.object('g'+str(i+2),[oral],uv_scale=1.12)
             paint(shape,model)
             apply(model,'TRIANGULATE')
-            apply(model,'DECIMATE',ratio=.472,use_collapse_triangulate=True)
+            # The smallest retracted mouths have no exposed pinnules.
+            # Preserve the open silhouettes further into the collapse.
+            apply(model,'DECIMATE',ratio=.253 if i<2 else .179,use_collapse_triangulate=True)
             templates.append(model)
+        print('LINKS',len(g.sites))
         install(templates,g.sites)
     export(folder/('feather-'+str(lod)+'.glb'),vertex_color=True,linked=lod==0)
     print('LOD',lod,len(g.verts),'vertices',sum(len(p)-2 for p in g.polys),'triangles')

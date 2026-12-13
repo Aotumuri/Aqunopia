@@ -52,7 +52,7 @@ test('the linked feeding states use one draw each, through resize and shadow cop
       assert(matrix.elements.every((v,a)=>Math.abs(v-linked[i].matrixWorld.elements[a])<1e-6))
     }
   }
-  assert.equal(organs,265)
+  assert.equal(organs,671)
   assert.equal(bytes,16*(80*5+32*organs))
   group.dispose()
   assert.equal(bytes,0)
@@ -64,7 +64,7 @@ test('the colony bend starts at bed level in every packed tier',async()=>{
     const root=await load(id)
     const p=new T.Vector3(),bounds=new T.Box3()
     root.updateMatrixWorld(true)
-    let glowing=0
+    let glowing=0,first=Infinity
     root.traverse(o=>{
       if(!o.isMesh) return
       const {color,position}=o.geometry.attributes
@@ -74,11 +74,13 @@ test('the colony bend starts at bed level in every packed tier',async()=>{
         p.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld)
         bounds.expandByPoint(p)
         if(color.getW(i)>.08){
-          assert(p.y>.091)
+          first=Math.min(first,p.y)
           glowing++
         }
       }
     })
+    // The first pinnae clear the silt while the socket stays dark.
+    assert(first>.046 && first<.071)
     assert(glowing>20)
     assert(bounds.min.y<-.17 && bounds.max.y>.926 && bounds.max.y<=1)
     assert(bounds.min.x<-.131 && bounds.max.x>.207)
