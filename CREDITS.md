@@ -413,3 +413,13 @@ Both photographs are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4
 Observed the relative scale of service routes, raised bearings,
 crane rails, wall recesses and repeated loads. Reference only.
 No photography, crops or sampled image data are distributed.
+
+Metallurgy and rail equipment, reviewed 2026-12-14.
+[Martinvl, Stanton Iron Ladle](https://commons.wikimedia.org/wiki/File:Stanton_Iron_Ladle.jpg),
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+[Uwe Niggemeyer, Torpedopfanne](https://commons.wikimedia.org/wiki/File:Torpedopfanne.jpg),
+[CC BY-SA 3.0 Germany](https://creativecommons.org/licenses/by-sa/3.0/de/).
+Observed wear on refractory linings, the relationship between
+trunnions and supports, the space under a loading platform and
+the distribution of mass between axles. Reference only.
+No photograph, derivative or sampled image data is distributed.
