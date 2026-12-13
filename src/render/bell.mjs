@@ -36,6 +36,7 @@ export function fadeBell(root) {
   })
   function translucent(m) {
     const copy=m.clone()
+    copy.onBeforeRender=m.onBeforeRender
     copy.onBeforeCompile=m.onBeforeCompile
     copy.customProgramCacheKey=m.customProgramCacheKey
     copy.transparent=true

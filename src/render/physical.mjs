@@ -152,6 +152,11 @@ export function immerse(m,u,soft=false,swimming=false) {
   const eye=swimming && m.name==='m02'
   const fin=swimming && m.name==='m03'
   if(fin) m.defines={...m.defines,USE_UV:1}
+  // A dormant directional slot keeps the linked program, but the
+  // material should skip the filtered lookup until a shadow contributes.
+  m.onBeforeRender=(renderer,scene,camera,geometry,obj)=>{
+    obj.receiveShadow=u.uShade.value!==0
+  }
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
     if(solid) weather(shader,m.name)

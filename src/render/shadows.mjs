@@ -14,6 +14,7 @@ export class Shadows {
   }
 
   constructor(r,shader,u) {
+    u.uShade=this.values.uShade
     r.shadowMap.enabled=true
     r.shadowMap.type=T.PCFSoftShadowMap
     r.shadowMap.autoUpdate=false
@@ -34,17 +35,31 @@ export class Shadows {
     this.source=null
     this.values.uShade.value=0
     if(!detail) return
-    if(rig?.key.castShadow || sea.x>87 || sea.y<.18) {
-      if(rig?.key.castShadow) {
-        this.source=rig.key
-        this.values.uShade.value=2
-        this.values.uShadeWeight.value=rig.key.shadow.intensity
-        this.values.uSource.value.copy(rig.key.position)
-      }
+    if(rig?.key.castShadow) {
+      this.source=rig.key
+      this.values.uShade.value=2
+      this.values.uShadeWeight.value=rig.key.shadow.intensity
+      this.values.uSource.value.copy(rig.key.position)
       return
     }
     const sun=this.sun,light=u.uSun.value
     const target=sun.target.position
+    const dark=sea.x>87 || sea.y<.18
+    if(dark && !rig) return
+    sun.intensity=rig?.sun.intensity??0
+    if(rig) {
+      sun.color.copy(rig.sun.color)
+      scene.remove(rig.sun)
+    }
+    scene.add(sun,sun.target)
+    // Keep the same directional program at dusk and below the light
+    // field. There is no depth update or receiver lookup in the dark.
+    if(dark) {
+      target.set(0,0,0)
+      sun.position.copy(rig.sun.position)
+      sun.shadow.intensity=0
+      return
+    }
     target.copy(u.uForward.value).multiplyScalar(7)
     // Snap in the light's transverse plane, not the view plane, to keep
     // the shadow footprint stable through slow camera translations.
@@ -56,12 +71,6 @@ export class Shadows {
       target.addScaledVector(axis,Math.round(x/pixel)*pixel-x)
     }
     sun.position.copy(target).addScaledVector(light,52)
-    sun.intensity=rig?.sun.intensity??0
-    if(rig) {
-      sun.color.copy(rig.sun.color)
-      scene.remove(rig.sun)
-    }
-    scene.add(sun,sun.target)
     this.source=sun
     this.values.uShade.value=1
     const direct=T.MathUtils.smoothstep(sea.y,.18,.33)*(1-T.MathUtils.smoothstep(sea.x,70,87))

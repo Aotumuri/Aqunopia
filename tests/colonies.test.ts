@@ -14,7 +14,8 @@ const T=await import('three')
 const { buffer }=await import('../src/render/buffers.mjs')
 const { Colonies }=await import('../src/render/colonies.mjs')
 const { nocturne }=await import('../src/render/ocean.mjs')
-const { Rig }=await import('../src/render/physical.mjs')
+const { Rig,immerse }=await import('../src/render/physical.mjs')
+const { Shadows }=await import('../src/render/shadows.mjs')
 const { localSignature }=await import('../src/render/occlusion.mjs')
 hooks.deregister()
 
@@ -290,4 +291,42 @@ test('only rigid instances in the shadow stream can keep a stationary light map'
   }
   batch.dispose()
   lamp.shadow.dispose()
+})
+
+test('dormant directional shadows preserve the light layout without updating or sampling depth',()=>{
+  const scene=new T.Scene(),rig=new Rig(),r={shadowMap:{needsUpdate:false}}
+  const u={uSea:{value:new T.Vector4()},uSun:{value:new T.Vector3(0,1,0)},
+    uForward:{value:new T.Vector3(0,0,-1)},uEye:{value:new T.Vector3()},uFrame:{value:new T.Vector4()}}
+  const shade=new Shadows(r,()=>new T.MeshDepthMaterial(),u)
+  const surface=new T.MeshStandardMaterial(),mesh=new T.Mesh()
+  immerse(surface,u)
+  function observe(depth:number,light:number,expected:number,detail=true) {
+    scene.clear()
+    r.shadowMap.needsUpdate=shade.sun.shadow.needsUpdate=false
+    rig.key.castShadow=expected===2
+    scene.add(rig.sun,rig.key)
+    u.uSea.value.set(depth,light,0,0)
+    shade.attach(r,scene,u,rig,detail)
+    surface.onBeforeRender(null,scene,null,null,mesh)
+    const lights=scene.children.filter(o=>o.isDirectionalLight)
+    assert.equal(lights.length,1)
+    assert.equal(lights[0].castShadow,detail && expected!==2)
+    assert.equal(shade.values.uShade.value,expected)
+    assert.equal(mesh.receiveShadow,expected!==0)
+    assert.equal(r.shadowMap.needsUpdate,expected===1)
+    if(!expected && detail) {
+      assert.equal(shade.sun.shadow.intensity,0)
+      assert.deepEqual(shade.sun.position,rig.sun.position)
+      assert.equal(shade.source,null)
+    }
+  }
+  observe(3,.181,1)
+  observe(3,.179,0)
+  observe(3,.18,1)
+  observe(88,.61,0)
+  observe(88,.61,2)
+  observe(3,.61,0,false)
+  shade.dispose()
+  rig.dispose()
+  surface.dispose()
 })
