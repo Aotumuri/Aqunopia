@@ -15,9 +15,9 @@ const morphs: Readonly<Record<string,readonly [number,Tint]>>={
   gold:[40,[1.19,2.09,.63]],
   sponge:[30,[1.,.878,.831]],
   fan:[20,[1.09,1.27,.83]],
-  ember:[10,[1.27,.89,.72]],
-  antler:[10,[1.04,1.96,1.16]],
-  violet:[10,[.46,.94,5.04]],
+  ember:[230,[1.037,.974,1.064]],
+  antler:[10,[1.03,1.207,.978]],
+  violet:[240,[.906,1.038,1.194]],
 }
 
 export function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
@@ -28,7 +28,7 @@ export function outcrop(p:Vec,phase:number) {
 }
 
 const fields:Record<number,keyof typeof profiles>={
-  10:'branch',20:'fan',30:'sponge',210:'ochre',40:'whorl',50:'lobe',140:'basket',
+  10:'branch',230:'table',240:'digits',20:'fan',30:'sponge',210:'ochre',40:'whorl',50:'lobe',140:'basket',
 }
 const expansion=(base:number)=>base===40 ? 1.27 : 1
 

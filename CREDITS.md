@@ -210,3 +210,14 @@ from Corals of the World, a
 and this [iNaturalist observation](https://www.inaturalist.org/observations/197145754).
 These references informed branch proportions, calices and tissue colour.
 No reference photographs, extracts or scans were included.
+
+The three branching growth forms and their relief maps were authored in
+Blender and Python. On 2026-12-13, Corals of the World photographs of
+[Acropora millepora](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_images/acropora-millepora/),
+[A. humilis](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/acropora-humilis/)
+and [A. cervicornis](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/acropora-cervicornis/)
+informed the canopy, shape of young branches and direction of growth.
+[NOAA's status review](https://repository.library.noaa.gov/view/noaa/16200/noaa_16200_DS1.pdf#page=28)
+and the [Naturalis Caribbean species account](https://caribbean-diving.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/nsr_taxon.php?cat=TAB_DESCRIPTION&id=6710)
+informed the distinction between terminal and lateral corallites.
+No external imagery, scans or text are distributed.
