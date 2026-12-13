@@ -132,7 +132,7 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 
 export function immerse(m,u,soft=false,swimming=false) {
   const leaf=soft && (m.name==='m06' || m.name==='m07')
-  const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21' || m.name==='m24')
+  const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21' || m.name==='m24' || m.name==='m26')
   // Closed parts have no cutout or membrane to see from the inside.
   if(solid) m.side=T.FrontSide
   const lens=!soft && !swimming && (m.name==='m22' || m.name==='m23')

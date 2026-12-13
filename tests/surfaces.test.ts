@@ -50,6 +50,28 @@ test('all instances share the same maps until eviction',async()=>{
   assert.equal(u.uWearRough.value,null)
 })
 
+test('a different substrate can arrive and expire independently',async()=>{
+  const f=create(),{set,owner,u}=f
+  const stone=new Surfaces(u,[3,4,5],set.read,owner,f.decode,'uStone')
+  await Promise.all([set.use(1),stone.use(99)])
+  assert.equal(owner.pending,0)
+  assert.equal(owner.textureBytes,set.bytes+stone.bytes+24)
+  assert.equal(u.uStoneColor.value.colorSpace,'srgb')
+  assert.equal(u.uStoneNormal.value.colorSpace,'')
+  assert.equal(u.uStoneRough.value.flipY,false)
+  assert.equal(stone.transferred,15)
+  set.expire(302)
+  stone.expire(302)
+  assert.equal(u.uWearColor.value,null)
+  assert.equal(u.uStone.value,1)
+  assert.equal(f.closed,3)
+  stone.expire(400)
+  assert.equal(u.uStone.value,0)
+  assert.equal(u.uStoneColor.value,null)
+  assert.equal(owner.textureBytes,24)
+  assert.equal(f.closed,6)
+})
+
 test('reset during decode cannot resurrect a superseded set',async()=>{
   const f=create(),{set,owner}=f
   const gate=Promise.withResolvers<void>()

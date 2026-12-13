@@ -68,6 +68,8 @@ function inventory(root,u,soft,lease) {
   })
   return {
     root,meshBytes,textureBytes,
+    alloy:[...materials].some(m=>m.name==='m20'),
+    masonry:[...materials].some(m=>m.name==='m26'),
     dispose(){
       for(const g of geometries) g.dispose()
       for(const m of materials) m.dispose()
@@ -120,6 +122,7 @@ export class Library {
     this.uniforms=uniforms
     this.volume=new Volume(uniforms,this)
     this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)
+    this.minerals=new Surfaces(uniforms,urls.minerals,read,this,undefined,'uStone')
     this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
@@ -127,6 +130,7 @@ export class Library {
   begin() {
     this.frame++
     this.surfaces.expire(this.frame)
+    this.minerals.expire(this.frame)
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
@@ -216,10 +220,13 @@ export class Library {
   }
 
   instance(id,offset,yaw,size,tint,kind='rigid',pitch=0) {
-    if(kind==='rigid' && id%10===0 && urls[id]) this.surfaces.use(this.frame)
     const sway=kind==='flow'
     const rec=this.request(id,kind)
     if(!rec) return false
+    if(kind==='rigid' && id%10===0) {
+      if(rec.assets.alloy) this.surfaces.use(this.frame)
+      if(rec.assets.masonry) this.minerals.use(this.frame)
+    }
     const group=this.group(rec,sway)
     group.plant(offset,yaw,size,tint,pitch)
     // The local shadow spans 36 m. A millimetre-scale rim can't resolve
@@ -304,7 +311,8 @@ export class Library {
     this.volume.release()
     this.volume.generation=0
     this.surfaces.release()
-    this.images.transferred=this.surfaces.transferred=0
+    this.minerals.release()
+    this.images.transferred=this.surfaces.transferred=this.minerals.transferred=0
     this.requests=this.loadedBytes=this.failures=0
   }
 }

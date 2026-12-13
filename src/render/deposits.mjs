@@ -82,6 +82,25 @@ if(uWear>0.) {
 #endif
 `
 
+// Cast mineral surfaces use their own scale and porosity. The grooves
+// follow each form, while larger tide marks continue across the seams.
+const concrete=`
+#ifdef USE_NORMALMAP_TANGENTSPACE
+if(uStone>0.) {
+  vec2 form=vNormalMapUv;
+  vec3 matrixTint=texture(uStoneColor,form).rgb;
+  vec3 pores=texture(uStoneNormal,form).rgb*2.-1.;
+  float coarse=texture(uStoneRough,form).r;
+  float distanceFade=1.-smoothstep(9.,27.,length(relativePosition));
+  float visible=uStone*distanceFade*(1.-.58*silt);
+  vec3 fleck=clamp(.077+matrixTint*vec3(4.36,4.88,5.47),.046,2.19);
+  diffuseColor.rgb*=mix(vec3(1.),fleck,visible);
+  roughnessFactor=mix(roughnessFactor,clamp(coarse+.117,.44,.96),visible);
+  normal=normalize(normal+tbn*vec3(pores.xy,0.)*(1.274*visible));
+}
+#endif
+`
+
 // Fast flowing water clears loose sediment. Keep fine abrasions attached
 // to the local UV frame as these surfaces move through the light field.
 const burnished=`
@@ -108,13 +127,18 @@ normal=normalize(normal+tbn*vec3(radialDir*groove*.022+(flecks.rg-.5)*.088,0.));
 
 export function weather(shader,kind) {
   const alloy=kind==='m20'
+  const masonry=kind==='m26'
   const coating=kind==='m24'?burnished:deposits
   if(alloy) shader.fragmentShader=`
     uniform float uWear;
     uniform sampler2D uWearColor,uWearNormal,uWearRough;
   `+shader.fragmentShader
+  if(masonry) shader.fragmentShader=`
+    uniform float uStone;
+    uniform sampler2D uStoneColor,uStoneNormal,uStoneRough;
+  `+shader.fragmentShader
   shader.fragmentShader=volumeSampling+shader.fragmentShader
-    .replace('#include <lights_physical_fragment>',coating+(alloy?oxide:'')+'\n#include <lights_physical_fragment>')
+    .replace('#include <lights_physical_fragment>',coating+(alloy?oxide:masonry?concrete:'')+'\n#include <lights_physical_fragment>')
     .replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+surrounding)
     .replace('#include <opaque_fragment>',`
       #ifdef USE_COLOR_ALPHA

@@ -1,7 +1,5 @@
 import * as T from 'three'
 
-const slots=['uWearColor','uWearNormal','uWearRough']
-
 async function bitmap(bytes) {
   return createImageBitmap(new Blob([bytes],{type:'image/jpeg'}),{colorSpaceConversion:'none'})
 }
@@ -15,14 +13,15 @@ export class Surfaces {
   active=null
   used=-Infinity
 
-  constructor(u,urls,read,owner,decode=bitmap) {
+  constructor(u,urls,read,owner,decode=bitmap,name='uWear') {
     this.u=u
     this.urls=urls
     this.read=read
     this.owner=owner
     this.decode=decode
-    for(const key of slots) u[key]={value:null}
-    u.uWear={value:0}
+    this.slots=['Color','Normal','Rough'].map(suffix=>name+suffix)
+    for(const key of this.slots) u[key]={value:null}
+    this.strength=u[name]={value:0}
   }
 
   use(frame) {
@@ -58,11 +57,11 @@ export class Surfaces {
       texture.wrapS=texture.wrapT=T.RepeatWrapping
       texture.flipY=false
       texture.needsUpdate=true
-      this.u[slots[i]].value=texture
+      this.u[this.slots[i]].value=texture
       this.bytes+=Math.ceil(image.width*image.height*4*4/3)
     })
     owner.textureBytes+=this.bytes
-    this.u.uWear.value=1
+    this.strength.value=1
   }
 
   expire(frame) {
@@ -73,8 +72,8 @@ export class Surfaces {
     this.active?.abort()
     this.active=null
     this.retry=0
-    this.u.uWear.value=0
-    for(const key of slots) {
+    this.strength.value=0
+    for(const key of this.slots) {
       const texture=this.u[key].value
       if(!texture) continue
       texture.dispose()

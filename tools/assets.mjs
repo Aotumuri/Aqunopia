@@ -128,12 +128,14 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
     })
   }
   if(images.length) {
-    assert.equal(images.length,3,'Expected color, normal and roughness')
-    urls.surfaces=await Promise.all(images.map(async(asset,i)=>{
+    assert(images.length===3 || images.length===6,'Expected complete color, normal and roughness sets')
+    const packed=await Promise.all(images.map(async(asset,i)=>{
       const data=await checked(asset)
       checkSurface(data)
       return include('t'+i,'.jpg',data)
     }))
+    urls.surfaces=packed.slice(0,3)
+    if(packed.length>3) urls.minerals=packed.slice(3)
   }
   return {files,urls}
 }
