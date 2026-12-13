@@ -449,3 +449,9 @@ Submerged corrosion, reviewed 2026-12-14.
 Lori Johnston, RMS Titanic Expedition 2003, NOAA-OE (via Wikimedia
 Commons, listed as US public domain). Reference for the soft shoulders
 and pendant clusters at an exposed edge. No pixels reused or shipped.
+
+Metal surface study, reviewed 2026-12-14.
+[Identifying Archaeological Metal, Notes 4/1](https://www.canada.ca/en/conservation-institute/services/conservation-preservation-publications/canadian-conservation-institute-notes/identifying-archaeological-metal.html),
+Canadian Conservation Institute, Government of Canada. Reference for
+colour and layering on iron and copper alloys. Rights remain with the
+publisher. No text, photographs or measurements were incorporated.
