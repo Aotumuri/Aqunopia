@@ -37,6 +37,15 @@ test('floor interpolation follows mesh triangles through both diagonal halves', 
   assert.equal(bed(-.5,1),-.5)
 })
 
+test('sparse placement queries match the repeated collision sampler at negative seams', () => {
+  const terrain = naturalBed(seedKey(OFFICIAL)), sample = ground(terrain,false), floor = ground(terrain)
+  for (let i = -48; i < 48; i++) {
+    const x = i * 64 + i % 3 * .113, z = i * 89.753
+    assert.equal(sample(x,z),floor(x,z))
+    assert.equal(sample(z,x),floor(z,x))
+  }
+})
+
 test('the official ocean supports the whole habitat range with continuous physical fields', () => {
   const s = seedKey(OFFICIAL), bed = naturalBed(s)
   const found = new Set<string>()
