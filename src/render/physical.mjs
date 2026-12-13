@@ -221,6 +221,22 @@ export class Rig {
     this.key.shadow.autoUpdate=false
   }
 
+  // A camera over open water has no active PBR lights. Compile the
+  // incoming mesh for the ordinary directional pass before exposing it.
+  // Clones never draw or take the lights away from the live scene.
+  preview(shadows) {
+    if(!this.standby) {
+      const scene=this.standby=new T.Scene()
+      scene.environment=this.map
+      this.previewSun=this.sun.clone()
+      const key=this.key.clone()
+      key.castShadow=false
+      scene.add(this.ambient.clone(),this.previewSun,this.lamp.clone(),key,this.fill.clone())
+    }
+    this.previewSun.castShadow=shadows
+    return this.standby
+  }
+
   light(r,scene,u,instances) {
     const {sun,ambient,lamp,key,fill}=this
     const {x:h,y:day,z:warm}=u.uSea.value
