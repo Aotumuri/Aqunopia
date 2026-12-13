@@ -55,6 +55,35 @@ scans are linked below. Only the derived JPEGs are shipped.
 | [rocks_ground_06_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_nor_gl_1k.jpg) | `9dd8e0ef4e845290d44b7007ea257330a971eda51f11be16dbc5aa8c5583e3ac` | r4 | `548c25a365edefcf4b1325ae146651529da49f02176edd6f780a83af10a95b04` |
 | [rocks_ground_06_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_rough_1k.jpg) | `cd61be42e46dc8db5a35d83b6d721607e63da066191318cf0687a60a21f587ef` | r5 | `10faf09786a5935d7949896417fa7e3e0ae08d5b24975df7f4a4d7a0cc20e38f` |
 
+[**Coast Sand 04**](https://polyhaven.com/a/coast_sand_04) by **Dario Barresi**
+(processing) and **Rob Tuytel** (photography and processing), Poly Haven.
+Downloaded on 2026-12-13 JST. The [publisher's license](https://polyhaven.com/license)
+and [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en)
+permit commercial use, modification and redistribution in source and on
+the web. Attribution is voluntary. The four originals are development
+inputs. `art/shore.mjs` mixes local occlusion into the color and packs
+GL normal XY and roughness into a second 1024 × 1024 map. Both ship
+without metadata.
+
+| Input | SHA-256 |
+| --- | --- |
+| [coast_sand_04_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_04/coast_sand_04_diff_1k.jpg) | `2a016af5b70e86124cbfe044aff71367dac8884ec013f9ffdae1878b329f295c` |
+| [coast_sand_04_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_04/coast_sand_04_nor_gl_1k.jpg) | `df52db3b8a02000ebb411d7dcbee06a005e9f75242eb0e92ee086a29704e2ff8` |
+| [coast_sand_04_ao_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_04/coast_sand_04_ao_1k.jpg) | `fb0399d2105c0cc25dfa8c86f7fc8e4a439392c6565a63fd9be1cbdc700a93aa` |
+| [coast_sand_04_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_04/coast_sand_04_rough_1k.jpg) | `119384bc339dac5721b0893e487f8b3041da706fce5411e25a3eabec72f7e0e3` |
+
+| Distributed derivative | SHA-256 |
+| --- | --- |
+| r6 | `d19598d6e5b702eefcd387675761ba6ea9aa71b0ea245902bf14714789fa52cb` |
+| r7 | `df090ecf661cd24046986ac684a66b150239ef10beaa8345443a55935cc3c5a8` |
+
+[Shell Floor 01](https://polyhaven.com/a/shell_floor_01) by Rob Tuytel
+(Poly Haven, same CC0 terms) was compared on the same date. Its
+[1K diffuse map](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/shell_floor_01/shell_floor_01_diff_1k.jpg)
+is not distributed. Photographs at [Visit Maldives](https://visitmaldives.com/en/experience/in-the-depths-of-satho-raha-with-nekton)
+and [OM System](https://photolife.jp.omsystem.com/marine/impre/tg6/5.html)
+were visual references only. No image content is copied from these pages.
+
 ## Development tools
 
 Checked on 2026-12-12 against the upstream license text. The tools below are unmodified, used only for development and excluded from the site. Their source or binary distributions are not vendored. Keep their original notices with any future redistribution.
@@ -110,7 +139,7 @@ Anchor ice uses original geometry. Oregon State's photographs and field notes
 on [layered growth](https://colddarkbenthos.ceoas.oregonstate.edu/2022/09/19/more-on-anchor-ice/)
 and [rock attachment](https://colddarkbenthos.ceoas.oregonstate.edu/2022/09/15/frozen-or-on-the-rocks-anchor-ice-is-both/)
 were consulted on 2026-12-13. The photographs and their pixels are excluded.
-The two Poly Haven material sets credited above are used on rock and sediment.
+Seaside Rock and Rocks Ground 06 provide the rock and sediment surfaces there.
 
 The shelf silverfish is original geometry, texture and motion. On 2026-12-13
 we consulted the [NIWA specimen photograph at Science Learning Hub](https://www.sciencelearn.org.nz/resources/1527-hiding-in-plain-sight),

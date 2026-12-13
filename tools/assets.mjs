@@ -12,7 +12,7 @@ const approved=Array.from(registry(readFileSync(manifest,'utf8')),([id,sha256])=
   id,sha256,source:new URL(id+'.glb',manifest),
 }))
 const coast=JSON.parse(readFileSync(new URL('coast.json',manifest),'utf8'))
-assert(Array.isArray(coast) && coast.length===6 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
+assert(Array.isArray(coast) && coast.length===8 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
 const extensions=new Set([
   'EXT_meshopt_compression','KHR_mesh_quantization','KHR_texture_transform',
   'KHR_materials_emissive_strength','KHR_materials_ior','KHR_materials_specular',
@@ -135,7 +135,8 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
     return include('r'+i,'.jpg',data)
   }))
   urls.coast=rocks.slice(0,3)
-  urls.sediment=rocks.slice(3)
+  urls.sediment=rocks.slice(3,6)
+  urls.shore=rocks.slice(6)
   const field=await checked({source:new URL('f0.jpg',manifest),
     sha256:'f97bd4a0b94436e0cdd3675b320695f6f6cfbe2b1eadba6d9f4204a2adad430e'})
   checkSurface(field)
