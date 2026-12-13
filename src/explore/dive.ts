@@ -110,7 +110,7 @@ export class Dive {
       if(pass) {
         world.pose.p=pass.position
         this.motion.velocity=pass.velocity
-        this.motion.speed=distance(p,this.position)/Math.max(.00001,dt)
+        this.motion.track(p,this.position,dt)
       }
     }
     survey.update(world.pose,t,sea,this.r.sx,this.r.sy)
@@ -120,7 +120,7 @@ export class Dive {
     const {r,world,groups} = this
     const {yaw,pitch,lamp,p} = world.pose
     const water=this.water
-    r.begin({seed:this.seed,eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water,quality,
+    r.begin({seed:this.seed,travel:this.motion.travel,eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water,quality,
       canopy:waterColumn(this.seed,p,this.sea.floor),lights:this.layer?.lights?.()})
     if(water.cold>.325 || (quality.detail && p.y> -42))
       r.assets.shelf(water.cold,-p.y,p.y-this.sea.floor(p.x,p.z),quality.detail)

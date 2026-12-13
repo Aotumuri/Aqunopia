@@ -10,6 +10,7 @@ import type { Geometry } from '../geometry/mesh.ts'
 
 export interface Frame {
   seed: number
+  travel?: Vec
   eye: Vec
   yaw: number
   pitch: number

@@ -24,6 +24,24 @@ test('manual diagonal travel respects the speed cap in all dimensions', () => {
   assert(pose.p.x<0 && pose.p.y> -5.7 && pose.p.z<0)
 })
 
+test('actual travel stops at the wall even under a sustained command',()=>{
+  const motion=new Motion(), {pose}=fresh(1), sea=flat()
+  sea.obstacles.include([block(vec(0,-6,-2),vec(17,14,.4))])
+  const command={direction:vec(0,0,-1),speed:7}
+  for(let i=0;i<60;i++){
+    const from=pose.p
+    motion.move(sea,pose,command,vec(),1/30)
+    assert(Math.abs(motion.travel.z-(pose.p.z-from.z)*30)<1.e-8)
+    assert(Math.abs(motion.speed-Math.abs(motion.travel.z))<1.e-8)
+  }
+  assert(motion.velocity.z< -6)
+  assert(Math.abs(motion.travel.z)<.001)
+  motion.track(vec(),vec(3,2,1),.5)
+  assert.deepEqual(motion.travel,vec(6,4,2))
+  motion.stop()
+  assert.deepEqual(motion.travel,vec())
+})
+
 test('a new map contains no cells behind the observer or behind the first wall', () => {
   const sea = flat(), s = fresh(1), survey = new Survey(s.samples)
   assert.equal(s.samples.length,0)

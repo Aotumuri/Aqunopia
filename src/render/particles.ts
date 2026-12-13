@@ -13,6 +13,7 @@ out vec4 tint;
 flat out vec2 trace;
 flat out vec2 flake;
 uniform float uFocal;
+uniform vec3 uTravel;
 uniform vec2 uDensities; // permanent motes, local increment
 uniform int uAmbientCount, uSurfaceCount;
 uniform vec4 uLift[4];
@@ -136,6 +137,19 @@ bool scatterPoint(float i,out vec3 p,out float extent,out float life,out float s
   return true;
 }
 
+// Project camera translation over a short exposure. Keep the resolved
+// width independent of trail length and spread the original energy.
+void expose(vec3 p,float z) {
+  vec3 change=p*(dot(uTravel,uForward)/z)-uTravel;
+  vec2 path=vec2(dot(change,uRight),-dot(change,uUp));
+  float speed=length(path);
+  float width=gl_PointSize;
+  float span=min(16.,speed*uFocal/(max(.47,z)*96.));
+  gl_PointSize=width+span;
+  trace=path*(span/(max(.0001,speed)*gl_PointSize));
+  tint.a*=width/(width+1.63*span);
+}
+
 void main() {
   trace=vec2(0.);
   flake=vec2(0.);
@@ -201,6 +215,7 @@ void main() {
   float v=(falling*focus+glow*(1.-smoothstep(3.,12.,d)));
   v*=life*smoothstep(.17,.77,d)*(1.-smoothstep(.569*extent,extent,d))*smoothstep(0.,.24,h);
   tint=vec4(c,v);
+  expose(p,z);
   // Newly admitted points start dark, even if their IDs share
   // a draw call with the moving plankton and the trailing jets.
   float index=i-uDensities.x;

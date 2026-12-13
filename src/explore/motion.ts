@@ -1,4 +1,4 @@
-import { add, clamp, ease, length, lerp, look, PI, scale, TAU, vec, wrap, type Vec } from '../core/math.ts'
+import { add, clamp, ease, length, lerp, look, PI, scale, sub, TAU, vec, wrap, type Vec } from '../core/math.ts'
 import { MAX_COORD } from '../world/ocean.ts'
 import { sweep, type WaterSpace } from '../world/solids.ts'
 import type { Pose } from '../state/session.ts'
@@ -29,6 +29,7 @@ export function manual(keys: Set<string>,pose: Pose,dt: number): Command {
 
 export class Motion {
   velocity = vec()
+  travel = vec()
   speed = 0
 
   move(space: WaterSpace, pose: Pose, command: Command, drift: Vec, dt: number) {
@@ -41,9 +42,16 @@ export class Motion {
     const next = sweep(space,start,scale(this.velocity,dt))
     next.x = clamp(next.x,-MAX_COORD,MAX_COORD)
     next.z = clamp(next.z,-MAX_COORD,MAX_COORD)
-    this.speed = Math.hypot(next.x-start.x,next.y-start.y,next.z-start.z)/Math.max(.00001,dt)
+    this.track(start,next,dt)
     pose.p = next
   }
 
-  stop() { this.velocity = vec(); this.speed = 0 }
+  // Motion against a wall may have a large command and no displacement.
+  track(start:Vec,next:Vec,dt:number) {
+    const step=sub(next,start),seconds=Math.max(.00001,dt)
+    this.travel=scale(step,1/seconds)
+    this.speed=length(step)/seconds
+  }
+
+  stop() { this.velocity = vec(); this.travel = vec(); this.speed = 0 }
 }

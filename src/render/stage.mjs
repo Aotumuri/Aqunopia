@@ -79,6 +79,7 @@ export class Stage {
     this.water=primitive(shader(backgroundVS,backgroundFS,u))
     const flow=this.flow=new DriftField()
     this.trails={
+      uTravel:{value:new T.Vector3()},
       uKnots:{value:flow.knots},uOrigin:{value:flow.origin},uPhase:{value:flow.phase},
       uDensities:{value:new Float32Array(2)},
       uFocal:{value:0},uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
@@ -145,7 +146,10 @@ export class Stage {
     }
     const base=Math.round(f.quality.dust)
     const {x:depth,w:silt}=this.uniforms.uSea.value
-    this.flow.sample(f.seed,f.eye,f.time)
+    this.flow.sample(f.seed??0,f.eye,f.time)
+    const travel=this.trails.uTravel.value
+    if(f.travel) travel.copy(f.travel)
+    else travel.set(0,0,0)
     const spray=this.uniforms.uLunar.value.w>.001 && depth<21 ? base*2:0
     this.trails.uFocal.value=height*.5/view.sy
     this.trails.uSurfaceCount.value=spray
