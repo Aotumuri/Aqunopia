@@ -328,3 +328,14 @@ Photographs credited to NOAA Ocean Exploration and the expedition.
 Observation only. Treat external figures and publication artwork as
 rights reserved. No photography, slide or sampled texture is distributed.
 The animal is fictional, including its spectrum and timing.
+
+Giant kelp studies, reviewed 2026-12-13.
+[Monterey Bay Aquarium, Kelp Forest](https://www.montereybayaquarium.org/visit/exhibits/kelp-forest/),
+[giant kelp account](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-kelp)
+and [live camera](https://www.montereybayaquarium.org/cams-videos/live-cams/kelp-forest-cam).
+[UC Santa Barbara, Jenn Caselle Lab photographic gallery](https://labs.eemb.ucsb.edu/caselle/jennifer/gallery/california-kelp-forests),
+[Stanford SeaNet, Ochrophyta](https://seanet.stanford.edu/Ochrophyta)
+and [Cabrillo National Monument, Seaweeds](https://www.nps.gov/cabr/learn/nature/seaweeds.htm).
+Consulted for the taper and spacing of gas floats, toothed blade edges,
+holdfasts and canopy growth. Observation only. Treat external imagery
+as rights reserved. No frames, text, scans or sampled material included.
