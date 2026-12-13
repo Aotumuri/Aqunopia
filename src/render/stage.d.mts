@@ -27,7 +27,8 @@ export class Stage {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly volume: { readonly bytes: number, readonly generation: number }
     readonly images: { readonly bytes: number, readonly transferred: number }
-    shelf(cold:number,depth:number,clearance:number):void
+    shelf(cold:number,depth:number,clearance:number,detail:boolean):void
+    readonly shore: { readonly bytes: number, readonly transferred: number }
     readonly platelets: { readonly bytes: number, readonly transferred: number }
     readonly coast: { readonly bytes: number, readonly transferred: number }
     readonly sediment: { readonly bytes: number, readonly transferred: number }

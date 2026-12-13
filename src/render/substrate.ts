@@ -75,6 +75,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   n=carved(p,n,mix(sandy,depthField,rock));
   gloss=mix(.015,.036,rock);
   vec3 color=mix(sand,mineral*(vMat==1?vColor*2.16:vec3(1.)),rock);
+  if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock);
   return scree(p,color,n,gloss,a,b,c,rock);
 }
 `

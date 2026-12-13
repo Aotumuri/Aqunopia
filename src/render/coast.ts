@@ -31,6 +31,29 @@ vec3 outcrop(vec3 p,inout vec3 n,inout float rough,float amount) {
 export const rubble=`
 uniform sampler2D uSedimentColor,uSedimentNormal,uSedimentRough;
 uniform float uSediment;
+uniform sampler2D uShoreColor,uShoreRelief;
+uniform float uShore;
+
+// Coarser shell hash collects along the sides of calmer, finer channels.
+// A tangent basis rotated with the bedding keeps relief oriented in metres.
+vec3 lagoon(vec3 p,vec3 color,inout vec3 n,inout float gloss,vec4 a,vec4 b,float rock) {
+  float light=1.-smoothstep(22.,40.,depth);
+  float shore=light*(1.-smoothstep(.19,.46,uZone.x))*uShore;
+  float amount=shore*(1.-smoothstep(11.,26.,length(vPoint)))*(1.-rock)*smoothstep(.34,.82,n.y);
+  if(amount<=0.) return color;
+  vec2 uv=p.xz*cycles(.236)+vec2(p.z,-p.x)*cycles(.101)+.047*a.rg;
+  vec3 grains=texture(uShoreColor,uv).rgb;
+  vec3 relief=texture(uShoreRelief,uv).rgb;
+  vec2 xy=relief.rg*2.-1.;
+  vec3 tilt=vec3(.92*xy.x+.393*xy.y,0.,.393*xy.x-.92*xy.y);
+  float fragments=smoothstep(.38,.71,.41*a.g+.49*b.r+.113*vUv.y+.27*length(xy));
+  float load=amount*(.48+.51*fragments);
+  n=normalize(n+load*1.32*(tilt-n*dot(tilt,n)));
+  gloss=mix(gloss,.076*(1.-relief.b),load);
+  vec3 shell=sqrt(grains)*vec3(2.84,2.95,3.12);
+  vec3 mineral=shell*(.903-.25*fragments+.07*b.r);
+  return mix(color,min(vec3(1.18),mineral),load);
+}
 float fragmentsAt(vec4 a,vec4 b,vec4 c) {
   return smoothstep(.36,.65,.56*a.g+.418*b.r+.18*c.g)*smoothstep(.377,.683,uZone.x)*uSediment;
 }

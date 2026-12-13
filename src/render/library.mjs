@@ -128,6 +128,7 @@ export class Library {
     this.coast=new Surfaces(uniforms,urls.coast,read,this,undefined,'uCoast')
     this.platelets=new Surfaces(uniforms,urls.platelets,read,this,undefined,'uFrazil',['Data'])
     this.sediment=new Surfaces(uniforms,urls.sediment,read,this,undefined,'uSediment')
+    this.shore=new Surfaces(uniforms,urls.shore,read,this,undefined,'uShore',['Color','Relief'])
     this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
@@ -145,6 +146,7 @@ export class Library {
     this.platelets.expire(this.frame)
     this.coast.expire(this.frame)
     this.sediment.expire(this.frame)
+    this.shore.expire(this.frame)
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
@@ -225,7 +227,8 @@ export class Library {
     return rec
   }
 
-  shelf(cold,depth,clearance) {
+  shelf(cold,depth,clearance,detail) {
+    if(detail && cold<.48 && depth<42 && clearance<30) this.shore.use(this.frame)
     if(cold<.325 || depth>93 || clearance>39) return
     this.sediment.use(this.frame)
     if(cold>.48 && clearance<27) this.coast.use(this.frame)
@@ -339,6 +342,8 @@ export class Library {
     this.platelets.release()
     this.coast.release()
     this.sediment.release()
+    this.shore.release()
+    this.shore.transferred=0
     this.platelets.transferred=this.coast.transferred=this.sediment.transferred=0
     this.images.transferred=this.surfaces.transferred=this.minerals.transferred=0
     this.requests=this.loadedBytes=this.failures=0
