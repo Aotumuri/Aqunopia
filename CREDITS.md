@@ -396,3 +396,12 @@ and [SIMoN, Kelp Forests](https://sanctuarysimon.org/regional-nms/kelp-forests/)
 for habitat layering and the distribution of attached life.
 Treat reference material as rights reserved. No text, images, measurements
 from images or derivatives of image files used in the distribution.
+
+Palm kelp, reviewed 2026-12-13.
+[Stanford SeaNet, Pterygophora californica](https://seanet.stanford.edu/Ochrophyta)
+and the [underwater photograph by James Watanabe](https://seanet.stanford.edu/sites/g/files/sbiybj20906/files/styles/responsive_large/public/media/image/pterygop_cal580_0.jpg?itok=HLo1EnUG).
+[Santa Barbara Coastal LTER, field guide, p. 10 of PDF](https://sbclter.msi.ucsb.edu/external/Documents/Publications/FieldGuide_V4_2.pdf#page=10).
+Observed the flattened fertile stem, blade attachment, proportions,
+pigment and vertical position in a mixed bed. Treat the references
+as rights reserved. No photographs, illustrations, text or source
+files from either publication are included.

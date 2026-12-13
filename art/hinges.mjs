@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 export function hinges(source,primitive,faces,remap,scale) {
   const {attributes,material}=primitive
   const names=source.g.materials.map(m=>m.name)
-  if(names.length!==2 || !['m06','m61'].includes(names[material])) return
+  if(names.length!==2 || !['m06','m61','m65'].includes(names[material])) return
   const pos=source.array(attributes.POSITION,Float32Array)
   const uv=source.array(attributes.TEXCOORD_0,Float32Array)
   const ids=Uint32Array.from(remap,(_,i)=>i)
