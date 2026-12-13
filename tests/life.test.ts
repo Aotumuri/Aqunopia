@@ -92,3 +92,32 @@ test('population losses persist only until local recruitment', () => {
   assert(!Object.hasOwn(sea.losses,key))
   assert(sea.animals.some(a=>a.key===key))
 })
+
+test('a passing giant stays in sight after its home cell leaves the camera neighborhood',()=>{
+  const space={floor:()=>-1400,obstacles:new Obstacles(),surface:0}
+  const water=new Pelagic(seedKey(OFFICIAL),space,{})
+  let reef=vec(0,-560,0)
+  for(let i=0;i<60;i++){
+    reef=vec(i*301,-560,0)
+    water.refresh(reef,0)
+    if(water.animals.some(a=>a.kind==='veil')) break
+  }
+  const a=water.animals.find(a=>a.kind==='veil')!
+  assert(a)
+  const {x,y,z}=a.nest.p
+  a.p=vec(x+49,y,z)
+  a.beat=2.611
+  const eye=vec(x+112,y,z)
+  water.refresh(eye,12)
+  assert.equal(water.animals.find(b=>b.key===a.key),a)
+  assert(water.animals.length<=MAX_LIFE)
+  water.refresh(a.nest.p,24)
+  assert.deepEqual(water.animals.filter(b=>b.key===a.key),[a])
+  water.losses[a.key]=80
+  water.refresh(eye,36)
+  assert(!water.animals.includes(a))
+  water.refresh(a.nest.p,96)
+  assert(water.animals.some(b=>b.key===a.key))
+  water.refresh(vec(x+400,y,z),108)
+  assert(!water.animals.some(b=>b.key===a.key))
+})

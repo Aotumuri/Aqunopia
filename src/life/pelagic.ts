@@ -82,6 +82,14 @@ export class Pelagic {
       }
       if (active.length>=MAX_LIFE) break
     }
+    // A wide swimmer can reach the observer while its feeding ground
+    // leaves the active cells. Keep its live pose until the animal itself
+    // clears even the longest lens. Never displace the newly visible shoal.
+    if(active.length<MAX_LIFE) for(const a of this.animals) {
+      if(a.size<8 || this.losses[a.key] || dist2(a.p,eye)>240**2 || active.includes(a)) continue
+      active.push(a)
+      if(active.length===MAX_LIFE) break
+    }
     this.animals = active
     this.marker = {...eye}
     this.last = time
