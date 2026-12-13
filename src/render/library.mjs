@@ -178,7 +178,7 @@ export class Library {
       try {
         if(this.prepare) {
           if(rec.kind!=='single') group=new Colonies(assets.root,b=>{this.meshBytes+=b},
-            rec.kind==='flow'?this.uniforms:null)
+            rec.kind==='flow'?this.uniforms:null,rec.paired)
           await this.prepare(assets.root,group)
           if(signal.aborted) return
         }
@@ -208,7 +208,8 @@ export class Library {
     let rec=this.records.get(id)
     if(!rec || this.frame>=rec.retry) {
       const soft=kind==='tissue'||kind==='flow'
-      rec={id,kind,soft,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
+      const paired=kind==='budding'
+      rec={id,kind,soft:soft||paired,paired,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
       this.records.set(id,rec)
       void this.load(rec)
     }
@@ -238,7 +239,21 @@ export class Library {
   }
 
   group(rec,sway) {
-    return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null)
+    return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null,rec.paired)
+  }
+
+  // Each side requests its tier once. Draw a complete resident model
+  // while either is pending. Submit just one shadow for a blended pair.
+  budding(id,cut,offset,yaw,size,tint) {
+    const front=this.request(id,'budding')
+    if(!cut) return !!front && this.submit(front,offset,yaw,size,tint,0,false)
+    const back=this.request(id+1,'budding')
+    if(front?.id!==id || back?.id!==id+1) {
+      const ready=front??back
+      return !!ready && this.submit(ready,offset,yaw,size,tint,0,false)
+    }
+    this.submit(front,offset,yaw,size,tint,0,false,cut,true)
+    return this.submit(back,offset,yaw,size,tint,0,false,-cut)
   }
 
   plant(id,offset,yaw,size,tint,sway=false) {
@@ -246,7 +261,6 @@ export class Library {
   }
 
   instance(id,offset,yaw,size,tint,kind='rigid',pitch=0,shadowOnly=false) {
-    const sway=kind==='flow'
     const rec=this.request(id,kind)
     if(!rec) return false
     if(kind==='rigid' && id%10===0) {
@@ -254,11 +268,22 @@ export class Library {
       if(rec.assets.alloy) this.surfaces.use(this.frame)
       if(rec.assets.masonry) this.minerals.use(this.frame)
     }
+    return this.submit(rec,offset,yaw,size,tint,pitch,shadowOnly)
+  }
+
+  submit(rec,offset,yaw,size,tint,pitch,shadowOnly,cut=0,colourOnly=false) {
+    const {kind}=rec,sway=kind==='flow'
     const group=this.group(rec,sway)
-    if(!shadowOnly) group.plant(offset,yaw,size,tint,pitch)
+    if(!shadowOnly) group.plant(offset,yaw,size,tint,pitch,cut)
+    if(colourOnly) {
+      group.casts=false
+      return true
+    }
     // The local shadow spans 36 m. A millimetre-scale rim can't resolve
     // there. Reuse a resident coarse silhouette without issuing another load.
-    const coarse=this.records.get(rec.id-rec.id%10+2)
+    const base=rec.id-rec.id%10
+    let coarse=this.records.get(base+2)
+    if(!coarse?.assets && rec.paired && rec.id===base) coarse=this.records.get(base+1)
     const solidContact=kind==='rigid' && rec.id%10===0 && this.uniforms.uFixture.value>=0
     if(!solidContact && coarse?.assets && coarse!==rec) {
       coarse.used=this.frame

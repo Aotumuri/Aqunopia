@@ -1,0 +1,89 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { pathToFileURL } from 'node:url'
+import { aliases } from '../tools/libraries.mjs'
+
+const hooks=registerHooks({
+  resolve(key,context,next) {
+    if(Object.hasOwn(aliases,key)) return {url:pathToFileURL(aliases[key]).href,shortCircuit:true}
+    return next(key,context)
+  },
+})
+const T=await import('three')
+const { Colonies }=await import('../src/render/colonies.mjs')
+Reflect.set(globalThis,'MODEL_JSON','{"10":"a","11":"b","12":"c"}')
+const { Library }=await import('../src/render/library.mjs')
+Reflect.deleteProperty(globalThis,'MODEL_JSON')
+hooks.deregister()
+
+test('the paired stream survives resize, clipping and shadow-only copies',()=>{
+  const source=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
+  let bytes=0
+  const c=new Colonies(source,(n:number)=>bytes+=n,null,true)
+  const scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(62,1,.1,50)
+  const frustum=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  for(let i=0;i<9;i++) c.plant({x:i%2?0:80,y:0,z:-6},0,1,[i,1,1],0,i/16)
+  c.shadowCopies.push({offset:{x:1,y:0,z:-6},yaw:0,size:1})
+  assert.equal(c.submit(scene,frustum),9)
+  assert.equal(bytes,16*80)
+  const [obj]=scene.children
+  assert.equal(obj.count,4)
+  assert.equal(obj.userData.casters,10)
+  const cuts=obj.geometry.attributes.tierCut
+  for(let i=0;i<obj.count;i++) assert.equal(cuts.getX(i),obj.instanceColor.getX(i)/16)
+  assert.equal(cuts.getX(9),0)
+  c.dispose()
+  assert.equal(bytes,0)
+})
+
+function fixture() {
+  const library=Object.create(Library.prototype)
+  library.frame=1
+  library.meshBytes=0
+  library.records=new Map()
+  library.load=()=>{}
+  const resident=(id:number)=>{
+    library.request(id,'budding')
+    library.records.get(id).assets={root:new T.Mesh()}
+  }
+  const draw=(id:number,cut:number)=>library.budding(id,cut,{x:1,y:2,z:3},.51,1,[.8,.97,1])
+  return {library,resident,draw}
+}
+
+test('pending partners use a complete resident model without a cut or a duplicate',()=>{
+  for(const id of [10,11,12]) {
+    const {library,resident,draw}=fixture()
+    assert(!draw(10,.42))
+    resident(id)
+    assert(draw(10,.42))
+    const group=library.records.get(id).group
+    assert.equal(group.count,1)
+    assert.equal(group.parts[0].obj.geometry.attributes.tierCut.getX(0),0)
+    assert(group.casts)
+    group.dispose()
+  }
+})
+
+test('a shared stream gives an overlapping pair one complete shadow',()=>{
+  for(const coarse of [false,true]){
+    const {library,resident,draw}=fixture()
+    resident(10)
+    resident(11)
+    if(coarse) resident(12)
+    assert(draw(10,.375))
+    assert(draw(10,0))
+    const scene=new T.Scene()
+    const group=(id:number)=>library.records.get(id).group
+    for(const {group:g} of library.records.values()) g.submit(scene)
+    assert.equal(group(10).count,2)
+    assert.equal(group(10).parts[0].obj.geometry.attributes.tierCut.getX(0),.375)
+    assert.equal(group(11).parts[0].obj.geometry.attributes.tierCut.getX(0),-.375)
+    const casting=scene.children.filter(obj=>obj.castShadow)
+    assert.equal(casting.length,1)
+    assert.equal(casting[0],group(coarse?12:11).parts[0].obj)
+    assert.equal(casting[0].userData.casters,2)
+    for(const {group:g} of library.records.values()) g.dispose()
+  }
+})

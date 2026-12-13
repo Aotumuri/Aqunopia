@@ -36,6 +36,7 @@ export function visibleFirst(object,frustum,n) {
     if(i!==seen) {
       exchange(object.instanceMatrix,i,seen)
       exchange(object.instanceColor,i,seen)
+      if(g.attributes.tierCut) exchange(g.attributes.tierCut,i,seen)
     }
     seen++
   }

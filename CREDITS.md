@@ -221,3 +221,11 @@ informed the canopy, shape of young branches and direction of growth.
 and the [Naturalis Caribbean species account](https://caribbean-diving.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/nsr_taxon.php?cat=TAB_DESCRIPTION&id=6710)
 informed the distinction between terminal and lateral corallites.
 No external imagery, scans or text are distributed.
+
+The screen-door transition uses the interleaved gradient noise method
+described by Jorge Jimenez in the
+[SIGGRAPH 2014 real-time rendering course](https://www.realtimerendering.com/advances/s2014/index.html).
+Consulted [Three.js instancing](https://threejs.org/docs/pages/InstancedBufferAttribute.html)
+and [Godot's visibility range discussion](https://docs.godotengine.org/en/4.5/tutorials/3d/visibility_ranges.html)
+on 2026-12-13. The pairing, shader integration and selection logic are
+original. No slides, textures, snippets or other assets were imported.

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { silhouette, visibleFirst } from './occlusion.mjs'
+import { dissolve } from './dissolve.mjs'
 import { flexible } from './fronds.mjs'
 
 // The instance buffers have a different lifetime from the imported GLB.
@@ -16,12 +17,14 @@ export class Colonies {
   color=new T.Color()
   size=new T.Vector3()
 
-  constructor(root,account,sway) {
+  constructor(root,account,sway,paired=false) {
+    this.paired=paired
     this.account=account
     root.updateMatrixWorld(true)
     this.depth=new Map()
     root.traverse(o=>{
       if(!o.isMesh) return
+      if(paired) dissolve(o.material)
       if(sway && !this.depth.has(o.material)) this.depth.set(o.material,flexible(o.material,sway))
       this.parts.push({source:o,matrix:o.matrixWorld.clone()})
     })
@@ -44,6 +47,17 @@ export class Colonies {
     for(const part of this.parts) {
       const {geometry,material}=part.source
       const obj=new T.InstancedMesh(geometry,material,capacity)
+      if(this.paired) {
+        // A paired colony owns a single, unshared primitive. Release
+        // the old VAO and its cut buffer before replacing the stream.
+        const old=geometry.getAttribute('tierCut')
+        const cuts=new T.InstancedBufferAttribute(new Float32Array(capacity),1)
+        if(old) {
+          cuts.array.set(old.array)
+          geometry.dispose()
+        }
+        geometry.setAttribute('tierCut',cuts.setUsage(T.DynamicDrawUsage))
+      }
       obj.receiveShadow=true
       obj.onBeforeShadow=(r,o,c,s,g,d)=>{
         obj.count=obj.userData.casters
@@ -63,11 +77,11 @@ export class Colonies {
       }
       part.obj=obj
     }
-    this.account((capacity-this.capacity)*76*this.parts.length)
+    this.account((capacity-this.capacity)*(this.paired?80:76)*this.parts.length)
     this.capacity=capacity
   }
 
-  plant(offset,yaw,size,tint,bank=0) {
+  plant(offset,yaw,size,tint,bank=0,cut=0) {
     if(this.count===this.capacity) this.resize()
     this.frame.makeRotationY(yaw)
     if(bank) this.frame.multiply(this.transform.makeRotationX(bank))
@@ -76,6 +90,7 @@ export class Colonies {
     for(const {obj,matrix} of this.parts) {
       obj.setMatrixAt(this.count,this.transform.multiplyMatrices(this.frame,matrix))
       obj.setColorAt(this.count,this.color)
+      if(this.paired) obj.geometry.attributes.tierCut.setX(this.count,cut)
     }
     this.count++
   }
@@ -96,7 +111,9 @@ export class Colonies {
       if(!obj.count && !this.casts) continue
       obj.castShadow=this.casts
       obj.userData.casters=this.casts?this.count:0
-      for(const a of [obj.instanceMatrix,obj.instanceColor]) {
+      const streams=[obj.instanceMatrix,obj.instanceColor]
+      if(this.paired) streams.push(obj.geometry.attributes.tierCut)
+      for(const a of streams) {
         a.clearUpdateRanges()
         a.addUpdateRange(0,this.count*a.itemSize)
         a.needsUpdate=true
@@ -112,6 +129,6 @@ export class Colonies {
       obj?.dispose()
     }
     for(const depth of this.depth.values()) depth.dispose()
-    this.account(-this.capacity*76*this.parts.length)
+    this.account(-this.capacity*(this.paired?80:76)*this.parts.length)
   }
 }
