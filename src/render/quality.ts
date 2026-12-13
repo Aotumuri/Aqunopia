@@ -16,6 +16,7 @@ export class Adaptive {
   settle = 0
   smoothRuns = 0
   private lowRatio = presets.low.ratio
+  private consecutive = 0
 
   get tier(): keyof typeof presets { return (['low','medium','high','ultra'] as const)[this.level] }
 
@@ -31,15 +32,26 @@ export class Adaptive {
       const ratio=this.lowRatio*clamp(Math.sqrt(29/ms),.56,.91)
       this.lowRatio=clamp(Math.floor(ratio*20)/20,minRatio,presets.low.ratio)
     }
-    this.smoothRuns=this.settle=this.samples.length=0
+    this.consecutive=this.smoothRuns=this.settle=this.samples.length=0
   }
 
   // Keep launch stalls out of ordinary statistics. A sustained sequence
   // of slow frames needs a faster response, even at very high display DPR.
   frame(ms: number,shortSide = 720) {
-    if(!Number.isFinite(ms) || ms<=0) return
-    if(this.settle<650) { this.settle+=ms; return }
+    if(!Number.isFinite(ms) || ms<=0) {
+      this.consecutive=0
+      return
+    }
+    // Four consecutive sub-8 Hz frames can cost seconds, even during
+    // startup. Separate them from a single stall in shader compilation.
+    this.consecutive=ms>125 ? this.consecutive+1:0
     const floor=clamp(350/Math.max(1,shortSide),.22,presets.low.ratio)
+    if(this.consecutive>=4 && (this.level || this.lowRatio>floor)) {
+      this.reduce(ms,floor)
+      if(!this.level) this.lowRatio=clamp(this.lowRatio,floor,Math.max(floor,.5))
+      return
+    }
+    if(this.settle<650) { this.settle+=ms; return }
     this.samples.push(Math.min(ms,1000))
     if(this.samples.length===12) {
       const streak=this.samples.filter(x=>x>48)

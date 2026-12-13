@@ -42,3 +42,18 @@ test('sustained extreme frame times reduce fill cost while one stall does not',(
   assert.equal(a.quality({tier:'auto',tuning:{ratio:1.4}}).ratio,1.4)
   assert.deepEqual(a.quality({tier:'high',tuning:{}}),presets.high)
 })
+
+test('a sustained crawl during launch takes a fast path without changing manual presets',()=>{
+  const a=new Adaptive()
+  for(const ms of [5000,211,153,17,333,444,250,0,800,960,920]) a.frame(ms,900)
+  assert.equal(a.tier,'high')
+  a.frame(520,900)
+  assert.equal(a.tier,'low')
+  assert.equal(a.quality({tier:'auto',tuning:{}}).ratio,.5)
+  assert.deepEqual(a.quality({tier:'ultra',tuning:{}}),presets.ultra)
+  assert.equal(a.quality({tier:'auto',tuning:{ratio:1}}).ratio,1)
+  for(let i=0;i<4;i++) a.frame(350,900)
+  assert.equal(a.quality({tier:'auto',tuning:{}}).ratio,350/900)
+  for(let i=0;i<710;i++) a.frame(15,900)
+  assert(a.quality({tier:'auto',tuning:{}}).ratio>350/900)
+})
