@@ -313,3 +313,9 @@ the relation of a steel shell to its supports, circumferential joints
 and inlet. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 is among the licenses offered by the author. Observation only. No photograph
 or extracted data is included in the project.
+
+[TOFLE TX-70010](https://www.tofle.com/index.php/product/detail/54),
+TOFLE Co., Ltd. Viewed the cutaway on 2026-12-13 for the spacing of
+folds, end flanges and tie bars. Treat the illustration and catalog as
+rights reserved. No reproduction or import of manufacturer data.
+All geometry, materials and wear in the project are original.
