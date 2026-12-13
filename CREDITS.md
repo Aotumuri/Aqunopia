@@ -405,3 +405,11 @@ Observed the flattened fertile stem, blade attachment, proportions,
 pigment and vertical position in a mixed bed. Treat the references
 as rights reserved. No photographs, illustrations, text or source
 files from either publication are included.
+
+Industrial volumes and service access, reviewed 2026-12-14.
+[BuzzWeiser196, Turbine Deck Hydroelectric Power Plant](https://commons.wikimedia.org/wiki/File:Turbine_Deck_Hydroelectric_Power_Plant.jpg)
+and [Acroterion, Hoover Dam generator hall NV1](https://commons.wikimedia.org/wiki/File:Hoover_Dam_generator_hall_NV1.jpg).
+Both photographs are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Observed the relative scale of service routes, raised bearings,
+crane rails, wall recesses and repeated loads. Reference only.
+No photography, crops or sampled image data are distributed.
