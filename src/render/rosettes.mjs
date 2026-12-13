@@ -42,3 +42,35 @@ export function repeat(obj,part,capacity) {
   const cut=obj.geometry.attributes.tierCut
   if(cut) cut.meshPerAttribute=copies
 }
+
+// A moving colony can invalidate a fixed depth map even on the far
+// side of the scene. Bound flexAxis in the same frame as its shader.
+// The interval includes retraction and a direct pass by the observer.
+export function featherBounds({source,layout}) {
+  const m=source.material.name
+  if(m!=='m59' && m!=='m60') return
+  const g=source.geometry
+  if(!g.boundingBox) g.computeBoundingBox()
+  const {min,max}=g.boundingBox
+  let x=Math.max(-min.x,max.x),h=Math.max(0,max.y),z=Math.max(-min.z,max.z)
+  let low=min.y
+  if(layout) {
+    // Site quaternions can point in any direction. Bound the entire
+    // moving tip before applying the parent's shear, once per layout.
+    const span=1.215*Math.hypot(x,Math.max(-low,h),z)+.092
+    x=h=z=0
+    low=Infinity
+    for(let i=0;i<layout.length;i+=8) {
+      const d=layout[i+3]*span
+      x=Math.max(x,Math.abs(layout[i])+d)
+      z=Math.max(z,Math.abs(layout[i+2])+d)
+      h=Math.max(h,layout[i+1]+d)
+      low=Math.min(low,layout[i+1]-d)
+    }
+  }
+  const side=1.124*x+.182*h*h+.17
+  const lift=.32*(1.124*(x+.057*h*h+.024))**2
+  const drift=z+.113*h*h+.937*h*x+.17
+  return new T.Box3(new T.Vector3(-side,low-lift,-drift),
+    new T.Vector3(side,h+lift,drift)).expandByScalar(.004)
+}

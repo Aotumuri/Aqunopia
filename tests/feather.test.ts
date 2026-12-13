@@ -16,6 +16,7 @@ const hooks=registerHooks({
   },
 })
 const { Colonies }=await import('../src/render/colonies.mjs')
+const { localSignature }=await import('../src/render/occlusion.mjs')
 hooks.deregister()
 
 test('the linked feeding states use one draw each, through resize and shadow copying',async()=>{
@@ -106,4 +107,57 @@ test('the distance to a feeding row governs detail, even above the foot',()=>{
   assert(!request(39).drawn)
   assert.equal(nameOf(stem.model,{language:'ja'}),'ホタルウミエラ')
   assert.equal(nameOf(stem.model,{language:'en'}),'Lantern sea pen')
+})
+
+test('only a colony within the light can invalidate its depth and all feeding copies remain together',async()=>{
+  const scene=new T.Scene()
+  const spot=new T.SpotLight(0xffffff,1,7.27,1.17)
+  spot.position.set(0,2,1)
+  spot.target.position.set(0,.7,-3)
+  spot.updateMatrixWorld()
+  spot.target.updateMatrixWorld()
+  spot.shadow.updateMatrices(spot)
+  for(const id of [290,291,292]){
+    const root=await load(id)
+    const batch=new Colonies(root,()=>{},{uEye:{},uFrame:{}},true)
+    function check(inside:number) {
+      scene.clear()
+      batch.begin()
+      for(let i=0;i<6;i++) batch.plant(vec(i===inside?0:27+i,0,-2),.654*i,1.73,[1,1,1])
+      batch.submit(scene)
+      const key=localSignature(scene,spot,new T.Vector3())
+      for(const {obj,copies} of batch.parts){
+        assert.equal(obj.userData.casters,(inside+1)*copies)
+        assert.equal(obj.castShadow,inside!==-1)
+        assert.equal(obj.count,6*copies)
+      }
+      return key
+    }
+    const first=check(-1)
+    assert(first)
+    for(const inside of [5,0,2]) assert.equal(check(inside),null)
+    assert.equal(check(-1),first)
+    batch.dispose()
+  }
+  spot.shadow.dispose()
+})
+
+test('a deflected tip just entering a narrow cone keeps the depth live',()=>{
+  const root=new T.Group(),scene=new T.Scene(),eye=new T.Vector3()
+  const mesh=new T.Mesh(new T.BoxGeometry(.02,.998,.02))
+  mesh.geometry.translate(0,.5,0)
+  mesh.material.name='m59'
+  root.add(mesh)
+  const batch=new Colonies(root,()=>{},{uEye:{},uFrame:{}},true)
+  const lamp=new T.SpotLight(0xffffff,1,4,.083)
+  lamp.target.position.set(0,0,-3)
+  lamp.updateMatrixWorld()
+  lamp.target.updateMatrixWorld()
+  lamp.shadow.updateMatrices(lamp)
+  batch.plant(vec(.281,-.986,-2),0,1,[1,1,1])
+  batch.submit(scene)
+  assert.equal(localSignature(scene,lamp,eye),null)
+  assert.equal(batch.parts[0].obj.userData.casters,1)
+  batch.dispose()
+  lamp.shadow.dispose()
 })

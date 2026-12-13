@@ -2,7 +2,7 @@ import * as T from 'three'
 import { silhouette, visibleFirst } from './occlusion.mjs'
 import { dissolve } from './dissolve.mjs'
 import { flexible } from './fronds.mjs'
-import { collect,repeat } from './rosettes.mjs'
+import { collect,featherBounds,repeat } from './rosettes.mjs'
 
 // The instance buffers have a different lifetime from the imported GLB.
 // The owning library disposes geometry, maps and materials only once.
@@ -25,7 +25,9 @@ export class Colonies {
     this.stride=0
     this.depth=new Map()
     const prepared=new Set()
-    for(const {source,layout} of this.parts){
+    for(const part of this.parts){
+      const {source,layout}=part
+      if(sway) part.shadowBounds=featherBounds(part)
       this.stride+=(paired?80:76)+(layout?.length??0)*4
       const m=source.material
       if(prepared.has(m)) continue
@@ -70,6 +72,7 @@ export class Colonies {
       }
       obj.onAfterShadow=()=>{obj.count=part.visible}
       obj.customDepthMaterial=this.depth.get(material)
+      if(part.shadowBounds) obj.userData.shadowBounds=part.shadowBounds
       obj.frustumCulled=false
       obj.matrixAutoUpdate=false
       obj.instanceMatrix.setUsage(T.DynamicDrawUsage)

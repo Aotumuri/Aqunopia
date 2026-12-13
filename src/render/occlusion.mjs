@@ -71,18 +71,23 @@ function describe(entries,id,m,origin) {
 function castInstances(object,frustum,source,entries,range) {
   const g=object.geometry
   if(!g.boundingBox) g.computeBoundingBox()
+  const bounds=object.userData.shadowBounds??g.boundingBox
+  // A linked group advances its parent transform once for the entire
+  // feeding surface. Both counts below are expressed in drawn copies.
+  const stride=object.instanceMatrix.meshPerAttribute
   let limit=0
-  for(let i=0;i<object.userData.casters;i++) {
+  for(let i=0;i<object.userData.casters/stride;i++) {
     object.getMatrixAt(i,local)
-    if(!overlaps(frustum,g.boundingBox,local)) continue
-    box.copy(g.boundingBox).applyMatrix4(local).expandByScalar(.002)
+    if(!overlaps(frustum,bounds,local)) continue
+    box.copy(bounds).applyMatrix4(local).expandByScalar(.002)
     if(box.distanceToPoint(source)>range) continue
-    limit=i+1
-    describe(entries,g.id,local,source)
+    limit=(i+1)*stride
+    if(entries) describe(entries,g.id,local,source)
   }
   // A new submit restores castShadow before every view.
   object.userData.casters=limit
   object.castShadow=limit>0
+  return object.castShadow
 }
 
 // The procedural depth shader reads position, scale and the two rotations.
@@ -112,8 +117,10 @@ export function localSignature(scene,light,eye,sample) {
     }
     if(!object.castShadow || object.isLight) continue
     if(object.isInstancedMesh) {
-      if(object.customDepthMaterial) dynamic=true
-      else castInstances(object,frustum,p,entries,light.distance||Infinity)
+      if(object.customDepthMaterial) {
+        if(!object.userData.shadowBounds || castInstances(object,frustum,p,null,light.distance||Infinity))
+          dynamic=true
+      } else castInstances(object,frustum,p,entries,light.distance||Infinity)
     } else {
       const g=object.geometry
       if(g?.isInstancedBufferGeometry && object.userData.rigid) {
