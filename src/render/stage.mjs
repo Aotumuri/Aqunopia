@@ -113,7 +113,7 @@ export class Stage {
   begin(view,f,width,height) {
     const {r,camera}=this
     this.scene.clear()
-    this.library.begin()
+    this.library.begin(f.time)
     if(r.domElement.width!==width || r.domElement.height!==height)
       r.setSize(width,height,false)
     if(f.quality.detail) {

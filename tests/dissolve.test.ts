@@ -55,6 +55,14 @@ function fixture() {
   return {library,resident,draw}
 }
 
+function surface(name:string,x:number,mapped=true) {
+  const material=new T.MeshStandardMaterial({normalMap:mapped?new T.Texture():null})
+  material.name=name
+  const mesh=new T.Mesh(new T.BoxGeometry(),material)
+  mesh.position.x=x
+  return mesh
+}
+
 test('rigid placement keeps its own detail textures alive without another instance',()=>{
   const {library,resident}=fixture()
   const uses:number[][]=[[],[]]
@@ -77,8 +85,51 @@ test('rigid placement keeps its own detail textures alive without another instan
   assert.deepEqual(uses,[[1,300],[300]])
   library.frame=301
   library.uniforms={uFixture:{value:-1}}
+  record.assets.root=new T.Group()
+  record.assets.root.add(surface('m27',0),surface('m26',.08))
+  library.populations=new Map()
   assert(library.instance(10,origin,0,1,[1,1,1]))
+  assert.deepEqual(uses,[[1,300],[300]])
+  library.populate(scene,null)
   assert.deepEqual(uses,[[1,300,301],[300,301]])
+  record.group.dispose()
+})
+
+test('only mapped faces in the colour pass request their detail sets, including during fallback',()=>{
+  const {library,resident}=fixture()
+  const scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(64,1,.1,40)
+  const frustum=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  const uses:number[][]=[[],[]]
+  library.surfaces={use:(frame:number)=>uses[0].push(frame)}
+  library.minerals={use:(frame:number)=>uses[1].push(frame)}
+  library.uniforms={uFixture:{value:-1}}
+  library.populations=new Map()
+  resident(11)
+  const record=library.records.get(11)
+  record.kind='rigid'
+  record.soft=record.paired=false
+  const root=new T.Group()
+  root.add(surface('m20',0),surface('m26',20),surface('m26',0,false))
+  record.assets={root,alloy:true,masonry:true}
+  const place=(x:number,id=10,shadow=false)=>{
+    library.frame++
+    scene.clear()
+    record.group?.begin()
+    assert(library.instance(id,vec(x,0,-4),0,1,[1,1,1],'rigid',0,shadow))
+    library.populate(scene,frustum)
+  }
+  place(0)
+  assert.deepEqual(uses,[[2],[]])
+  place(-20)
+  assert.deepEqual(uses,[[2],[3]])
+  place(0,10,true)
+  assert(scene.children.some((o:any)=>o.castShadow && o.userData.casters))
+  place(-20,11)
+  place(-55)
+  assert.deepEqual(uses,[[2],[3]])
+  place(0)
+  assert.deepEqual(uses,[[2,7],[3]])
   record.group.dispose()
 })
 

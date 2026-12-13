@@ -70,6 +70,23 @@ export class Surfaces {
     this.strength.value=1
   }
 
+  // In an advancing scene, reveal the newly available finish over a
+  // short interval. The first complete view of a still scene is final.
+  present(time) {
+    const last=this.lastTime
+    this.lastTime=time
+    if(!this.bytes || this.arrived===null) return
+    if(this.arrived===undefined) {
+      this.arrived=time>last?time:null
+      if(this.arrived===null) return
+    }
+    const t=(time-this.arrived)/.24
+    if(t<0 || t>=1) {
+      this.strength.value=1
+      this.arrived=null
+    } else this.strength.value=t*t*(3-2*t)
+  }
+
   expire(frame) {
     if(this.active && frame-this.used>300) this.release()
   }
@@ -79,6 +96,7 @@ export class Surfaces {
     this.active=null
     this.retry=0
     this.strength.value=0
+    this.arrived=this.lastTime=undefined
     for(const key of this.slots) {
       const texture=this.u[key].value
       if(!texture) continue

@@ -12,6 +12,11 @@ import { Finder, hasFronds } from './finder.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
+const castSurface=name=>name==='m26'
+
+function contributes(parts,test) {
+  return !parts || parts.some(({visible,source:{material:m}})=>visible && m.normalMap && test(m.name))
+}
 
 function offline(url,signal) {
   return new Promise((resolve,reject)=>{
@@ -72,7 +77,7 @@ function inventory(root,u,soft,lease) {
   return {
     root,meshBytes,textureBytes,
     alloy:[...materials].some(m=>oxidizes(m.name)),
-    masonry:[...materials].some(m=>m.name==='m26'),
+    masonry:[...materials].some(m=>castSurface(m.name)),
     dispose(){
       for(const g of geometries) g.dispose()
       for(const m of materials) m.dispose()
@@ -149,11 +154,13 @@ export class Library {
     if(visible && p.y<32 && Math.hypot(p.x+16,p.z+16)<53) this.platelets.use(this.frame)
   }
 
-  begin() {
+  begin(time) {
     this.ice.plates.length=0
     this.frame++
     this.surfaces.expire(this.frame)
     this.minerals.expire(this.frame)
+    this.surfaces.present(time)
+    this.minerals.present(time)
     this.platelets.expire(this.frame)
     this.coast.expire(this.frame)
     this.sediment.expire(this.frame)
@@ -273,17 +280,22 @@ export class Library {
 
   // A nearby rigid object can be the sole user of a detail surface.
   // Retain its maps equally for instanced and jointed placement.
-  finish(id,assets) {
+  finish(id,assets,parts) {
     if(id%10!==0) return
     if(id===160 || id===170 || id===180) this.coast.use(this.frame)
-    if(assets.alloy) this.surfaces.use(this.frame)
-    if(assets.masonry) this.minerals.use(this.frame)
+    if(assets.alloy && contributes(parts,oxidizes)) this.surfaces.use(this.frame)
+    if(assets.masonry && contributes(parts,castSurface)) this.minerals.use(this.frame)
   }
 
   instance(id,offset,yaw,size,tint,kind='rigid',pitch=0,shadowOnly=false) {
     const rec=this.request(id,kind)
     if(!rec) return false
-    if(kind==='rigid') this.finish(id,rec.assets)
+    // Defer a rigid batch until the per-material frustum test. One
+    // tall model can put only its upper part inside the colour pass.
+    if(kind==='rigid' && !shadowOnly && id%10===0) {
+      rec.detailFrame=this.frame
+      rec.detailId=id
+    }
     return this.submit(rec,offset,yaw,size,tint,pitch,shadowOnly)
   }
 
@@ -312,7 +324,9 @@ export class Library {
   populate(scene,frustum) {
     for(const rec of this.records.values()) {
       const n=rec.group?.submit(scene,rec.soft?null:frustum)
-      if(n) this.populations.set(rec.id,n)
+      if(!n) continue
+      if(rec.detailFrame===this.frame) this.finish(rec.detailId,rec.assets,rec.group.parts)
+      this.populations.set(rec.id,n)
     }
     return this.populations.size>0
   }
