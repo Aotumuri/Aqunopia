@@ -11,6 +11,7 @@ const hooks=registerHooks({
   },
 })
 const {Surfaces}=await import('../src/render/surfaces.mjs')
+const {RedFormat,RGFormat,RGBAFormat}=await import('three')
 hooks.deregister()
 
 function create() {
@@ -35,7 +36,11 @@ test('all instances share the same maps until eviction',async()=>{
   assert.equal(u.uWearRough.value.flipY,false)
   assert.equal(u.uWear.value,1)
   assert.equal(owner.textureBytes,24+set.bytes)
-  assert(set.bytes>16_000_000)
+  assert.equal(u.uWearColor.value.format,RGBAFormat)
+  assert.equal(u.uWearNormal.value.format,RGFormat)
+  assert.equal(u.uWearRough.value.format,RedFormat)
+  const storage=[4,2,1].reduce((bytes,c)=>bytes+Math.ceil(1024**2*c*4/3),0)
+  assert.equal(set.bytes,storage)
   set.use(100)
   set.expire(400)
   assert.equal(f.requests,3)
@@ -59,6 +64,9 @@ test('a different substrate can arrive and expire independently',async()=>{
   assert.equal(u.uStoneColor.value.colorSpace,'srgb')
   assert.equal(u.uStoneNormal.value.colorSpace,'')
   assert.equal(u.uStoneRough.value.flipY,false)
+  assert.equal(u.uStoneNormal.value.format,RGFormat)
+  assert.equal(u.uStoneRough.value.format,RedFormat)
+  assert.equal(stone.bytes,set.bytes)
   assert.equal(stone.transferred,15)
   set.expire(302)
   stone.expire(302)
@@ -140,6 +148,7 @@ test('the warm shelf pairs sRGB color with a linear slope and roughness field',a
   assert.equal(u.uShoreColor.value.colorSpace,'srgb')
   assert.equal(u.uShoreRelief.value.colorSpace,'')
   assert.equal(u.uShoreRelief.value.flipY,false)
+  assert.equal(u.uShoreRelief.value.format,RGBAFormat)
   assert.equal(shelf.transferred,9)
   assert.equal(shelf.bytes,2*Math.ceil(1024**2*4*4/3))
   shelf.expire(301)

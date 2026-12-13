@@ -53,12 +53,18 @@ export class Surfaces {
     }
     maps.forEach(({value:image},i)=>{
       const texture=new T.Texture(image)
-      if(this.slots[i].endsWith('Color')) texture.colorSpace=T.SRGBColorSpace
+      const slot=this.slots[i]
+      // Height relief on the natural coast uses B too. Only separate
+      // tangent and roughness inputs can discard the unused channels.
+      if(slot.endsWith('Color')) texture.colorSpace=T.SRGBColorSpace
+      if(slot.endsWith('Normal')) texture.format=T.RGFormat
+      if(slot.endsWith('Rough')) texture.format=T.RedFormat
       texture.wrapS=texture.wrapT=T.RepeatWrapping
       texture.flipY=false
       texture.needsUpdate=true
       this.u[this.slots[i]].value=texture
-      this.bytes+=Math.ceil(image.width*image.height*4*4/3)
+      const channels=texture.format===T.RedFormat?1:texture.format===T.RGFormat?2:4
+      this.bytes+=Math.ceil(image.width*image.height*channels*4/3)
     })
     owner.textureBytes+=this.bytes
     this.strength.value=1
