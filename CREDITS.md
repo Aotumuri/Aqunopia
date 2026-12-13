@@ -159,3 +159,13 @@ The cruising motion takes its scale from
 The [COSEWIC report](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/greenland-shark-2025.html)
 informed the cold-water setting. No material from these references is embedded
 or redistributed.
+
+Seagrass geometry, ageing and surge are original. Growth habit, leaf width,
+tips, venation and fouling were studied on 2026-12-13 in
+[MarLIN's eelgrass account](https://www.marlin.ac.uk/species/detail/1282),
+[the NPS field photographs](https://www.nps.gov/articles/ncbn-species-spotlight-eelgrass.htm),
+[MarLIN's sand bed photographs](https://www.marlin.ac.uk/habitats/detail/257/zostera_zostera_marina_zostera_marina_beds_on_lower_shore_or_infralittoral_clean_or_muddy_sand),
+[Kew's tape grass account](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:160634-3/general-information)
+and [the IUCN field guide, p. 43](https://portals.iucn.org/library/sites/library/files/documents/2011-057.pdf#page=43).
+The plants represent related growth forms. No photographs, illustrations or
+data files from the references are incorporated or redistributed.

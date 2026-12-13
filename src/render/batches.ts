@@ -49,7 +49,11 @@ export class Batches {
     const footprint = this.r.canvas.height / (2 * this.r.sy)
     const pixels = footprint / Math.sqrt(Math.max(ratio,.01))
     if (pixels*scale<1.35) return
-    const lod = !inView ? 2 : pixels>82 ? 0 : pixels>25 ? 1 : 2
+    // A blade is only about 1% of the shoot length. Tessellate the
+    // cross section once a width can occupy several pixels.
+    const blades=model==='eelgrass'||model==='ribbon'
+    const lod = !inView ? 2 : blades ? pixels>213 ? 0 : pixels>47 ? 1 : 2
+      : pixels>82 ? 0 : pixels>25 ? 1 : 2
     const id = model+lod
     let group = this.groups.get(id)
     if (!group) {

@@ -1,3 +1,4 @@
+import { sway, blade } from './grass.ts'
 import { substrate } from './substrate.ts'
 import { receiveShade } from './shade.ts'
 import { volumeSampling } from './volume.ts'
@@ -78,7 +79,9 @@ void main() {
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
     if(!silver) vColor *= pose.w;
-    if(mat==3 || mat==17) {
+    if(mat==20) {
+      ${sway}
+    } else if(mat==3 || mat==17) {
       float w = sin(t*.97+(center.x+uEye.x)*wave(.52)+(center.z+uEye.z)*wave(.6)+point.y*3.+pose.z*.14);
       float bend = center.w*flex.x;
       p.xz += vec2(.103+.087*w,.057*cos(t*.83+point.y*2.6+pose.z)) * bend;
@@ -193,6 +196,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     n = normalize(n+(a.rgb-.45)*.35);
     glow = vMat==2 ? .12 : .05;
     gloss = .12;
+  } else if (vMat==20) {
+    ${blade}
   } else if (vMat==3 || vMat==17) {
     float vein = pow(max(0.,1.-abs(uv.x-.5)*10.),2.);
     c *= .74+.31*uv.y+.28*vein+.064*sin(uv.x*19.+uv.y*52.);
@@ -256,7 +261,10 @@ void main() {
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
-  if(vMat==2 || vMat==4 || vMat==3 || vMat==17) {
+  if(vMat==20) {
+    float transmitted=max(.0,dot(-n,uSun))*(1.-occlusion*.66);
+    light+=vec3(.726,.918,.431)*day*falloff*(.244+.647*transmitted);
+  } else if(vMat==2 || vMat==4 || vMat==3 || vMat==17) {
     float backscatter = max(.0,dot(dir,uSun));
     light += vec3(.44,.18,.097)*(.4+backscatter)*day*falloff;
   }

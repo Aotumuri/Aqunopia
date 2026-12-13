@@ -1,6 +1,7 @@
 import { add, clamp, offset, PI, TAU, tint, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
+import { seagrass } from './seagrass.ts'
 import { karst } from './karst.ts'
 import { encrust } from './encrusting.ts'
 import { oval, pipe, polar } from './shapes.ts'
@@ -22,23 +23,6 @@ function crag(lod: number, seed: number, tall: boolean, live=false) {
     .79+.24*v+.11*Math.sin(8*TAU*u+v*13)),Mat.stone,
   {wrap:true,light:(_u,v)=>.51+.55*v})
   if(live) encrust(mesh,rock,lod)
-  return mesh.finish()
-}
-
-function blades(lod: number, color: Color, count: number, seed: number) {
-  const mesh = new Mesh(), rnd = random(seed)
-  for (let i=0;i<count;i++) {
-    const a = rnd()*TAU, root = polar(a,Math.sqrt(rnd())*.29,-.07)
-    const h = .36+rnd()*.65, lean = .05 + rnd()*.41
-    const width = (.017+.035*rnd())*(count>12?1:2.4)
-    const c = tint(color,.72+rnd()*.48)
-    if (i >= count/[1,1.8,4][lod]) continue
-    mesh.patch(lod?1:2,[8,5,2][lod],(u,v) => {
-      const d = width*(2*u-1)*Math.pow(1.002-v,.57)
-      const center = add(root,polar(a,lean*v*v,h*v))
-      return add(center,polar(a+PI/2+.46*Math.sin(5*v),d,.034*Math.sin(PI*v)))
-    },(_u,v) => tint(c,.57+v*.58),Mat.leaf,{bend:(_u,v)=>v*v,light:(_u,v)=>.49+.57*v})
-  }
   return mesh.finish()
 }
 
@@ -151,8 +135,8 @@ export const garden = {
   boulder: (lod: number)=>crag(lod,392,false),
   limestone: (lod: number)=>crag(lod,392,false,true),
   pillar: (lod: number)=>crag(lod,512,true),
-  eelgrass: (lod: number)=>blades(lod,[.26,.55,.237],25,399),
-  ribbon: (lod: number)=>blades(lod,[.57,.71,.14],12,521),
+  eelgrass: (lod: number)=>seagrass(lod,false),
+  ribbon: (lod: number)=>seagrass(lod,true),
   kelp: (lod: number)=>kelp(lod,37),
   canopy: (lod: number)=>kelp(lod,15),
   star, frost, vent, bells, basket,
