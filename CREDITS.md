@@ -386,3 +386,13 @@ and [NOAA, California yellowtail account, p. 53 of PDF](https://repository.libra
 Observed body proportions, fin counts, markings and habitat.
 Treat site content and illustrations as rights reserved.
 No text, photographs, illustrations or meshes redistributed.
+
+Forest floor study, reviewed 2026-12-13.
+[Monterey Bay Aquarium, Red coralline algae](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/red-coralline-alga)
+and [detail photograph](https://assets.montereybayaquarium.org/general/images/animals/plants/red-coralline-alga.jpg).
+Consulted for relative sizes, articulated branching, colour and pale tips.
+[National Park Service, Channel Islands kelp forests](https://www.nps.gov/chis/learn/nature/kelp-forests.htm)
+and [SIMoN, Kelp Forests](https://sanctuarysimon.org/regional-nms/kelp-forests/)
+for habitat layering and the distribution of attached life.
+Treat reference material as rights reserved. No text, images, measurements
+from images or derivatives of image files used in the distribution.
