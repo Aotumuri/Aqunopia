@@ -8,7 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from anatomy import Anatomy, blend, Vector, TAU
 from form import begin, Y
-from kelp import radial
+from bladder import radial
 from lamina import lamina, stem
 from finish import image, normal_map, field, surface
 from livery import paint, ramp
