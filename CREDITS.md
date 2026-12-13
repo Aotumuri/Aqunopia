@@ -423,3 +423,14 @@ Observed wear on refractory linings, the relationship between
 trunnions and supports, the space under a loading platform and
 the distribution of mass between axles. Reference only.
 No photograph, derivative or sampled image data is distributed.
+
+Industrial service routes and charging equipment, reviewed 2026-12-14.
+[Tapping hall at furnace 5](https://commons.wikimedia.org/wiki/File:Abstichhalle_Hochofen_5_Landschaftspark_Duisburg-Nord.jpg),
+© Raimond Spekking / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (via Wikimedia Commons).
+[Open access port](https://commons.wikimedia.org/wiki/File:Landschaftspark_Duisburg-Nord_-_Beschickungsanlage.JPG),
+Ra'ike / [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (via Wikimedia Commons).
+[Side of furnace 5](https://commons.wikimedia.org/wiki/File:AW_Landschaftspark_Duisburg_Nord_vor_Hochofen_5.jpg),
+© Alice Wiegand / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (via Wikimedia Commons).
+Observed differences in pipe diameter, the spacing of ties and work
+platforms, access covers and the open structure beneath elevated vessels.
+Reference only. The photographs and their pixels are not distributed.
