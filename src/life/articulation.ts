@@ -2,6 +2,8 @@ import { add, dot, heading, inclination, scale, sub, vec, type Vec } from '../co
 import { axes } from '../world/envelope.ts'
 import { sail, type Stroke } from './sail.ts'
 import { supports } from './supports.ts'
+import { sleeper } from './sleeper-body.ts'
+import { sweepTail } from './sleeper.ts'
 
 interface Frame {
   p:Vec
@@ -10,9 +12,18 @@ interface Frame {
   z:Vec
 }
 
-const joints=supports.map(([index,parent,pivot,mm])=>({
-  index,parent,pivot:vec(...pivot),planes:mm.map(d=>d*.001)
-}))
+function prepared(hulls:typeof supports) {
+  return hulls.map(([index,parent,pivot,mm])=>({
+    index,parent,pivot:vec(...pivot),planes:mm.map(d=>d*.001)
+  }))
+}
+
+const disc=prepared(supports)
+const shark=prepared(sleeper)
+interface Skin {
+  frames:Frame[]
+  joints:typeof disc
+}
 
 function rotate(f:Frame,p:Vec) {
   const {x,y,z}=f
@@ -27,11 +38,13 @@ function axesAt(bank:number,yaw:number,pitch:number) {
   return {x:vec(c*e,f,-d*e),y:vec(d*b-c*f*a,e*a,c*b+d*f*a),z:vec(d*a+c*f*b,-e*b,c*a-d*f*b)}
 }
 
-export function articulation(velocity:Vec,motion:Stroke) {
+export function articulation(velocity:Vec,motion:Stroke,kind:'veil'|'sleeper'='veil'):Skin {
+  const joints=kind==='sleeper'?shark:disc
+  const pose=kind==='sleeper'?sweepTail:sail
   const pitch=inclination(velocity)
   const frames:Frame[]=[{p:vec(),...axesAt(motion.bank,Math.PI/2-heading(velocity),pitch)}]
   const turns:ReturnType<typeof axesAt>[]=[]
-  sail((i,x,y,z)=>{if(i<35) turns[i]=axesAt(x,y,z)},motion,pitch)
+  pose((i,x,y,z)=>{if(i<35) turns[i]=axesAt(x,y,z)},motion,pitch)
   for(const {index,parent,pivot} of joints) {
     if(parent<0) continue
     const f=frames[parent],turn=turns[index]
@@ -40,7 +53,7 @@ export function articulation(velocity:Vec,motion:Stroke) {
     child.p=add(f.p,sub(rotate(f,pivot),rotate(child,pivot)))
     frames[index]=child
   }
-  return frames
+  return {frames,joints}
 }
 
 function local(f:Frame,p:Vec) {
@@ -51,7 +64,7 @@ function local(f:Frame,p:Vec) {
 // Intersect the half-spaces of each joint in its bind frame. A positive
 // separation is a lower bound on distance from the convex hull. The first
 // six normals give a cheap box rejection for most of the moving parts.
-export function clearance(frames:Frame[],point:Vec,limit=Infinity,only?:number) {
+export function clearance({frames,joints}:Skin,point:Vec,limit=Infinity,only?:number) {
   let distance=limit,joint=-1,plane=0
   outer:for(const {index,planes} of joints) {
     if(only!==undefined && only!==index) continue
@@ -69,9 +82,9 @@ export function clearance(frames:Frame[],point:Vec,limit=Infinity,only?:number) 
   return {distance,joint,normal:joint<0?vec():rotate(frames[joint],axes[plane])}
 }
 
-export function skinPoint(frames:Frame[],point:Vec,origin:Vec,size:number,limit:number) {
+export function skinPoint(body:Skin,point:Vec,origin:Vec,size:number,limit:number) {
   const localPoint=scale(sub(point,origin),1/size)
-  const hit=clearance(frames,localPoint,limit/size)
+  const hit=clearance(body,localPoint,limit/size)
   hit.distance*=size
   return hit
 }

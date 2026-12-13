@@ -13,17 +13,19 @@ import { Obstacles } from '../src/world/solids.ts'
 
 test('contact supports match the packed swimmer at all distances',async()=>{
   assert.equal(await reserve(),await readFile(new URL('../src/life/supports.ts',import.meta.url),'utf8'))
+  assert.equal(await reserve('sleeper'),await readFile(new URL('../src/life/sleeper-body.ts',import.meta.url),'utf8'))
 })
 
-for(const id of [150,151,152]) test('posed triangles stay inside their moving joint supports '+id,async()=>{
+for(const id of [150,151,152,200,201,202]) test('posed triangles stay inside their moving joint supports '+id,async()=>{
   const actor=swimmer(await load(id),id,()=>{})
-  const groups=regions(meshes(actor.obj)),v=new T.Vector3()
+  const kind=id>=200?'sleeper':'veil'
+  const groups=regions(meshes(actor.obj),kind),v=new T.Vector3()
   for(let t=0;t<18;t++) {
     const h=t*1.3487,pitch=.372*Math.cos(t*2.3)
-    const motion={beat:t*1.139,effort:.923+.5*Math.sin(t*2.61),bank:.021*Math.cos(t*1.98),breath:t*1.971}
+    const motion={beat:t*1.139,effort:.923+.5*Math.sin(t*2.61),bank:(id>=200?.038:.021)*Math.cos(t*1.98),breath:t*1.971}
     actor.pose(new T.Vector3(),Math.PI/2-h,pitch,1,motion)
     actor.obj.updateMatrixWorld(true)
-    const frames=articulation(look(h,pitch),motion)
+    const frames=articulation(look(h,pitch),motion,kind)
     for(const {m,vertices,key} of groups) for(const j of vertices) {
       m.getVertexPosition(j,v).applyMatrix4(m.matrixWorld)
       assert(clearance(frames,v,Infinity,key).distance<0)

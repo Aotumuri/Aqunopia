@@ -1,3 +1,5 @@
+import { planes, shagreen } from './shagreen.mjs'
+
 // Bind-space coordinates stay attached to the folded fin and jaw.
 // Only the soft field under the skin changes with the animal's pulse.
 const extent=`
@@ -126,12 +128,14 @@ outgoingLight+=vec3(.123,.057,.027)*diffuseColor.rgb*(.36+.8*arch);
 `
 
 export function pigment(shader,kind) {
-  const layer=kind==='m35'?hide:kind==='m36'?organ:lip
-  shader.vertexShader=extent+shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nvRest=position;vCoat=uv;vOrigin=length(modelMatrix[0].xyz);')
-  shader.fragmentShader=extent+shader.fragmentShader
-    .replace('#include <lights_physical_fragment>',cuticle+(kind==='m35'?crowns:'')+'\n#include <lights_physical_fragment>')
-    .replace('#include <opaque_fragment>',tissue+layer+`
+  const shark=kind==='m44'
+  const bind=shark?'varying vec3 vBindNormal;\n':''
+  const layer=shark?'':tissue+(kind==='m35'?hide:kind==='m36'?organ:lip)
+  shader.vertexShader=extent+bind+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvRest=position;vCoat=uv;vOrigin=length(modelMatrix[0].xyz);'+(shark?'vBindNormal=normal;':''))
+  shader.fragmentShader=extent+bind+(shark?planes:'')+shader.fragmentShader
+    .replace('#include <lights_physical_fragment>',(shark?shagreen:cuticle+(kind==='m35'?crowns:''))+'\n#include <lights_physical_fragment>')
+    .replace('#include <opaque_fragment>',layer+`
 #ifdef USE_COLOR_ALPHA
 outgoingLight*=vColor.a;
 #endif

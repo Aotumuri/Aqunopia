@@ -1,3 +1,4 @@
+import { sweepTail } from '../life/sleeper.ts'
 import { sail } from '../life/sail.ts'
 import * as T from 'three'
 import { visibility } from './visibility.mjs'
@@ -44,7 +45,8 @@ export function swimmer(root,id,account) {
   const {obj,dispose}=cloneSkin(root,account)
   const bell=id>=120 && id<=122
   const large=id>=150 && id<=152
-  const fade=bell || large?visibility(obj,bell):null
+  const shark=id>=200 && id<=202
+  const fade=bell || large || shark?visibility(obj,bell):null
   const joints=[],angle=new T.Euler(),delta=new T.Quaternion()
   obj.traverse(bone=>{
     if(!bone.isBone || !/^b\d+$/.test(bone.name)) return
@@ -68,6 +70,7 @@ export function swimmer(root,id,account) {
       fade?.set(bell?motion.detail:motion.presence)
       if(bell) undulate(turn,motion)
       else if(id>=110 && id<=112) glide(turn,motion,pitch)
+      else if(shark) sweepTail(turn,motion,pitch)
       else if(large) sail(turn,motion,pitch)
       else flutter(turn,motion)
     },
