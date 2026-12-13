@@ -27,7 +27,8 @@ function pixel(r,g,b) {
     chunk('IDAT',deflateSync(Buffer.from([0,r,g,b]))),chunk('IEND',Buffer.alloc(0))])
 }
 
-const neutral={normal:pixel(128,128,255),factors:pixel(255,255,255)}
+const white=pixel(255,255,255)
+const neutral={normal:pixel(128,128,255),factors:white,color:white}
 
 // The offline mesh packer appends image views last, with zero padding.
 // Rewrite exactly that tail, keeping the compressed vertex streams,

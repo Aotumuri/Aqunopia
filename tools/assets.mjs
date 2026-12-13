@@ -1,3 +1,4 @@
+import { cortex, tubeFamilies } from './tissue.mjs'
 import { cleanPng } from './png.mjs'
 import assert from 'node:assert/strict'
 import { separateMaps, digest } from './shared.mjs'
@@ -9,7 +10,7 @@ import { registry } from './registry.mjs'
 
 const manifest=new URL('../assets/manifest.json',import.meta.url)
 const approved=Array.from(registry(readFileSync(manifest,'utf8')),([id,sha256])=>({
-  id,sha256,source:new URL(id+'.glb',manifest),
+  id,sha256,share:tubeFamilies.has(Math.floor(id/10)),source:new URL(id+'.glb',manifest),
 }))
 const coast=JSON.parse(readFileSync(new URL('coast.json',manifest),'utf8'))
 assert(Array.isArray(coast) && coast.length===8 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
@@ -101,6 +102,7 @@ async function checked({source,sha256}) {
 // external classic-script envelope. Hosted editions fetch the originals.
 export async function resources({additional=[],images=[],maps=[],web=false}={}) {
   const files={},urls={},store=new Map()
+  const sources=[...maps,...cortex]
   function include(base,extension,data) {
     const name='assets/'+base+(web?extension:'.js')
     assert(!Object.hasOwn(files,name),'Duplicate asset')
@@ -113,7 +115,7 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
     let data=await checked(asset)
     validateGlb(data)
     if(asset.share) {
-      const {compact,slots}=separateMaps(data,maps,store)
+      const {compact,slots}=separateMaps(data,sources,store)
       validateGlb(compact)
       urls.bindings??={}
       urls.bindings[id]=slots
@@ -121,12 +123,13 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
     }
     urls[id]=include(id,'.glb',data)
   }
-  if(maps.length) {
-    assert.equal(store.size,maps.length,'Unused shared map')
-    urls.images=maps.map((map,i)=>{
+  if(sources.length) {
+    assert.equal(store.size,sources.length,'Unused shared map')
+    urls.images=sources.map((map,i)=>{
       const png=store.get(i)
       assert.equal(digest(png),map.sha256,'Shared image mismatch')
-      return include('s'+i,'.png',png)
+      const name=i<maps.length?'s'+i:'c'+(i-maps.length)
+      return include(name,'.png',png)
     })
   }
   const rocks=await Promise.all(coast.map(async(sha256,i)=>{
