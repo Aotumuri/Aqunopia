@@ -230,7 +230,7 @@ export async function pack(data,compact=false) {
       seen.add(p.indices)
     }
     const [remap,count,faces]=draws.get(p.indices)
-    const pins=hinges(source,p,faces,remap,scale)
+    const pins=hinges(source,p,faces,remap,scale,uv)
     for(const [key,id] of Object.entries(p.attributes)) {
       assert(!seen.has(id) && g.accessors[id].count===count)
       seen.add(id)
