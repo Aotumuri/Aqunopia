@@ -55,7 +55,7 @@ float blocked(vec3 pos,float h) {
 vec3 extinction(float dim) {
   float density=mix(.023+.022*uSea.w,.0085+.011*uSea.w,dim);
   vec3 clear=vec3(1.46,.83,.72)*density;
-  return mix(clear,vec3(.124,.067,.094),uZone.w);
+  return mix(clear,vec3(.16,.102,.091),uZone.w);
 }
 
 vec3 seaHue(vec3 dir);
@@ -71,15 +71,15 @@ vec3 seaHue(vec3 dir) {
   lagoon+=vec3(.0,.063,.128)*pow(max(.0,dot(dir,uSun)),2.);
   tone=mix(tone,lagoon,clearDay());
   tone=mix(tone,tone*vec3(1.65,1.06,.68),uZone.z*.88);
-  vec3 green=mix(vec3(.026,.133,.145),vec3(.412,.741,.547),above*above);
-  green*=.45+.55*exp(-depth*.031);
+  vec3 green=mix(vec3(.017,.106,.16),vec3(.043,.572,.655),above*above);
+  green*=.433+.567*exp(-depth*.031);
   tone=mix(tone,green,uZone.w);
   tone = mix(tone, vec3(.24,.64,.76)*(.29+above*.65),uZone.x*.63);
   tone = mix(tone, vec3(.13,.18,.25)*(.58+above*.44),uZone.y*.74);
   float mu = max(dot(dir,uSun),0.);
   vec3 scatter = vec3(.123,.267,.241) * pow(mu,5.) + vec3(.72,.66,.45)*pow(mu,52.);
   scatter*=1.-uMoon.w;
-  scatter*=mix(vec3(1.),vec3(1.76,1.29,.79),uZone.w);
+  scatter*=mix(vec3(1.),vec3(1.02,.925,.779),uZone.w);
   vec3 gold = mix(vec3(1.),vec3(1.48,.87,.65),uSea.z);
   vec3 moon = vec3(.052,.099,.205)*pow(above,2.)*(1.-day)*exp(-depth*.041);
   if(uLunar.w>.001) {
@@ -144,7 +144,7 @@ vec3 shafts(vec3 dir, float d) {
   layers*=1.-.941*openSea;
   flux*=1.-.757*openSea;
   float fade = (1.-exp(-d*.13))*smoothstep(-.85,.32,dir.y);
-  return mix(mix(vec3(.63,.94,1.),vec3(1.54,1.58,.98),uZone.w),vec3(.18,.72,1.),uMoon.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
+  return mix(mix(vec3(.63,.94,1.),vec3(1.141,1.34,1.18),uZone.w),vec3(.18,.72,1.),uMoon.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
 }
 
 float flood(vec3 dir) {

@@ -11,8 +11,13 @@ function range(p:Vec) { return Math.hypot(p.x-41,p.z+77) }
 export function waterColumn(seed:number,p:Vec,bed:Bed) {
   const fade=1-smooth(21,54,range(p))
   if(!fade) return 0
-  const shelf=habitat(seed,p.x,p.z,bed(p.x,p.z))
-  return fade*smooth(.064,.55,shelf.forest)
+  const y=bed(p.x,p.z)
+  const shelf=habitat(seed,p.x,p.z,y)
+  // Suspended material extends beyond the densely planted bottom.
+  // Let food and depth vary at their own rate outside the stand.
+  const layer=smooth(5,17,-y)*(1-smooth(56,106,-y))
+  const plume=layer*smooth(.051,.514,shelf.food)*(1-shelf.stress)*(1-shelf.cold)
+  return fade*(.59*plume+.41*smooth(.037,.796,shelf.forest))
 }
 
 // Prove the dense canopy on a contiguous illuminated shelf. Keep the same

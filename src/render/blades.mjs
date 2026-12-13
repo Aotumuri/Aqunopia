@@ -60,7 +60,16 @@ vec3 film;
   light*=1.-.257*young;
   ambient*=1.-.32*young;
 #endif
-float sunPatch=sunlight*(.39+.61*visibility);
+// Bare sun reaches a high sheet more often than an old submerged
+// one. At grazing angles cooler water surrounds the bright tissue.
+float fertile=smoothstep(.02,.95,uZone.w);
+float buried=fertile*smoothstep(1.,18.,column);
+float sunPatch=sunlight*mix(.39+.61*visibility,.148+.852*visibility,fertile);
+ambient*=mix(vec3(1.),vec3(1.02,.79,.814),fertile);
+film*=mix(vec3(1.),vec3(1.163,.847,.624),fertile);
+film*=1.-.206*buried;
+light*=mix(vec3(1.),vec3(1.053,.853,.733),fertile);
+light*=1.-.287*buried;
 vec3 outgoingLight=diffuseColor.rgb*(ambient+sunlight*light*visibility+sunPatch*film);
 // Wet tissue reflects a broad patch of water as well as the small
 // direct solar glint. Suppress highlight aliasing on receding blades.

@@ -7,7 +7,7 @@ export function beamWeight(depth:number,day:number,cold:number) {
 }
 
 export const sunLimit=29
-export const shaftTint='mix(vec3(.659,.89,1.),vec3(1.14,1.08,.754),uZone.w)'
+export const shaftTint='mix(vec3(.659,.89,1.),vec3(1.262,1.173,.862),uZone.w)'
 
 export const sunbeams=`
 #include <packing>
@@ -54,6 +54,8 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
     float sky=textureLod(uAtlas,cloud+travel*s,1.27).r;
     float lens=textureLod(uFocus,(origin+speed*s)*(1./16.),level).r;
     float source=.248+.786*smoothstep(.431,.697,sky);
+    // Narrow lanes of light under a broken floating cover.
+    source*=mix(1.,.29+1.53*smoothstep(.496,.697,sky),uZone.w);
     float power=.139+2.24*smoothstep(.108,.213,lens);
     float visibility=litSegment(shadow+shadowRate*s);
     through+=visibility*source*power*transmit;
@@ -66,7 +68,7 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
   float phase=.036+.291*forward*forward+1.37*pow(forward,9.);
   sums.w=through;
   float weight=.087*interval*uSkylight*exp(-.032*depth);
-  vec4 value=sums*phase*weight;
+  vec4 value=sums*phase*weight*(1.+uZone.w*.707);
   return value/(1.+.91*value);
 }
 `

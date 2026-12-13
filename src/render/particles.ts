@@ -5,6 +5,7 @@ ${uniforms}
 out vec4 tint;
 flat out vec2 trace;
 uniform float uFocal;
+uniform vec2 uDensities; // permanent motes, local increment
 uniform int uAmbientCount, uSurfaceCount;
 uniform vec4 uLift[4];
 uniform vec4 uForce;
@@ -106,11 +107,18 @@ void main() {
     glow=shear*spark*uMoon.w*(1.-smoothstep(2.,13.,h));
   }
   gl_PointSize = clamp((1.+8.*size)/max(1.,d)+.71+3.4*mote,.8,8.);
-  gl_PointSize+=glow*3.2;
+  gl_PointSize+=glow*3.2+uZone.w*(.809+.689*size);
   float light = day*exp(-.029*depth)+uFrame.y*pow(max(z/d,0.),18.);
   tint = vec4(.68-.39*mote,.97,1.,(.14+size*.62)*(.19+light+mote)*(1.-smoothstep(7.,16.,d))*smoothstep(.18,1.,d));
+  float flash=smoothstep(.383,.967,pulse);
+  tint.rgb*=mix(vec3(1.),vec3(1.148,.946,.797),uZone.w*flash);
+  tint.a*=1.+uZone.w*(.651*flash-.31);
   tint.rgb=mix(tint.rgb,vec3(.069,.82,1.),glow);
   tint.a=(tint.a+glow*(1.-smoothstep(3.,14.,d)))*smoothstep(.0,.24,h);
+  // Newly admitted points start dark, even if their IDs share
+  // a draw call with the moving plankton and the trailing jets.
+  float index=i-uDensities.x;
+  if(index>0.) tint.a*=smoothstep(0.,max(1.,.38*uDensities.x),uDensities.y-index);
 }`
 
 export const dustFS = `#version 300 es

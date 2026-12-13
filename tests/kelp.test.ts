@@ -29,6 +29,23 @@ test('established fronds attach to the bed even on a slope and fit the water col
   assert.equal(waterColumn(seed,vec(0,-5,0),bed),0)
 })
 
+test('the productive plume retains an interior and a gradual horizontal transition',()=>{
+  // Along a fast pass through the eastern edge the original colour
+  // field could change by .15 per metre. Sample a moving footprint
+  // across the established shelf, including the gaps between beds.
+  let peak=0,steepest=0
+  const step=.27
+  const density=(x:number,z:number)=>waterColumn(seed,vec(x,-8,z),bed)
+  for(let i=-50;i<=50;i++) for(let j=-50;j<=50;j++) {
+    const x=41+i,z=-77+j
+    const v=density(x,z)
+    assert(v>=0 && v<=1)
+    peak=Math.max(peak,v)
+    steepest=Math.max(steepest,Math.hypot(density(x+step,z)-v,density(x,z+step)-v)/step)
+  }
+  assert(peak>.9 && steepest<.10)
+})
+
 test('the canopy remains detailed when the holdfast is far beneath the eye',()=>{
   const a=giant.find(a=>a.size>14 && a.model==='canopy')!
   const reach=frondLength(a)
