@@ -1,7 +1,8 @@
 # Aqunopia
 
 Build a beautiful, light, freely explorable ocean. Use Node 24 and WebGL 2.
-Run npm ci, npm test, npm run build and npm start. Serve only dist/.
+Run npm ci, npm test, npm run build and npm start. Serve only dist/ locally.
+For a static host, run npm run build:web and use only dist-web/.
 
 - Keep generation reproducible across exploration order and thread schedules.
   Version incompatible changes. Never invalidate saved observations silently.

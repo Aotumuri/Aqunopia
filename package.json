@@ -6,6 +6,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:web": "node tools/build.mjs --web",
     "start": "node tools/serve.mjs",
     "test": "tsc --noEmit && node --test tests/*.test.ts"
   },

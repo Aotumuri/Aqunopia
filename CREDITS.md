@@ -264,3 +264,14 @@ Photographic comparisons used [Maui](https://reefguide.org/carib/pixhtml/greentu
 and [a swimming pose](https://unsplash.com/photos/tB9Y9CvcB0s).
 These references were for observation only. The project redistributes no
 third-party pictures, meshes, numerical recordings or motion curves from them.
+
+The repository check uses [actions/checkout 7.0.1](https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/LICENSE)
+and [actions/setup-node 7.2.0](https://github.com/actions/setup-node/blob/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce/LICENSE).
+Both are MIT licensed by GitHub and contributors. Retain their license
+and copyright notices if distributing copies. Neither action is bundled
+with the site. Checked the release tags and license files on 2026-12-13.
+
+[Actionlint 1.7.12](https://github.com/rhysd/actionlint/blob/v1.7.12/LICENSE.txt)
+by rhysd checked the workflow locally on 2026-12-13. The tool is MIT
+licensed and is excluded from this repository and site. Preserve the
+copyright and license notice if redistributing the tool.
