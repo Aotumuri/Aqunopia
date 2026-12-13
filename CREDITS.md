@@ -470,3 +470,11 @@ by Ethan Doyle White for recessed bays, bearing ledges and roof edges.
 [Crucibles](https://commons.wikimedia.org/wiki/File:Crucibles.jpg)
 by GOKLuLe for the thickness and taper of open ceramic vessels.
 Reference only. No pixels, traces or scans incorporated.
+
+Suspended matter, observed 2026-12-14.
+[NOAA Ocean Exploration, What is marine snow?](https://oceanexplorer.noaa.gov/ocean-fact/marinesnow/)
+including the Gulf of Alaska video credited to NOAA/UAF/Oceaneering.
+[NOAA media terms](https://oceanexplorer.noaa.gov/faqs/) identify public
+domain material by default with exceptions and request the original
+credit. Treated as an observation only. No video, frames or sampled
+textures included.
