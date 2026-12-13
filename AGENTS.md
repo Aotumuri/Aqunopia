@@ -21,3 +21,5 @@ views in motion. Treat early procedural models as a comparison baseline.
 Measure startup, initial and later transfers, frame pacing, generation and
 CPU/GPU memory separately. Classify software rendering explicitly.
 Declare every shipped resource and credit every external input before use.
+For Blender exports use --background --factory-startup --disable-autoexec
+--threads 1. Check packed geometry and hashes after a repeat export.

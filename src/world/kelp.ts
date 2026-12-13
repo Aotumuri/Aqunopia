@@ -58,7 +58,7 @@ export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|3
     return r.visible(center,radius*h) || dist2(center,r.eye)<(radius*h+near)**2
   }
   if(covers(0,.137,0,.169) || covers(.021,.387,0,.187) || covers(.021,.637,0,.226)) return true
-  if(family===300) return covers(.143,.89,-.042,.273)
+  if(family===300) return covers(.118,.917,-.022,.273)
   if(family===80) return covers(.136,.885,.029,.248)
   return covers(.088,.852,-.014,.224) || covers(.328,.956,.01,.305)
 }

@@ -9,12 +9,14 @@ from form import begin, Vector, Y, TAU
 from anatomy import Anatomy, blend, spline, smooth
 from bladder import along, radial, AXIS, BLADE
 from bullskin import cortex, ribbon
+from collar import Shoulders, insertions
 
-# All lengths in units of one grown plant. The upper stipe slowly
-# thickens before opening into the hollow float.
+# The neck narrows below the chamber and blends into its lower wall.
+# Close the top above the blade roots, leaving the central dome visible.
 GIRTH=[(0.,.00033),(.08,.000267),(.46,.000396),(.78,.00059),
-       (.91,.000862),(.951,.00106),(.961,.00145),(.963,.00274),
-       (.965,.00349),(.968,.00363),(.970,.00298),(.971,.00216),(.972,.00081)]
+       (.91,.000862),(.95,.001091),(.959,.001434),(.9622,.00172),
+       (.963,.00287),(.9641,.00369),(.966,.00427),(.9675,.004381),
+       (.9692,.004045),(.9708,.003114),(.972,.00161),(.97225,.000836)]
 
 
 def axis(h):
@@ -41,87 +43,117 @@ class Thallus(Anatomy):
 
 
 def support(g):
-    # Allocate most rings to the flotation chamber. Its lower wall
-    # and upper collar form one surface with the exposed stalk.
-    count,neck,n=((83,24,27),(41,12,11),(21,6,5))[g.lod]
-    h=[.936*i/count for i in range(count)]
-    h.extend(.936+.036*(1.-(1.-j/neck)**1.81) for j in range(neck+1))
-    last=None
-    for level in h:
-        f=smooth(.949,.968,level)
-        rad=spline(GIRTH,level)[0]
-        ink=blend((.481,.421,.344),(.697,.802,.681),f)
-        band=1.-.51*smooth(.969,.972,level)+.047*math.sin(level*164.)
-        g.layer(0,tuple(c*band for c in ink))
-        rad*=1.+.231*g.lod*(1.-f)
+    # Preserve the neck and the curve over both rows of new growth.
+    count,neck,n=((68,28,48),(32,16,24),(16,10,8))[g.lod]
+    levels=[.942*i/count for i in range(count)]
+    levels.extend(.942+.0202*j/6 for j in range(6))
+    levels.extend(.9622+.0098*j/neck for j in range(neck+1))
+    levels.append(.97225)
+    shoulders=Shoulders(levels,n,g.lod)
+    for level in levels:
+        f=smooth(.954,.966,level)
+        rad=spline(GIRTH,level)[0]*(1.+.218*g.lod*(1.-f))
+        ink=blend((.294,.258,.221),(.985,.84,.505),f)
         centre=axis(level)
         loop=[]
-        for j in range(n):
-            a=j*TAU/n
-            lobe=1.+.034*math.sin(3.*a+level*5.7)
+        segments=n//2 if g.lod<2 and level<.942 else n
+        for j in range(segments):
+            a=j*TAU/segments
+            furrow=math.sin(7.*a+level*9.7)
+            lobe=1.+.029*math.sin(3.*a+level*5.7)+.009*furrow
             k,=g.points([centre+rad*lobe*radial(-a)])
-            g.uv[k]=(j/n,52.*level)
+            g.uv[k]=(j/segments,52.*level)
+            shade=1.-(.23+.12*furrow)*smooth(.969,.972,level)
+            # An asymmetric stain creeps down from one crowded shoulder.
+            bruise=smooth(.21,.94,math.cos(a*3.+level*246.))*smooth(.966,.972,level)
+            g.tint[k]=tuple(v*shade*(1.-.39*bruise) for v in ink)
             loop.append(k)
-        if last is not None:
-            g.stitch(last,loop,AXIS,True)
-        last=loop
-    k,=g.points([axis(.972)])
-    g.uv[k]=(.5,52.*.972)
+        shoulders.extend(g,loop)
+    last=shoulders.loops[-1]
+    k,=g.points([axis(.97236)])
+    g.tint[k]=(.664,.542,.31)
+    g.uv[k]=(.5,52.*.97236)
     for j in range(n):
         g.face((last[j-1],last[j],k),AXIS,True)
+    return shoulders
 
 
-def streamer(g,slot,rng):
-    # Blades leave two crowded lips and pull over in the same broad
-    # current. The old eroded outer ones hang below the growing tips.
-    side=1 if slot%2 else -1
-    age=(slot+.3)/32
+def streamer(g,slot,growth,rng):
+    top,theta,age,side,root_axis,root_wide=growth
     phase=rng.uniform(0.,TAU)
-    theta=side*(.43+age*1.277+rng.uniform(-.19,.24))
-    lift=1.424-.843*age+.286*math.sin(phase)
-    droop=.081+.47*age+.32*math.sin(13.47*slot)
-    roll=rng.uniform(-2.81,2.8)
-    width=rng.uniform(.00108,.00246)
-    reach=rng.uniform(.139,.231)*(.74+.26*smooth(0,.3,age))
-    sun=blend((.956,.96,.846),(.594,.46,.236),age)
+    lift=1.269-.574*age+.193*math.sin(phase)
+    droop=.071+.574*age+.284*math.sin(13.47*slot)
+    roll=rng.uniform(-2.34,2.47)
+    width=rng.uniform(.00114,.00254)*(.871+.261*age)
+    reach=rng.uniform(.113,.204)*(.721+.317*smooth(0,.34,age))
+    split=rng.uniform(.227,.623)*side
+    sun=blend((.851,.894,.514),(.489,.428,.253),age)
     def frame(v):
-        turn=theta*(1.-.775*smooth(.0,.75,v))+.251*math.sin(phase+v*9.)
-        elevation=lift*math.exp(-8.3*v)-droop*smooth(.0,.37,v)+.227*math.sin(v*7.+phase)
+        bend=smooth(.0,.67,v)
+        turn=theta*(1.-.811*bend)+split*bend+.391*math.sin(phase+v*9.82)*smooth(0.,.22,v)
+        elevation=lift*math.exp(-7.14*v)-droop*smooth(.0,.41,v)+.217*math.sin(v*8.1+phase)
         tangent=radial(turn)*math.cos(elevation)+Y*math.sin(elevation)
         cross=radial(turn+math.pi*.5)
-        twist=roll*v+.77*math.cos(11.*v+phase)
+        twist=roll*v+.906*math.cos(8.74*v+phase)*smooth(.0,.17,v)
         across=cross*math.cos(twist)+cross.cross(tangent)*math.sin(twist)
+        # A crowded lip turns the emerging sheet edge-on. Over the
+        # first handspan it opens out to the direction of flow.
+        f=smooth(.0,.058,v)
+        tangent=root_axis.lerp(tangent,f).normalized()
+        across=root_wide.lerp(across,f)
+        across=(across-tangent*across.dot(tangent)).normalized()
         return tangent,across,across.cross(tangent)
-    top=axis(.9706)+Vector((.0011*(age-.5),0,side*.00106))
     path=[top]
-    for i in range(84):
-        direction=frame((i+.5)/84)[0]
-        path.append(path[-1]+direction*reach/84.)
+    for i in range(104):
+        direction=frame((i+.5)/104)[0]
+        path.append(path[-1]+direction*reach/104.)
+    return strand(g,slot,frame,path,width,reach,phase,age,sun)
+
+
+def strand(g,slot,frame,path,width,reach,phase,age,sun):
+    # Keep the blade base narrow and let a broad crease propagate
+    # from the opening. Damaged leaves lose unequal amounts of film
+    # along both margins and their tips break off at an angle.
+    erosion=smooth(.12,.91,age)*(.776+.218*math.sin(phase))
     def point(u,v):
-        _,across,normal=frame(v)
-        fringe=2.*u-1.
-        flute=.24*fringe**2+.174*math.sin(37.*v+phase+fringe)
-        w=width*(.183+.889*smooth(0,.105,v))*(1.-.261*smooth(.36,1.,v))
-        w*=1.+.071*math.sin(46.*v+phase+fringe)
-        tip=age*smooth(.82,1.,v)*.019*math.sin(4.1*u+phase)
-        p=along(path,v-max(0.,tip))+w*(across*fringe+normal*flute)
-        if p.y>.986:
-            p.y=.986+.012*math.tanh((p.y-.986)/.012)
+        e=2.*u-1.
+        erosion_line=.018+.039*(1.+math.cos(phase+e*2.13))+.011*math.sin(e*7.14-phase)
+        t=v*(1.-erosion_line*erosion*smooth(.62,1.,v))
+        _,across,normal=frame(t)
+        roll=phase+e*1.48+27.2*t
+        swell=math.sin(roll)
+        crease=math.sin(53.31*t-1.216*phase+2.02*e)
+        bite=smooth(.48,.97,math.sin(t*46.76+phase*e+.38*crease))
+        w=.000132+width*(1.-.347*t)*smooth(0.,.131,t)**.538
+        taper=1.-(.874-.379*erosion)*smooth(.737,1.,t)
+        w*=taper*(1.+.043*swell+.019*crease-.181*erosion*bite*e**4)
+        ridge=.112*math.cos(6.81*e+phase+3.72*t)+.043*math.sin(3.47*e-8.11*t)
+        flute=.41*e*e*(1.-.33*t)+ridge+(.238*swell+.126*crease)*e*e
+        p=along(path,t)+w*(across*e+normal*flute)
+        if p.y>.987:
+            p.y=.987+.011*math.tanh((p.y-.987)/.011)
         return p
     def pigment(u,v):
-        shade=.793+.093*math.sin(13*v+phase)+.142*abs(u*2.-1.)**4-.184*age*smooth(.18,.93,v)
-        return tuple(x*shade for x in sun)
-    n,m=((5,56),(3,21),(1,8))[g.lod]
-    g.patch(n,m,BLADE,point,pigment,uv=lambda u,v:(u,v*5.+.13*slot))
+        bleach=erosion*smooth(.627,.957,v)
+        shade=.912+.077*math.sin(9.1*v+phase)+.081*abs(u*2.-1.)**3
+        shade*=1.-.16*age*smooth(.134,.958,v)
+        tissue=blend((.994,.957,.849),sun,smooth(0.,.134,v))
+        return blend(tuple(x*shade for x in tissue),(.543,.33,.126),bleach)
+    n=(5+round(2.*smooth(.00146,.00243,width)),3,1)[g.lod]
+    m=(46+round(17.*smooth(.104,.20,reach)),20,8)[g.lod]
+    def along_length(v):
+        return v**1.31 if g.lod<2 else v
+    g.patch(n,m,BLADE,lambda u,v:point(u,along_length(v)),
+            lambda u,v:pigment(u,along_length(v)),uv=lambda u,v:(u,along_length(v)*5.+.13*slot))
 
 
 def build(folder,lod):
     begin()
     g=Thallus(lod)
-    support(g)
+    shoulders=support(g)
     rng=random.Random(258)
-    for i in range(32):
-        streamer(g,i,rng)
+    for i,site in enumerate(insertions(g,axis,GIRTH,shoulders)):
+        streamer(g,i,site,rng)
     g.publish([ribbon(lod),cortex(lod)],folder/('bull-'+str(lod)+'.glb'))
 
 

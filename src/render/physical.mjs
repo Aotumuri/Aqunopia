@@ -215,7 +215,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     else if(mirror) silver(shader)
     else if(hide) pigment(shader,m.name)
     else if(pen) photocytes(shader)
-    else if(leaf) illuminateBlade(shader,m.name==='m07'||m.name==='m62')
+    else if(leaf) illuminateBlade(shader,m.name)
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
       eye?cornea:fin?web:fan?fanTissue:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader

@@ -39,6 +39,27 @@ vec3 film;
   film=tint*vec3(1.591,1.248,.623)*(.126+.774*back+.52*through+.27*through*through);
   film*=1.244-.316*wrinkle;
 #endif
+#ifdef CHAMBER
+  // The illuminated centre of the gas-filled sac has a short path
+  // through the wall. Darken the limb, then pick up the sky in the
+  // outermost rim. A solid shoulder gradually opens into thinner film.
+  float body=smoothstep(.960,.965,vGrowth)*(1.-smoothstep(.970,.973,vGrowth));
+  float joint=smoothstep(.9696,.9744,vGrowth);
+  float core=pow(eyeCos,1.92);
+  vec3 wall=vec3(1.673,1.281,.469)*(.071+.929*core)*(.57+.624*back+1.22*through);
+  film=mix(film,wall,body);
+  film=mix(film,vec3(1.432,1.188,.612)*(.282+.764*back+.53*through),joint);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.246,.21,.044),.79*joint);
+  ambient*=1.-body*.289;
+  light*=1.-body*.32;
+#elif defined(STRAP)
+  float young=1.-smoothstep(.0001,.018,vGrowth);
+  vec3 bud=vec3(.248,.212,.041)*(.914+.434*diffuseColor.g);
+  diffuseColor.rgb=mix(diffuseColor.rgb,bud,young);
+  film=mix(film,vec3(1.432,1.188,.612)*(.282+.764*back+.53*through),young);
+  light*=1.-.257*young;
+  ambient*=1.-.32*young;
+#endif
 float sunPatch=sunlight*(.39+.61*visibility);
 vec3 outgoingLight=diffuseColor.rgb*(ambient+sunlight*light*visibility+sunPatch*film);
 // Wet tissue reflects a broad patch of water as well as the small
@@ -47,6 +68,13 @@ float detail=1.-smoothstep(2.,14.,distanceToEye);
 float haze=sky*sky*(.163+.837*max(0.,sky));
 vec3 glaze=vec3(.063,.091,.103)*(.047+haze)*(.236+rim*1.81);
 vec3 glint=vec3(.278,.314,.257)*visibility*spec*(.613+.383*detail);
+#ifdef CHAMBER
+  // Broad overhead return above a softer band of dark water.
+  float opening=smoothstep(.527,.811,sky);
+  float varnish=.16+2.71*rim;
+  glaze+=body*varnish*(.13+.87*opening)*vec3(.127,.151,.164);
+  glint*=1.+.697*body;
+#endif
 outgoingLight+=sunlight*(glaze+glint);
 if(uFrame.y>0.) {
   float direct=flood(-viewDir*mat3(viewMatrix))*min(2.4,9./(.31+distanceToEye*distanceToEye));
@@ -54,12 +82,22 @@ if(uFrame.y>0.) {
 }
 `
 
-export function illuminateBlade(shader,stipe) {
+export function illuminateBlade(shader,name) {
+  const stipe=name==='m07'||name==='m62'
+  const chamber=name==='m62',strap=name==='m61'
+  if(chamber || strap) {
+    // This interpolant follows the authored growth line. Read it
+    // before the current displaces the chamber and its blades.
+    const tissue=chamber?'position.y':'length(position-_hinge.xyz)'
+    shader.vertexShader='varying float vGrowth;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvGrowth='+tissue+';')
+  }
   const source=shader.fragmentShader
   const first=source.indexOf('#include <lights_physical_fragment>')
   const last=source.indexOf('#include <opaque_fragment>')
   if(first<0 || last<first) throw new Error('Unexpected shading model')
-  const kind=stipe?'#define STIPE\n':''
+  let kind=stipe?'#define STIPE\n':''
+  if(chamber || strap) kind+=(chamber?'#define CHAMBER':'#define STRAP')+'\nvarying float vGrowth;\n'
   shader.fragmentShader=source.slice(0,first).replace('void main() {',
     kind+'#include <shadowmask_pars_fragment>\nvoid main() {')+sheet+source.slice(last)
 }
