@@ -228,7 +228,10 @@ export class Library {
   }
 
   shelf(cold,depth,clearance,detail) {
-    if(detail && cold<.48 && depth<42 && clearance<30) this.shore.use(this.frame)
+    if(detail && cold<.48 && depth<42 && clearance<30) {
+      this.shore.use(this.frame)
+      this.sediment.use(this.frame)
+    }
     if(cold<.325 || depth>93 || clearance>39) return
     this.sediment.use(this.frame)
     if(cold>.48 && clearance<27) this.coast.use(this.frame)

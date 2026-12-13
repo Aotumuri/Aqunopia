@@ -1,0 +1,91 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { naturalBed, seedKey } from '../src/world/ocean.ts'
+import { ground } from '../src/world/ground.ts'
+import { nursery, type Plant } from '../src/world/garden.ts'
+import { crown, rings, sectors, stoneSeeds } from '../src/world/limestone.ts'
+import { ledges, settle, substrate } from '../src/world/settlement.ts'
+import { boundary, rooted } from '../src/world/colonies.ts'
+import { random } from '../src/core/random.ts'
+import { vec } from '../src/core/math.ts'
+import { garden } from '../src/geometry/garden.ts'
+import { type Geometry, STRIDE } from '../src/geometry/mesh.ts'
+
+// Exhaustive oracle using only the submitted Float32 triangle stream.
+// Ignore small encrustations beyond the base mesh.
+function ray(g:Geometry,x:number,z:number) {
+  const v=g.vertices
+  let top=-Infinity
+  for(let i=0;i<rings[0]*sectors[0]*6;i+=3) {
+    const a=STRIDE*g.indices[i],b=STRIDE*g.indices[i+1],c=STRIDE*g.indices[i+2]
+    const area=(u:number,w:number)=>(v[u]-x)*(v[w+2]-z)-(v[w]-x)*(v[u+2]-z)
+    const l=area(b,c),m=area(c,a),n=area(a,b)
+    if(Math.min(l,m,n)<0 && Math.max(l,m,n)>0) continue
+    if(Math.abs(l+m+n)>1e-11) top=Math.max(top,(l*v[a+1]+m*v[b+1]+n*v[c+1])/(l+m+n))
+  }
+  return top
+}
+
+test('indexed rock intersections find the upper triangle through overhangs',()=>{
+  for(const k of ['lip','crest','knoll'] as const) {
+    const seed=stoneSeeds[k],mesh=garden[k](0),rng=random(seed+46)
+    let inside=0
+    for(let i=0;i<90;i++) {
+      const x=rng()*2.42-1.21,z=rng()*2.42-1.21
+      const h=ray(mesh,x,z)
+      if(Number.isFinite(h)) inside++
+      const q=crown(seed,x,z)
+      assert(q===h || Math.abs(q-h)<.00002,k+' '+q+' instead of '+h)
+      const a=1.735,cos=Math.cos(a),sin=Math.sin(a)
+      const ledge={x:-3,y:-5,z:0,seed,size:2,c:cos,s:sin}
+      const actual=substrate(()=>-12,[ledge],-3+2*(cos*x+sin*z),2*(cos*z-sin*x))
+      assert(Math.abs(actual-Math.max(-12,-5+h*2))<.00004)
+    }
+    assert(inside>21 && inside<70)
+  }
+})
+
+test('opposite tile visits agree on foundations, loose fragments and solid anchors',()=>{
+  for(const title of ['Aqunopia','Kuroshio','Bora','Pacifica']) {
+    const seed=seedKey(title),bed=ground(naturalBed(seed))
+    const first=nursery(seed,bed),second=nursery(seed,bed)
+    const cells=[[-1,-1],[-1,0],[0,-1],[0,0]]
+    const plots=cells.map(([x,z])=>first.tile(x,z))
+    const reverse=[...cells].reverse().map(([x,z])=>second.tile(x,z)).reverse()
+    const rocks=ledges(plots)
+    let anchors=0,fragments=0,elevated=0
+    for(const [i,g] of plots.entries()) {
+      assert.deepEqual(g,reverse[i])
+      for(const a of g.items) {
+        for(const chip of a.debris??[]) {
+          const y=substrate(bed,rocks,chip.p.x,chip.p.z)
+          assert(Math.abs(chip.p.y+.031*chip.size-y)<1e-7)
+          fragments++
+        }
+        if(!rooted(a)) continue
+        anchors++
+        const {foot}=a
+        assert(foot)
+        const y=substrate(bed,rocks,a.p.x,a.p.z)
+        if(y-bed(a.p.x,a.p.z)>.075) elevated++
+        const height=(foot.p.y-y)/foot.size
+        assert(height>=-.014 && height<.19)
+        assert(Math.abs(foot.p.y-a.p.y)<.09*foot.size)
+        const hull=g.solids.filter(s=>s.p===a.p)
+        assert.deepEqual(hull,boundary(a)?[boundary(a)]:[])
+      }
+    }
+    assert(anchors>200 && elevated>=5 && fragments>400)
+  }
+})
+
+test('a ledge that cuts through a proposed anchor leaves no invisible blocker',()=>{
+  const plant:Plant={p:vec(0,-7,0),size:1,yaw:2,pitch:0,tone:1,model:'fan',phase:0,fixed:true,priority:0}
+  const solid=boundary(plant)!
+  const proposal={items:[plant],solids:[solid],lo:-8,hi:-5}
+  const g=settle(proposal,x=>x>.02?-4:-7,[])
+  assert.equal(g.items.length,0)
+  assert.equal(g.solids.length,0)
+  assert.equal(proposal.solids[0],solid)
+  assert.equal(proposal.items[0],plant)
+})

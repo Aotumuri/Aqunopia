@@ -1,32 +1,8 @@
 import { add, clamp, cross, madd, scale, PI, TAU, sub, tint, unit, vec, type Vec } from '../core/math.ts'
-import { noise, random } from '../core/random.ts'
+import { rings, sectors, surface } from '../world/limestone.ts'
+import { random } from '../core/random.ts'
 import { Mesh, Mat, STRIDE } from './mesh.ts'
 import { encrust } from './encrusting.ts'
-
-// Undercut bedding planes and cross joints cut across one another. Sample
-// the same displaced surface at every resolution and for all attachments.
-function surface(seed:number) {
-  const rng=random(seed)
-  const strike=.46*rng()-.23, inclination=.27*rng()-.16, band=rng()*TAU
-  return (u:number,v:number)=>{
-    const a=u*TAU, b=(v-.5)*PI
-    const x=Math.cos(a)*Math.cos(b), y=Math.sin(b), z=-Math.sin(a)*Math.cos(b)
-    const run=x+.39*z, depth=z-.43*x
-    const block=noise(seed,run+y*.46,depth-y*.37,.48)
-    const seam=noise(seed+7,run+y*.21,depth+.11*y,.217)
-    const pits=noise(seed+77,x-.48*y,z+y*.64,.091)
-    const bedding=y+strike*x+inclination*z+.094*block+.038*seam
-    const ledge=Math.sin(13.74*bedding+band+.24*seam)
-    const edge=Math.tanh(ledge*3)
-    const joint=Math.sin(8.22*run+band+1.73*y+1.18*seam+.21*pits)
-    const cleft=Math.exp(-15*joint*joint)*clamp(.39+.8*block)
-    const erosion=.139*block+.113*seam+.047*pits-.16*cleft
-    const shelf=.049*edge+.029*Math.sin(28*bedding+band+.85*pits)
-    const r=Math.pow(Math.max(.0,Math.cos(b)),.78)*(.941+erosion+shelf)
-    const h=.672*y+.041*block+.046*seam+.027*pits-.026*edge
-    return vec(Math.cos(a)*r+.074*y,h,-Math.sin(a)*r*.933+.043*y)
-  }
-}
 
 function nodules(mesh:Mesh,rock:(u:number,v:number)=>Vec,seed:number,lod:number) {
   if(lod===2) return
@@ -50,7 +26,7 @@ function nodules(mesh:Mesh,rock:(u:number,v:number)=>Vec,seed:number,lod:number)
 export function karst(lod:number,seed:number) {
   const rock=surface(seed)
   const mesh=new Mesh()
-  const rows=[46,22,9][lod], cols=[80,34,14][lod]
+  const rows=rings[lod], cols=sectors[lod]
   mesh.patch(cols,rows,rock,[.59,.524,.499],Mat.stone,{wrap:true})
   const a=mesh.vertices
   const point=(i:number,j:number)=>{

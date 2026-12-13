@@ -75,6 +75,11 @@ export class Grove {
         if (!plant.fixed && plant.priority>quality.density && d2>144) continue
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
+        if(plant.foot) batches.add(plant.foot,fade,plant.foot.size*.556)
+        if(plant.debris && d2<400) {
+          const factor=fade*(1-smooth(169,400,d2))
+          for(const chip of plant.debris) batches.add(chip,factor,chip.size*.585)
+        }
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
           fronds(r,plant,fade,growth) || colony(r,plant,fade*growth,d2)

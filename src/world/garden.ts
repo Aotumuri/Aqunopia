@@ -3,6 +3,7 @@ import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
+import { ledges, settle } from './settlement.ts'
 import { boundary } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
 
@@ -10,6 +11,8 @@ export interface Plant extends Instance {
   priority: number
   fixed: boolean
   understory?: boolean
+  foot?: Instance
+  debris?: Instance[]
 }
 
 export interface Garden {
@@ -175,15 +178,20 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
     drafts.set(key,candidate)
     return candidate
   }
+  let stones:ReturnType<typeof ledges>|undefined
   function tile(x:number,z:number) {
-    const garden=lookup(x,z)
+    let garden=lookup(x,z)
+    if((x===-1 || x===0) && (z===-1 || z===0)) {
+      stones??=ledges([lookup(-1,-1),lookup(-1,0),lookup(0,-1),lookup(0,0)])
+      garden=settle(garden,bed,stones)
+    }
     const hidden=new Set<Vec>()
     for(const p of garden.items) if(p.model==='basket' && sheltered(p,lookup)) hidden.add(p.p)
     if(!hidden.size) return garden
     return {...garden,items:garden.items.filter(o=>!hidden.has(o.p)),
       solids:garden.solids.filter(o=>!hidden.has(o.p))}
   }
-  return {tile,clear:()=>drafts.clear()}
+  return {tile,clear:()=>{drafts.clear();stones=undefined}}
 }
 
 export function growTile(seed:number,bed:Bed,x:number,z:number,excluded?:PlantFilter) {

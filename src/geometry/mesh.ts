@@ -5,7 +5,7 @@ export const STRIDE = 14
 export const Mat = {
   sand: 0, stone: 1, coral: 2, leaf: 3, shell: 4, skin: 5, fin: 6, eye: 7,
   wing: 8, mantle: 9, porcelain: 10, metal: 11, patina: 12, pearl: 13,
-  glass: 14, fabric: 15, plankton: 16, reed: 17, fluke: 18, pack: 19, grass: 20,
+  glass: 14, fabric: 15, plankton: 16, reed: 17, fluke: 18, pack: 19, grass: 20, carbonate: 21,
 } as const
 
 export interface Geometry {

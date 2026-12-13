@@ -20,7 +20,7 @@ const morphs: Readonly<Record<string,readonly [number,Tint]>>={
   violet:[10,[.46,.94,5.04]],
 }
 
-function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
+export function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
 
 export function outcrop(p:Vec,phase:number) {
   if(!inShelf(p)) return 'limestone'
@@ -31,6 +31,10 @@ const fields:Record<number,keyof typeof profiles>={
   10:'branch',20:'fan',30:'sponge',210:'ochre',40:'whorl',50:'lobe',140:'basket',
 }
 const expansion=(base:number)=>base===40 ? 1.27 : 1
+
+export function rooted(plant:Plant) {
+  return inShelf(plant.p) && plant.model!=='basket' && !!morphs[plant.model]
+}
 
 function family(model:string,phase:number) {
   if(model==='sponge' && ((phase>1.71 && phase<3.59) || phase>5.48)) return 210

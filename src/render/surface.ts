@@ -187,6 +187,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
   if (vMat==0 || vMat==1) {
     return bottom(p,n,gloss)
       * (vMat==0 ? vec3(1.025,.964,.965) : vec3(1.));
+  } else if (vMat==21) {
+    return carbonate(p,n,gloss);
   } else if (vMat==2 || vMat==4) {
     vec4 a = texture(uAtlas,q*cycles(1.77));
     float pore = length(fract(q*46.+a.rg*.82)-.5);
@@ -261,6 +263,12 @@ void main() {
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
+  if(vMat==21) light+=day*falloff*vec3(.096,.097,.089);
+  if(vMat==1) {
+    // Diffuse return from the pale bed under overhangs.
+    float shelf=(1.-smoothstep(.31,.52,uZone.x))*(1.-smoothstep(19.,39.,h));
+    light+=shelf*day*falloff*vec3(.208,.177,.129)*(.524+.776*(1.-up));
+  }
   if(vMat==20) {
     float transmitted=max(.0,dot(-n,uSun))*(1.-occlusion*.66);
     light+=vec3(.726,.918,.431)*day*falloff*(.244+.647*transmitted);

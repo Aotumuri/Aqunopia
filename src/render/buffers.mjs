@@ -9,7 +9,7 @@ const attributes=['point','normal','albedo','info','flex']
 function rigid(vertices) {
   for(let i=9;i<vertices.length;i+=STRIDE) {
     const m=vertices[i]
-    if(m!==Mat.stone && m!==Mat.sand && m!==Mat.coral && m!==Mat.shell &&
+    if(m!==Mat.stone && m!==Mat.carbonate && m!==Mat.sand && m!==Mat.coral && m!==Mat.shell &&
       !(m>=Mat.porcelain && m<=Mat.plankton)) return false
   }
   return true

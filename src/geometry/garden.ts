@@ -2,6 +2,9 @@ import { add, clamp, offset, PI, TAU, tint, vec, type Color, type Vec } from '..
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { seagrass } from './seagrass.ts'
+import { breccia } from './breccia.ts'
+import { carbonate } from './carbonate.ts'
+import { stoneSeeds } from '../world/limestone.ts'
 import { karst } from './karst.ts'
 import { encrust } from './encrusting.ts'
 import { oval, pipe, polar } from './shapes.ts'
@@ -129,9 +132,15 @@ function bells(lod: number) {
 }
 
 export const garden = {
-  crest: (lod: number)=>karst(lod,946),
-  lip: (lod: number)=>karst(lod,226),
-  knoll: (lod: number)=>karst(lod,708),
+  hash: (lod:number)=>breccia(lod,238),
+  chip: (lod:number)=>breccia(lod,685),
+  gravel: (lod:number)=>breccia(lod,633),
+  rubble: (lod: number)=>carbonate(lod,523),
+  spur: (lod: number)=>carbonate(lod,714),
+  talus: (lod: number)=>carbonate(lod,821),
+  crest: (lod: number)=>karst(lod,stoneSeeds.crest),
+  lip: (lod: number)=>karst(lod,stoneSeeds.lip),
+  knoll: (lod: number)=>karst(lod,stoneSeeds.knoll),
   boulder: (lod: number)=>crag(lod,392,false),
   limestone: (lod: number)=>crag(lod,392,false,true),
   pillar: (lod: number)=>crag(lod,512,true),
