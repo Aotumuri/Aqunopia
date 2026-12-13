@@ -13,7 +13,7 @@ const approved=Array.from(registry(readFileSync(manifest,'utf8')),([id,sha256])=
   id,sha256,share:tubeFamilies.has(Math.floor(id/10)),source:new URL(id+'.glb',manifest),
 }))
 const coast=JSON.parse(readFileSync(new URL('coast.json',manifest),'utf8'))
-assert(Array.isArray(coast) && coast.length===8 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
+assert(Array.isArray(coast) && coast.length===10 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
 const extensions=new Set([
   'EXT_meshopt_compression','KHR_mesh_quantization','KHR_texture_transform',
   'KHR_materials_emissive_strength','KHR_materials_ior','KHR_materials_specular',
@@ -132,14 +132,17 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
       return include(name,'.png',png)
     })
   }
-  const rocks=await Promise.all(coast.map(async(sha256,i)=>{
+  // The first uncombined normal and roughness pairs stay available as
+  // authoring references. Neither edition loads them.
+  const rocks=await Promise.all([0,8,3,9,6,7].map(async i=>{
+    const sha256=coast[i]
     const data=await checked({sha256,source:new URL('r'+i+'.jpg',manifest)})
     checkSurface(data)
     return include('r'+i,'.jpg',data)
   }))
-  urls.coast=rocks.slice(0,3)
-  urls.sediment=rocks.slice(3,6)
-  urls.shore=rocks.slice(6)
+  urls.coast=rocks.slice(0,2)
+  urls.sediment=rocks.slice(2,4)
+  urls.shore=rocks.slice(4)
   const field=await checked({source:new URL('f0.jpg',manifest),
     sha256:'f97bd4a0b94436e0cdd3675b320695f6f6cfbe2b1eadba6d9f4204a2adad430e'})
   checkSurface(field)

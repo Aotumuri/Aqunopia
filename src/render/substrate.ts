@@ -32,13 +32,12 @@ vec3 weathered(vec3 p,inout vec3 n,inout float gloss,vec3 color,float size,float
   vec2 a=vec2(s.z,-s.y),b=s.xz,c=vec2(s.x,-s.y);
   vec3 grain=sqrt(w.x*texture(uSedimentColor,a).rgb+w.y*texture(uSedimentColor,b).rgb
     +w.z*texture(uSedimentColor,c).rgb);
-  vec2 yz=texture(uSedimentNormal,a).rg*2.-1.;
-  vec2 xz=texture(uSedimentNormal,b).rg*2.-1.;
-  vec2 xy=texture(uSedimentNormal,c).rg*2.-1.;
+  vec3 left=texture(uSedimentRelief,a).rgb,top=texture(uSedimentRelief,b).rgb;
+  vec3 front=texture(uSedimentRelief,c).rgb;
+  vec2 yz=left.rg*2.-1.,xz=top.rg*2.-1.,xy=front.rg*2.-1.;
   vec3 bump=w.x*vec3(0.,yz.y,yz.x)+w.y*vec3(xz.x,0.,-xz.y)+w.z*vec3(xy,0.);
   n=normalize(n+blend*(bump-n*dot(n,bump))*1.32);
-  float rough=w.x*texture(uSedimentRough,a).r+w.y*texture(uSedimentRough,b).r
-    +w.z*texture(uSedimentRough,c).r;
+  float rough=dot(w,vec3(left.b,top.b,front.b));
   gloss=mix(gloss,.145*(1.-rough),blend);
   vec3 worn=grain*vec3(1.,1.028,1.093);
   return mix(color,worn*(.423+.941*color),blend);

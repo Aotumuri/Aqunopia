@@ -2,7 +2,7 @@
 // The rows of a decoded JPEG run downward. Project the GL normals back
 // into the three world planes, then remove their normal component.
 export const coastalRock=`
-uniform sampler2D uCoastColor,uCoastNormal,uCoastRough;
+uniform sampler2D uCoastColor,uCoastRelief;
 uniform float uCoast;
 vec3 outcrop(vec3 p,inout vec3 n,inout float rough,float amount) {
   vec3 w=n*n;
@@ -13,13 +13,12 @@ vec3 outcrop(vec3 p,inout vec3 n,inout float rough,float amount) {
   vec2 xy=vec2(q.x,-q.y);
   vec3 base=texture(uCoastColor,yz).rgb*w.x+texture(uCoastColor,q.xz).rgb*w.y
     +texture(uCoastColor,xy).rgb*w.z;
-  vec2 a=texture(uCoastNormal,yz).rg*2.-1.;
-  vec2 b=texture(uCoastNormal,q.xz).rg*2.-1.;
-  vec2 c=texture(uCoastNormal,xy).rg*2.-1.;
+  vec3 left=texture(uCoastRelief,yz).rgb,top=texture(uCoastRelief,q.xz).rgb;
+  vec3 front=texture(uCoastRelief,xy).rgb;
+  vec2 a=left.rg*2.-1.,b=top.rg*2.-1.,c=front.rg*2.-1.;
   vec3 slope=vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,-b.y)*w.y+vec3(c,0.)*w.z;
   n=normalize(n+(slope-n*dot(slope,n))*amount*1.43);
-  float coarse=texture(uCoastRough,yz).r*w.x+texture(uCoastRough,q.xz).r*w.y
-    +texture(uCoastRough,xy).r*w.z;
+  float coarse=dot(w,vec3(left.b,top.b,front.b));
   rough=mix(rough,clamp(coarse,.35,.98),amount);
   return base;
 }
@@ -29,7 +28,7 @@ vec3 outcrop(vec3 p,inout vec3 n,inout float rough,float amount) {
 // survive in the channels between patches. Tile direction changes with
 // the cross-slope current rather than following each terrain mesh.
 export const rubble=`
-uniform sampler2D uSedimentColor,uSedimentNormal,uSedimentRough;
+uniform sampler2D uSedimentColor,uSedimentRelief;
 uniform float uSediment;
 uniform sampler2D uShoreColor,uShoreRelief;
 uniform float uShore;
@@ -65,8 +64,9 @@ vec3 scree(vec3 p,vec3 color,inout vec3 n,inout float gloss,vec4 a,vec4 b,vec4 c
   vec2 st=p.xz*cycles(.319)+vec2(-p.z,p.x)*cycles(.113)+.071*a.rg;
   float access=fragmentsAt(a,b,c);
   vec3 chips=texture(uSedimentColor,st).rgb;
-  vec2 slope=texture(uSedimentNormal,st).rg*2.-1.;
-  float coarse=texture(uSedimentRough,st).r;
+  vec3 relief=texture(uSedimentRelief,st).rgb;
+  vec2 slope=relief.rg*2.-1.;
+  float coarse=relief.b;
   float exposed=access*smoothstep(.26,.78,n.y);
   float amount=shore*exposed*(1.-.92*rock)*(1.-smoothstep(55.,81.,depth));
   if(vMat==0) {

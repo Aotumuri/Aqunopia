@@ -44,9 +44,10 @@ permit modification, redistribution in source repositories, commercial use
 and web delivery without mandatory attribution. These credits are voluntary.
 The 1024×1024 color, OpenGL normal and roughness scans retain their resolution.
 We recompressed each JPEG without metadata or chroma subsampling. The original
-scans are linked below. Only the derived JPEGs are shipped.
+scans are linked below. We ship the color maps r0 and r3 with the packed
+maps listed below. r1, r2, r4 and r5 are retained as comparison inputs.
 
-| Source | Original SHA-256 | Asset | Distributed SHA-256 |
+| Source | Original SHA-256 | Asset | Derived SHA-256 |
 | --- | --- | --- | --- |
 | [seaside_rock_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/seaside_rock/seaside_rock_diff_1k.jpg) | `7e1f1ce252c30d36fe442fcc529183b87cad112d26f6f656705172128efd936e` | r0 | `737a0a6c268aa9f6b53b93c190a1a9ea3626376a9a6fb277f3efadc6c638757e` |
 | [seaside_rock_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/seaside_rock/seaside_rock_nor_gl_1k.jpg) | `a08c85d5c5b57484892ecfc0569512ecfd75d4e499a15bc142779aaf61d8d6a7` | r1 | `827c04f171ecd54346265d1452607bd37a8772c30f7884d3e2da0d8893e02052` |
@@ -54,6 +55,16 @@ scans are linked below. Only the derived JPEGs are shipped.
 | [rocks_ground_06_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_diff_1k.jpg) | `ea41cf6eef931346e43071a2ec7c1fced87e1e42eee565fe5600484fdcfe2b06` | r3 | `bda7121e8b37940098e1b1865bb3d166664c325dc19aab709357d1e23acba392` |
 | [rocks_ground_06_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_nor_gl_1k.jpg) | `9dd8e0ef4e845290d44b7007ea257330a971eda51f11be16dbc5aa8c5583e3ac` | r4 | `548c25a365edefcf4b1325ae146651529da49f02176edd6f780a83af10a95b04` |
 | [rocks_ground_06_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_rough_1k.jpg) | `cd61be42e46dc8db5a35d83b6d721607e63da066191318cf0687a60a21f587ef` | r5 | `10faf09786a5935d7949896417fa7e3e0ae08d5b24975df7f4a4d7a0cc20e38f` |
+
+The original normal and roughness scans above are also the inputs to
+`art/stone.mjs`. It stores normal X and Y in red and green, roughness in
+blue, at 1024 × 1024 without chroma subsampling or metadata. These
+derivatives use the same CC0 terms and credits.
+
+| Shipped map | Sources | SHA-256 |
+| --- | --- | --- |
+| r8 | Seaside Rock normal and roughness | `748dbfe77ac515e23c10e0baa06db69b27be7a6568c7ffbc6d3a0ef052a03f7c` |
+| r9 | Rocks Ground 06 normal and roughness | `6086efc31b40cbe83e0d8d92ade99d51bacfa565c62c7a7baae4442d78921727` |
 
 [**Coast Sand 04**](https://polyhaven.com/a/coast_sand_04) by **Dario Barresi**
 (processing) and **Rob Tuytel** (photography and processing), Poly Haven.
