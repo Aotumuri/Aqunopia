@@ -1,6 +1,8 @@
 import { dist2, smooth, vec, type Vec } from '../core/math.ts'
 import { frozen } from './frost.ts'
 import { forestPlant, frondLength, fronds } from './kelp.ts'
+import { core, screens, type CoreList } from './umbra.ts'
+import { bushes, type Bush } from './pocillopora.ts'
 import { colony, outcrop } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
 import { nursery, type Garden, type Plant, type PlantFilter } from './garden.ts'
@@ -8,7 +10,7 @@ import type { Obstacles } from './solids.ts'
 import type { Batches } from '../render/batches.ts'
 import type { Quality } from '../render/quality.ts'
 
-type Cell = { garden: Garden, mid: Vec, radius: number, release: () => void }
+type Cell = { garden: Garden, rocks:CoreList, mid: Vec, radius: number, release: () => void }
 export class Grove {
   tiles = new Map<string,Cell>()
   seed: number
@@ -16,6 +18,7 @@ export class Grove {
   obstacles: Obstacles
   grow: ReturnType<typeof nursery>
   nearest: Plant[] = []
+  visibleBushes:Bush[]=[]
 
   constructor(seed: number, bed: Bed, obstacles: Obstacles, filter?: PlantFilter) {
     this.seed = seed
@@ -38,7 +41,12 @@ export class Grove {
       const {lo,hi} = garden
       const mid = vec((x+.5)*TILE, garden.items.length ? (lo+hi)*.5 : 0,(z+.5)*TILE)
       const radius = Math.hypot(TILE*.79,(hi-lo)*.5)
-      this.tiles.set(k,{garden,mid,radius,release:this.obstacles.include(garden.solids)})
+      const rocks:CoreList=[]
+      for(const item of garden.items) {
+        const stone=core(item)
+        if(stone) rocks.push(stone)
+      }
+      this.tiles.set(k,{garden,rocks,mid,radius,release:this.obstacles.include(garden.solids)})
       if (d>41) break
     }
     for (const [k,cell] of this.tiles) if (Math.hypot(cell.mid.x-eye.x,cell.mid.z-eye.z)>110) {
@@ -65,6 +73,10 @@ export class Grove {
   draw(batches: Batches, quality: Quality, time: number) {
     const {r} = batches
     this.nearest.length = 0
+    this.visibleBushes.length=0
+    const rocks:CoreList=[]
+    for(const cell of this.tiles.values()) if(cell.rocks.length) rocks.push(...cell.rocks)
+    const cones=screens(rocks,r)
     for (const {mid,radius,garden} of this.tiles.values()) {
       if (!garden.items.length || !(r.visible(mid,radius) || r.casts(mid,radius))) continue
       for (const plant of garden.items) {
@@ -75,6 +87,7 @@ export class Grove {
         if (!plant.fixed && plant.priority>quality.density && d2>144) continue
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
+        if(plant.bushes) bushes(r,plant.bushes,fade,cones,this.visibleBushes)
         if(plant.foot) batches.add(plant.foot,fade,plant.foot.size*.556)
         if(plant.debris && d2<400) {
           const factor=fade*(1-smooth(169,400,d2))

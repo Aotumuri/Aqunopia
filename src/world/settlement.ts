@@ -2,6 +2,7 @@ import { TAU, vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { crown, stoneSeeds } from './limestone.ts'
+import { footholds } from './pocillopora.ts'
 import { boundary, outcrop, rooted } from './colonies.ts'
 import { ellipsoid } from './solids.ts'
 import type { Bed } from './ocean.ts'
@@ -110,7 +111,15 @@ export function settle(input:Garden,bed:Bed,stones:Ledge[]):Garden {
   let hi=input.hi
   for(const raw of input.items) {
     if(!old.has(raw.p)) {
-      items.push(raw.model==='boulder'?{...raw,debris:debris(raw,bed,stones)}:raw)
+      if(raw.model!=='boulder') items.push(raw)
+      else {
+        const bushes=footholds(raw,bed)
+        for(const b of bushes) {
+          const r=b.size*.219
+          solids.push(ellipsoid(b.center,vec(r,r,r)))
+        }
+        items.push({...raw,debris:debris(raw,bed,stones),bushes})
+      }
       continue
     }
     const a=footing(raw,bed,stones)

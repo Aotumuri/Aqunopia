@@ -1,0 +1,86 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
+import { sculpture } from '../art/bounds.mjs'
+import { vec, distance, madd } from '../src/core/math.ts'
+import { garden } from '../src/geometry/garden.ts'
+import { STRIDE } from '../src/geometry/mesh.ts'
+import { core, hidden, screens, upright } from '../src/world/umbra.ts'
+import { crown, outermost, rings, sectors, stoneSeeds } from '../src/world/limestone.ts'
+import { bushes, footholds } from '../src/world/pocillopora.ts'
+import { facet, separation } from '../src/world/solids.ts'
+import type { Renderer } from '../src/render/renderer.ts'
+import type { Plant } from '../src/world/garden.ts'
+
+const ledge=(phase:number):Plant=>({
+  p:vec(0,-7,0),model:'boulder',size:1,fixed:true,priority:0,tone:1,phase,yaw:.5,pitch:0,
+})
+const family=[['crest',1],['lip',3],['knoll',5]] as const
+
+test('each occluder fits inside every rendered layer of the continuous rock',()=>{
+  for(const [name,phase] of family) {
+    const {radius}=core(ledge(phase))!
+    for(let lod=0;lod<3;lod++) {
+      const {vertices:v,indices:t}=garden[name](lod)
+      function point(i:number) {
+        const k=t[i]*STRIDE
+        return vec(v[k],v[k+1]/upright,v[k+2])
+      }
+      for(let i=0;i<rings[lod]*sectors[lod]*6;i+=3) {
+        const triangle=facet(point(i),point(i+1),point(i+2))
+        assert(separation(triangle,vec())>radius,name+' core escaped its surface')
+      }
+    }
+  }
+})
+
+test('oblique settlement rays agree with vertical coverage of the same geometry',()=>{
+  for(const seed of Object.values(stoneSeeds)) {
+    for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++) {
+      const x=i*.134+.017,z=j*.142+.021,y=crown(seed,x,z)
+      const height=outermost(seed,vec(x,-1,z),vec(0,1,0),2)
+      if(!isFinite(y)) assert.equal(height,0)
+      else assert(Math.abs((height-1)-y)<1e-7)
+    }
+  }
+})
+
+test('a tilted colony sits on its axis and every detail fits the same sphere',async()=>{
+  await MeshoptDecoder.ready
+  for(const id of [220,221,222]) {
+    let count=0
+    sculpture(id,(x:number,y:number,z:number)=>{
+      assert(Math.hypot(x,y-.096,z)<.219)
+      count++
+    })
+    assert(count>500)
+  }
+  for(const [,phase] of family) {
+    const list=footholds(ledge(phase),()=>-7)
+    assert(list.length>1)
+    for(const b of list) {
+      const c=Math.sin(b.pitch)
+      const axis=vec(c*Math.sin(b.yaw),Math.cos(b.pitch),c*Math.cos(b.yaw))
+      assert(distance(b.center,madd(b.p,axis,.096*b.size))<1e-8)
+    }
+  }
+})
+
+test('a hidden bush still casts but does not enter the observer list',()=>{
+  const eye=vec(0,0,4),records:boolean[]=[]
+  const r={eye,canvas:{height:810},sy:.77,visible:()=>true,casts:()=>true,
+    assets:{instance:(...args:unknown[])=>{records.push(Boolean(args.at(-1)));return true}}} as unknown as Renderer
+  const cones=screens([{p:vec(),radius:1}],r)
+  assert(hidden(cones,vec(0,0,-1),.17))
+  assert(!hidden(cones,vec(0,0,.5),.07))
+  assert(!hidden(cones,vec(1.2,0,-1),.2))
+  const list=[-1,1].map(z=>({p:vec(0,0,z),center:vec(0,.096,z),size:1,yaw:0,pitch:0,color:[1,1,1] as const}))
+  const seen:typeof list=[]
+  bushes(r,list,1,cones,seen)
+  assert.deepEqual(records,[true,false])
+  assert.deepEqual(seen,[list[1]])
+  r.assets.instance=()=>false
+  seen.length=0
+  bushes(r,list,1,cones,seen)
+  assert.equal(seen.length,0,'no observation of a pending asset')
+})

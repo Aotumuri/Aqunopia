@@ -3,6 +3,7 @@ import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
+import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
 import { boundary } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
@@ -13,6 +14,7 @@ export interface Plant extends Instance {
   understory?: boolean
   foot?: Instance
   debris?: Instance[]
+  bushes?: Bush[]
 }
 
 export interface Garden {

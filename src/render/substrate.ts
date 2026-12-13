@@ -22,12 +22,9 @@ vec3 carved(vec3 p,vec3 n,float height) {
 
 // Metre-scale faces share shell fragments with the loose rubble. Keep
 // chip normals in their world planes even along an undercut or a corner.
-vec3 weathered(vec3 p,inout vec3 n,inout float gloss,vec3 color,float size,float weight) {
+vec3 weathered(vec3 p,vec3 w,inout vec3 n,inout float gloss,vec3 color,float size,float weight) {
   if(uSediment<=0. || weight<=0. || length(vPoint)>21.) return color;
   float blend=weight*uSediment*(1.-smoothstep(10.,21.,length(vPoint)));
-  vec3 w=n*n;
-  w*=w;
-  w/=max(dot(w,vec3(1.)),.0001);
   vec3 s=p*size;
   vec2 a=vec2(s.z,-s.y),b=s.xz,c=vec2(s.x,-s.y);
   vec3 grain=sqrt(w.x*texture(uSedimentColor,a).rgb+w.y*texture(uSedimentColor,b).rgb
@@ -61,11 +58,15 @@ vec3 carbonate(vec3 p, inout vec3 n, inout float gloss) {
   n=carved(p,n,relief);
   gloss=.039;
   c*=.632+.467*b.g+.135*b.a-.075*pits-.263*stain;
-  return weathered(p,n,gloss,c,cycles(1.36),.84);
+  return weathered(p,w,n,gloss,c,cycles(1.36),.84);
 }
 
 vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
-  vec3 weights=n*n;
+  // Anchor projection to the triangle plane as well as the smooth
+  // vertex field. Microrelief must not alter the choice of UV plane.
+  vec3 facet=cross(dFdx(vPoint),dFdy(vPoint));
+  facet*=inversesqrt(max(dot(facet,facet),1e-19));
+  vec3 weights=mix(n*n,facet*facet,vMat==1?.473:0.);
   weights*=weights;
   weights/=max(dot(weights,vec3(1.)),.001);
   vec4 a=strata(p*cycles(.143),weights);
@@ -104,7 +105,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
 
   // Warm limestone, iron-stained partings, exposed chalk and crustose
   // algae. A sloping bed catches sediment on the upward faces.
-  float grain=.52*b.r+.29*c.g+.19*c.a;
+  float grain=.52*b.r+.384*c.g+.096*c.r;
   float pits=smoothstep(.56,.81,grain+.18*(a.g-.53));
   float lip=smoothstep(.44,.62,grain)*(1.-pits);
   float band=abs(fract(p.y*1.93+.74*a.g+.61*b.r+.215*c.r+.11*sin(p.x*wave(.47)))-.5);
@@ -120,7 +121,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   mineral*=.536+.38*c.g+.32*c.a+.21*lip-.158*seam-.39*pits;
   mineral+=vec3(.133,.122,.102)*smoothstep(.72,.93,n.y+.51*(b.g-.5))*(1.-wine);
   float depthField=.064*a.g+.042*b.r+.023*b.g+.019*c.r+.007*c.g
-    -.029*pits+.006*lip-.012*seam+.00093*c.a;
+    -.018*pits+.004*lip-.009*seam+.00024*c.a;
   float sandy=dunes+.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
   n=carved(p,n,mix(sandy,depthField,rock));
   gloss=mix(.015,.036,rock);
@@ -128,7 +129,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   if(vMat==1 && uShore>0.) {
     float warm=(1.-smoothstep(.27,.47,uZone.x))*(1.-smoothstep(20.,38.,depth));
     color=mix(color,color*1.12+vec3(.061,.045,.037),warm);
-    color=weathered(p,n,gloss,color,cycles(.63),.791*warm);
+    color=weathered(p,weights,n,gloss,color,cycles(.63),.84*warm);
   }
   if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock);
   return scree(p,color,n,gloss,a,b,c,rock);

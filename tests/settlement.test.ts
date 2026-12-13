@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { naturalBed, seedKey } from '../src/world/ocean.ts'
 import { ground } from '../src/world/ground.ts'
 import { nursery, type Plant } from '../src/world/garden.ts'
-import { crown, rings, sectors, stoneSeeds } from '../src/world/limestone.ts'
+import { crown, stoneSeeds } from '../src/world/limestone.ts'
 import { ledges, settle, substrate } from '../src/world/settlement.ts'
 import { boundary, rooted } from '../src/world/colonies.ts'
 import { random } from '../src/core/random.ts'
@@ -12,11 +12,11 @@ import { garden } from '../src/geometry/garden.ts'
 import { type Geometry, STRIDE } from '../src/geometry/mesh.ts'
 
 // Exhaustive oracle using only the submitted Float32 triangle stream.
-// Ignore small encrustations beyond the base mesh.
+// Include the scattered nodules that protrude above the main surface.
 function ray(g:Geometry,x:number,z:number) {
   const v=g.vertices
   let top=-Infinity
-  for(let i=0;i<rings[0]*sectors[0]*6;i+=3) {
+  for(let i=0;i<g.indices.length;i+=3) {
     const a=STRIDE*g.indices[i],b=STRIDE*g.indices[i+1],c=STRIDE*g.indices[i+2]
     const area=(u:number,w:number)=>(v[u]-x)*(v[w+2]-z)-(v[w]-x)*(v[u+2]-z)
     const l=area(b,c),m=area(c,a),n=area(a,b)

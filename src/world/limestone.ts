@@ -1,4 +1,4 @@
-import { clamp, PI, TAU, vec, type Vec } from '../core/math.ts'
+import { clamp, cross, dot, madd, PI, sub, TAU, unit, vec, type Vec } from '../core/math.ts'
 import { noise, random } from '../core/random.ts'
 
 export const stoneSeeds={crest:946,lip:226,knoll:708}
@@ -30,6 +30,26 @@ export function surface(seed:number) {
   }
 }
 
+export function* nodules(rock:(u:number,v:number)=>Vec,seed:number,lod:number) {
+  if(lod===2) return
+  const rng=random(seed+63)
+  for(let j=0;j<(lod?11:32);j++) {
+    const u=rng(), v=.42+rng()*.439
+    const p=rock(u,v)
+    const n=unit(p)
+    const x=unit(cross(n,vec(0,1,0))), y=cross(x,n)
+    const r=.036+.142*rng()
+    const phase=rng()*TAU
+    const shape=(a:number,b:number)=>{
+      const t=TAU*a, pitch=(b-.5)*PI
+      const rim=r*Math.cos(pitch)*(1+.266*Math.sin(3*t+phase)+.142*Math.sin(7*t+b*4))
+      const face=madd(madd(p,x,rim*Math.cos(t)),y,rim*.67*Math.sin(t))
+      return madd(face,n,r*(.59*Math.sin(pitch)-.19+.117*Math.cos(t*4+phase)*Math.cos(pitch)))
+    }
+    yield {shape,cols:lod?7:13,rows:lod?4:7,light:.68+.43*rng()}
+  }
+}
+
 // The upper intersection of a vertical line with the same two triangles
 // per sector as Mesh.patch. Index in local XZ once per distinct outcrop.
 const bins=32
@@ -46,24 +66,46 @@ function index(seed:number) {
     const x1=band(Math.max(p.x,q.x,r.x)),z1=band(Math.max(p.z,q.z,r.z))
     for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++) cells[i+j*bins].push(a,b,c)
   }
-  for(let j=0;j<=m;j++) for(let i=0;i<=n;i++) {
-    const k=points.length
-    points.push(rock(i/n,j/m))
-    if(i && j) {
-      triangle(k-n-2,k-n-1,k)
-      triangle(k-n-2,k,k-1)
+  function patch(cols:number,rows:number,shape:typeof rock) {
+    for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
+      const k=points.length
+      points.push(shape(i/cols,j/rows))
+      if(i && j) {
+        triangle(k-cols-2,k-cols-1,k)
+        triangle(k-cols-2,k,k-1)
+      }
     }
   }
+  patch(n,m,rock)
+  for(const {cols,rows,shape} of nodules(rock,seed,0)) patch(cols,rows,shape)
   return {points,cells}
 }
 
-export function crown(seed:number,x:number,z:number) {
+function indexed(seed:number) {
   let shape=sections.get(seed)
   if(!shape) {
     shape=index(seed)
     sections.set(seed,shape)
   }
-  const {cells,points}=shape
+  return shape
+}
+
+// Interpolate on the exact diagonal of the drawn grid. A vertical
+// projection cannot reach the shaded front of an undercut.
+export function faceAt(seed:number,u:number,v:number) {
+  const {points}=indexed(seed)
+  const n=sectors[0],m=rings[0],x=(u-Math.floor(u))*n,y=clamp(v)*m
+  const i=Math.min(n-1,Math.floor(x)),j=Math.min(m-1,Math.floor(y))
+  const a=i+(n+1)*j
+  const dx=x-i,dy=y-j,base=points[a]
+  const right=points[dx>=dy?a+1:a+n+2],left=points[dx>=dy?a+n+2:a+n+1]
+  const r=sub(right,base),l=sub(left,base)
+  const p=madd(madd(base,r,dx>=dy?dx-dy:dx),l,dx>=dy?dy:dy-dx)
+  return {p,n:unit(cross(r,l))}
+}
+
+export function crown(seed:number,x:number,z:number) {
+  const {cells,points}=indexed(seed)
   const list=cells[band(x)+bins*band(z)]
   let y=-Infinity
   for(let i=0;i<list.length;i+=3) {
@@ -78,4 +120,30 @@ export function crown(seed:number,x:number,z:number) {
     if(v>=0 && u+v<=1) y=Math.max(y,a.y+(b.y-a.y)*u+(c.y-a.y)*v)
   }
   return y
+}
+
+// The farthest hit along an attachment axis, in rock-local metres.
+// Restrict the triangle search to the footprint of the short segment.
+export function outermost(seed:number,p:Vec,d:Vec,reach:number) {
+  const {cells,points}=indexed(seed)
+  const q=madd(p,d,reach)
+  const x0=band(Math.min(p.x,q.x)),x1=band(Math.max(p.x,q.x))
+  const z0=band(Math.min(p.z,q.z)),z1=band(Math.max(p.z,q.z))
+  let edge=0
+  for(let x=x0;x<=x1;x++) for(let z=z0;z<=z1;z++) {
+    const list=cells[x+bins*z]
+    for(let i=0;i<list.length;i+=3) {
+      const a=points[list[i]]
+      const e=sub(points[list[i+1]],a),f=sub(points[list[i+2]],a)
+      const h=cross(d,f),det=dot(e,h)
+      if(Math.abs(det)<1e-11) continue
+      const t=sub(p,a),u=dot(t,h)/det
+      if(u<0 || u>1) continue
+      const k=cross(t,e),v=dot(d,k)/det
+      if(v<0 || u+v>1) continue
+      const length=dot(f,k)/det
+      if(length>edge && length<=reach) edge=length
+    }
+  }
+  return edge
 }

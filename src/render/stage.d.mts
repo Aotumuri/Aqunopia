@@ -37,7 +37,7 @@ export class Stage {
     readonly pending: number, readonly requests: number, readonly failures: number
     readonly school: ReadonlyArray<{id:number}>
     readonly instances: ReadonlyArray<{id:number}>
-    instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number): boolean
+    instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number,shadowOnly?:boolean): boolean
     plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean
     floe(model:BufferMesh,offset:Vec,visible:boolean):void
     readonly populations: ReadonlyMap<number,number>
