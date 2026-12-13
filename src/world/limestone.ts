@@ -147,3 +147,23 @@ export function outermost(seed:number,p:Vec,d:Vec,reach:number) {
   }
   return edge
 }
+
+export interface Support {
+  p:Vec
+  size:number
+  yaw:number
+  seed:number
+}
+
+// A convex envelope bridges the recessed face where a colony can sit.
+// Trace to the exposed part of its crown against the same triangles that
+// the artist used for settlement, including small weathered protrusions.
+export function recessed(rock:Support,eye:Vec,target:Vec,diameter:number) {
+  const c=Math.cos(rock.yaw),s=Math.sin(rock.yaw)
+  const local=(p:Vec)=>vec(c*p.x-s*p.z,p.y,s*p.x+c*p.z)
+  const p=local(sub(target,rock.p))
+  const origin=vec(p.x/rock.size,p.y/rock.size,p.z/rock.size)
+  const d=local(sub(eye,target)),distance=Math.hypot(d.x,d.y,d.z)
+  const hit=outermost(rock.seed,origin,unit(d),distance/rock.size)
+  return hit*rock.size>diameter*.334
+}

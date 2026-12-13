@@ -3,7 +3,7 @@ import { random } from '../core/random.ts'
 import type { Renderer } from '../render/renderer.ts'
 import { hidden, type Screens } from './umbra.ts'
 import { outcrop } from './colonies.ts'
-import { faceAt, outermost, stoneSeeds } from './limestone.ts'
+import { faceAt, outermost, stoneSeeds, type Support } from './limestone.ts'
 import type { Plant } from './garden.ts'
 import type { Bed } from './ocean.ts'
 
@@ -14,6 +14,7 @@ export interface Bush {
   pitch:number
   size:number
   color:Color
+  support:Support
 }
 
 function rotate(p:Vec,c:number,s:number) {
@@ -41,6 +42,7 @@ export function footholds(rock:Plant,bed:Bed) {
   const family=outcrop(rock.p,rock.phase)
   if(family==='limestone' || rock.p.y< -36 || rock.size<.63) return list
   const seed=stoneSeeds[family]
+  const support={seed,p:rock.p,yaw:rock.yaw,size:rock.size}
   const rng=random(4482+rock.phase*1e8)
   const c=Math.cos(rock.yaw),s=Math.sin(rock.yaw)
   const count=Math.ceil(rock.size*17)
@@ -68,7 +70,7 @@ export function footholds(rock:Plant,bed:Bed) {
       if(list.some(b=>dist2(center,b.center)<(.137*(size+b.size))**2)) continue
       const color:Color=pink?[1.117*tone,.838*tone,1.554*tone]:
         ochre?[.872*tone,1.213*tone,.722*tone]:[1.076*tone,.831*tone,.712*tone]
-      list.push({p:base,center,size,color,yaw:Math.atan2(axis.x,axis.z),pitch:Math.acos(clamp(axis.y,-1,1))})
+      list.push({p:base,center,size,color,support,yaw:Math.atan2(axis.x,axis.z),pitch:Math.acos(clamp(axis.y,-1,1))})
     }
   }
   return list

@@ -134,10 +134,12 @@ export class Dive {
     const items: Subject[] = this.layer?.observe() ?? []
     for(const a of this.life.animals)
       if(distance(a.p,this.position)<45) items.push({p:a.p,subject:a.kind,size:a.size})
+    for(const a of this.grove.visibleBushes)
+      items.push({p:a.center,subject:'cauliflower',size:.438*a.size,support:a.support})
     for (const a of this.grove.nearest)
       items.push({p:madd(a.p,vec(0,1,0),a.size*.35),subject:a.model,size:a.size})
     const found = viewSubject(this.world.pose,items,this.sea)
-    if(found) return {...found,p:{...found.p}}
+    if(found) return {p:{...found.p},subject:found.subject,size:found.size}
     const {p,yaw,pitch} = this.world.pose
     const hit = firstSurface(p,look(yaw,pitch),this.sea,27)
     return {p:hit?.p??{...p},subject:this.climate,size:0}

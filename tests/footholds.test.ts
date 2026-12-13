@@ -74,7 +74,7 @@ test('a hidden bush still casts but does not enter the observer list',()=>{
   assert(hidden(cones,vec(0,0,-1),.17))
   assert(!hidden(cones,vec(0,0,.5),.07))
   assert(!hidden(cones,vec(1.2,0,-1),.2))
-  const list=[-1,1].map(z=>({p:vec(0,0,z),center:vec(0,.096,z),size:1,yaw:0,pitch:0,color:[1,1,1] as const}))
+  const list=[-1,1].map(z=>({support:{...ledge(1),seed:946},p:vec(0,0,z),center:vec(0,.096,z),size:1,yaw:0,pitch:0,color:[1,1,1] as const}))
   const seen:typeof list=[]
   bushes(r,list,1,cones,seen)
   assert.deepEqual(records,[true,false])

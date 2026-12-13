@@ -120,13 +120,13 @@ export class Obstacles {
     }
   }
 
-  clearance(p: Vec,reach=padding) {
+  clearance(p: Vec,reach=padding,host?:Vec) {
     // Each obstacle already includes a halo. Only a wider query needs
     // adjacent cells, and only where its excess crosses a grid boundary.
     if(reach<=padding) {
       const bin=this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.y/BIN),Math.floor(p.z/BIN)))
       let best=padding
-      if(bin) for(const item of bin) best=Math.min(best,separation(item,p))
+      if(bin) for(const item of bin) if(item.p!==host) best=Math.min(best,separation(item,p))
       return best
     }
     const r=reach-padding
@@ -135,7 +135,7 @@ export class Obstacles {
       for(let y=Math.floor((p.y-r)/BIN);y<=Math.floor((p.y+r)/BIN);y++)
         for(let z=Math.floor((p.z-r)/BIN);z<=Math.floor((p.z+r)/BIN);z++) {
           const bin=this.bins.get(key(x,y,z))
-          if(bin) for(const item of bin) best=Math.min(best,separation(item,p))
+          if(bin) for(const item of bin) if(item.p!==host) best=Math.min(best,separation(item,p))
         }
     return best
   }
@@ -155,8 +155,8 @@ function bottom(space: WaterSpace, p: Vec, r: number) {
     floor(p.x,p.z+side),floor(p.x,p.z-side))+.6*r)
 }
 
-export function free(space: WaterSpace, p: Vec, r: number) {
-  return p.y <= space.surface-r && p.y >= bottom(space,p,r) && space.obstacles.clearance(p,r) >= r
+export function free(space: WaterSpace, p: Vec, r: number,host?:Vec) {
+  return p.y <= space.surface-r && p.y >= bottom(space,p,r) && space.obstacles.clearance(p,r,host) >= r
 }
 
 function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
@@ -194,9 +194,9 @@ export function sweep(space: WaterSpace, start: Vec, delta: Vec, r = .29) {
   return p
 }
 
-export function unobstructed(space: WaterSpace, start: Vec, end: Vec, radius = .1) {
+export function unobstructed(space: WaterSpace, start: Vec, end: Vec, radius = .1,host?:Vec) {
   const v = sub(end,start)
   const n = Math.ceil(distance(start,end)/Math.max(.15,Math.min(.55,2*radius)))
-  for (let i = 1; i <= n; i++) if (!free(space,madd(start,v,i/n),radius)) return false
+  for (let i = 1; i <= n; i++) if (!free(space,madd(start,v,i/n),radius,host)) return false
   return true
 }

@@ -1,8 +1,9 @@
 import { add, cross, dist2, dot, look, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { recessed, type Support } from '../world/limestone.ts'
 import { unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Pose, Reading } from '../state/session.ts'
 
-export type Subject = { p: Vec, subject: string, size: number }
+export type Subject = { p: Vec, subject: string, size: number, support?:Support }
 
 const key = (x:number,y:number,z:number,kind:number) =>
   [Math.floor(x/2),Math.floor(y/2),Math.floor(z/2),kind].join('/')
@@ -77,7 +78,8 @@ export function viewSubject(pose: Pose,candidates: Iterable<Subject>,space: Wate
     const score = 1-aim+.000034*d2
     if(aim < .979 - Math.min(.07,item.size*item.size/d2*.33) || score>=best) continue
     const front = madd(item.p,unit(sub(pose.p,item.p)),Math.min(item.size*.64,Math.sqrt(d2)*.86))
-    if (!unobstructed(space,pose.p,front,.04)) continue
+    if (!unobstructed(space,pose.p,front,.04,item.support?.p)) continue
+    if (item.support && recessed(item.support,pose.p,item.p,item.size)) continue
     best = score
     found = item
   }
