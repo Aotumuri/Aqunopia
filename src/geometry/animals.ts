@@ -39,11 +39,11 @@ function ray(lod: number, large = false) {
       [.003,.007,.001],charcoal,Mat.wing,4)
     }
   }
-  if(large) for(let i=1;i<=17;i++) {
-    const z = (i-9)*.037
+  if(large) for(let i=0;i<10;i++) {
+    const z = (i-4.5)*.024
     const p = vec(.328,-.024,z)
-    pipe(mesh,[p,offset(p,.16,-.18,0),offset(p,.29,-.27-z*z,0)],
-      [.012,.006,.001],[.42,.896,.942],Mat.pearl,5)
+    pipe(mesh,[p,offset(p,.038,-.141,0),offset(p,-.244,-.259+z*z*3,z*.52)],
+      [.012,.006,.001],[.053,.194,.236],Mat.wing,5)
   }
   return mesh.finish()
 }

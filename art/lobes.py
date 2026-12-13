@@ -126,7 +126,7 @@ def orbit(g,project,side):
            [.00028+.00163*math.sin(math.pi*i/n) for i in range(n+1)],EDGE,8)
 
 
-def gills(g,project,side,atlas):
+def gills(g,project,side,atlas,weights=0):
     for j in range(5):
         def seam(u,v=0.):
             bow=math.sin(math.pi*u)**.56
@@ -140,7 +140,7 @@ def gills(g,project,side,atlas):
             value=.36+.64*smooth(.009,.31,v)
             return (value,value,value)
         n=(24,15,9)[g.lod]
-        g.layer(0,INK)
+        g.layer(weights,INK)
         g.tube([seam(k/n) for k in range(n+1)],
                [.00027+.0051*math.sin(math.pi*k/n)**.73 for k in range(n+1)],EDGE,8)
         g.patch(n,7,BODY,flap,shade,reverse=side>0,uv=lambda u,v:atlas(flap(u,v),-1))

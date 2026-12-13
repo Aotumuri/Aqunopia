@@ -31,6 +31,7 @@ export async function geometry(input) {
   delete gltf.images
   delete gltf.textures
   for(const mat of gltf.materials) {
+    delete mat.emissiveTexture
     delete mat.normalTexture
     delete mat.pbrMetallicRoughness?.baseColorTexture
     delete mat.pbrMetallicRoughness?.metallicRoughnessTexture

@@ -146,6 +146,15 @@ export class Pelagic {
         const lean=-.146*stroke.effort+.048*Math.sin(a.beat+.37)
         if(r.swim(120+tier,a.p,yaw,lean,a.size*factor,stroke)) continue
       }
+      if(a.kind==='veil'){
+        const r=batches.r
+        if(!r.visible(a.p,a.size*1.078)) continue
+        const width=r.canvas.height*a.size*factor/(r.sy*Math.max(.01,d))
+        const tier=width>723 ? 0 : width>317 ? 1 : 2
+        const stroke={beat:a.beat,bank:a.bank,effort:speed/species.veil.speed,
+          breath:a.phase+time*(.562+.074*a.tone)}
+        if(r.swim(150+tier,a.p,yaw,pitch,a.size*factor,stroke)) continue
+      }
       if(a.kind==='tang' || a.kind==='ray') {
         const ray=a.kind==='ray'
         const r=batches.r

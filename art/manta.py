@@ -9,6 +9,7 @@ from anatomy import Anatomy, BODY, EDGE, Vector, blend, finishes, smooth, spline
 from hide import hide, detail
 from finish import surface
 from lobes import head
+from pectoral import disc_weights,RIBS
 
 # Distance from midline, leading and trailing edges, half thickness, camber.
 PLAN=[
@@ -20,7 +21,6 @@ PLAN=[
     (.853,-.067,-.185,.016,.019),(.958,-.141,-.188,.009,.011),
     (.995,-.177,-.193,.004,.005),(1.,-.192,-.193,.001,0.),
 ]
-RIBS=(.16,.27,.386,.51,.64,.77,.89)
 STEM=(-.33,-.465,-.633,-.812,-.985,-1.155)
 SLATE=(.011,.021,.031)
 BORDER=(.094,.116,.119)
@@ -64,21 +64,6 @@ def atlas(p,side):
     front,back,_,_=spline(PLAN,abs(p.z))
     v=(p.x-front)/(back-front)
     return .5+.5*p.z,.5*v if side>0 else 1.-.5*v
-
-
-def disc_weights(p):
-    a=abs(p.z)
-    if a<.16:
-        w=smooth(.285,.459,p.x)*smooth(-.012,-.053,p.y)*smooth(.16,.127,a)
-        return {0:1.-w,30:w}
-    offset=1 if p.z>0 else 11
-    for j,current in enumerate(RIBS):
-        center=current+.066
-        if a<=center:
-            previous=RIBS[j-1]+.066 if j else .16
-            f=smooth(previous,center,a)
-            return {offset+j-1 if j else 0:1.-f,offset+j:f}
-    return offset+6
 
 
 def disc(g):
