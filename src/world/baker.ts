@@ -1,14 +1,17 @@
 import { oceanBed, type Contour, type Bed } from './ocean.ts'
+import { floes } from './pack.ts'
+import type { Geometry } from '../geometry/mesh.ts'
 import { terrain, type Terrain } from './terrain.ts'
 
 export type ShapeField = (seed: number, bed: Bed) => Contour
-export interface TileRequest { x: number, z: number, lod: number, key: string }
-export interface Result extends TileRequest { data: Terrain, ms: number }
+export interface TileRequest { x: number, z: number, lod: number, key: string, surface?:boolean }
+export interface Result extends TileRequest { data: Terrain, ice?:Geometry, ms: number }
 
 export function generate(seed: number, bed: Bed, job: TileRequest): Result {
   const before = performance.now()
   const data = terrain(seed,bed,job.x,job.z,job.lod)
-  return { ...job,data,ms:performance.now()-before }
+  const ice=job.surface?floes(seed,job.x,job.z,job.lod):undefined
+  return { ...job,data,ice,ms:performance.now()-before }
 }
 
 export function serve(shape?: ShapeField) {
@@ -20,6 +23,8 @@ export function serve(shape?: ShapeField) {
       return
     }
     const result = generate(seed,bed,data)
-    postMessage(result,{ transfer:[result.data.vertices.buffer,result.data.indices.buffer] })
+    const transfer=[result.data.vertices.buffer,result.data.indices.buffer]
+    if(result.ice) transfer.push(result.ice.vertices.buffer,result.ice.indices.buffer)
+    postMessage(result,{transfer})
   }
 }
