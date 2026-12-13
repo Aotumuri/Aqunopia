@@ -229,3 +229,17 @@ Consulted [Three.js instancing](https://threejs.org/docs/pages/InstancedBufferAt
 and [Godot's visibility range discussion](https://docs.godotengine.org/en/4.5/tutorials/3d/visibility_ranges.html)
 on 2026-12-13. The pairing, shader integration and selection logic are
 original. No slides, textures, snippets or other assets were imported.
+
+The Moorish idol uses an original loft, scale fields, bridle markings,
+ray-supported fins and a 23-joint armature. Sources for shape and anatomy
+consulted on 2026-12-13 include
+[the Australian Museum](https://australian.museum/learn/animals/fishes/moorish-idol-zanclus-cornutus-linnaeus-1758/),
+[Fishes of Australia](https://fishesofaustralia.net.au/home/species/1891),
+[the National Museum of Nature and Science](https://www.kahaku.go.jp/research/db/zoology/Fishes_of_Andaman_Sea/contents/zanclidae/01.html)
+and [FAO's family account](https://www.fao.org/4/y0870e/y0870e29.pdf).
+Colour, fin contours and posture were studied in
+[iNaturalist's species guide](https://www.inaturalist.org/guide_taxa/2480417),
+[a lateral photograph on Wikimedia Commons](https://commons.wikimedia.org/wiki/File%3AMoorish_idol_%28Zanclus_cornutus%29_%2828038957078%29.jpg)
+and [DORIS / FFESSM](https://doris.ffessm.fr/Especes/Zanclus-cornutus-Idole-maure-2225).
+The observations informed the original work. No pixels, meshes, source text
+or animation data from those references are distributed.
