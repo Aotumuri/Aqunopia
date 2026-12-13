@@ -253,17 +253,17 @@ export class Library {
 
   // Each side requests its tier once. Draw a complete resident model
   // while either is pending. Submit just one shadow for a blended pair.
-  budding(id,cut,offset,yaw,size,tint,sway=false) {
+  budding(id,cut,offset,yaw,size,tint,sway=false,pitch=0) {
     const kind=sway?'flow':'budding'
     const front=this.request(id,kind,true)
-    if(!cut) return !!front && this.submit(front,offset,yaw,size,tint,0,false)
+    if(!cut) return !!front && this.submit(front,offset,yaw,size,tint,pitch,false)
     const back=this.request(id+1,kind,true)
     if(front?.id!==id || back?.id!==id+1) {
       const ready=front??back
-      return !!ready && this.submit(ready,offset,yaw,size,tint,0,false)
+      return !!ready && this.submit(ready,offset,yaw,size,tint,pitch,false)
     }
-    this.submit(front,offset,yaw,size,tint,0,false,cut,true)
-    return this.submit(back,offset,yaw,size,tint,0,false,-cut)
+    this.submit(front,offset,yaw,size,tint,pitch,false,cut,true)
+    return this.submit(back,offset,yaw,size,tint,pitch,false,-cut)
   }
 
   plant(id,offset,yaw,size,tint,sway=false) {

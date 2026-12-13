@@ -91,6 +91,29 @@ test('a shared stream gives an overlapping pair one complete shadow',()=>{
   }
 })
 
+test('both ledges retain the slope while their silhouettes exchange coverage',()=>{
+  for(const middle of [false,true]) {
+    const {library,resident}=fixture()
+    resident(10)
+    if(middle) resident(11)
+    resident(12)
+    const origin={x:2,y:4,z:-1}
+    assert(library.budding(10,.361,origin,.64,1.35,[1,1,1],false,-.822))
+    const scene=new T.Scene()
+    for(const {group} of library.records.values()) group?.submit(scene)
+    assert.equal(scene.children.length,middle?3:2)
+    for(const obj of scene.children) {
+      const m=new T.Matrix4()
+      obj.getMatrixAt(0,m)
+      const n=new T.Vector3(0,1,0).transformDirection(m)
+      const expected=new T.Vector3(0,1,0).applyAxisAngle(new T.Vector3(1,0,0),-.822)
+        .applyAxisAngle(new T.Vector3(0,1,0),.64)
+      assert(n.distanceTo(expected)<1e-6)
+    }
+    for(const {group} of library.records.values()) group?.dispose()
+  }
+})
+
 test('both fan tiers bend in phase and cast one moving shadow',()=>{
   const {library}=fixture()
   library.uniforms={uFrame:{value:{}},uEye:{value:{}}}
