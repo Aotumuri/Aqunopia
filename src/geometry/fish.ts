@@ -2,6 +2,7 @@ import { clamp, lerp, mix, offset, PI, smooth, TAU, tint, vec, type Color, type 
 import { bodies, type FishKey } from '../life/species.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { oval, pipe } from './shapes.ts'
+import { idol } from './idol.ts'
 import { silverfish } from './shoal.ts'
 import { blend, pattern } from './scales.ts'
 
@@ -11,7 +12,7 @@ type Shape = (v: number, angle: number) => Vec
 
 function profile(key: FishKey): Shape {
   const {height,width} = bodies[key]
-  const broad = key==='butterfly' || key==='tang'
+  const broad = key==='tang'
   const whale = key==='whale'
   const shark = key==='shark'
   return (v,a) => {
@@ -48,7 +49,6 @@ function eyes(mesh: Mesh, key: FishKey, at: Shape, lod: number) {
 
 function fins(mesh: Mesh, key: FishKey, at: Shape, lod: number) {
   const {fin,height:h} = bodies[key]
-  const high = key==='butterfly'
   const shark = key==='shark'
   const fins = shark || key==='whale' ? [] : [1,-1]
   if (shark) {
@@ -64,13 +64,12 @@ function fins(mesh: Mesh, key: FishKey, at: Shape, lod: number) {
     mesh.patch(6,2,(u,v)=>vec(-.112+.11*u-.049*v,.044+.043*u+.049*v*Math.sin(u*PI),0),fin,Mat.fin)
   for (const side of fins) {
     const p = at(.28,side===1?0:PI), q = at(.72,side===1?0:PI)
-    const amplitude = key==='tang'?.084:side===1 ? (high?.19:.052) : .042
+    const amplitude = key==='tang'?.084:side===1 ? .052 : .042
     if (key!=='whale') mesh.patch([15,7,3][lod],lod?1:3,(u,v) => {
       const stem = lerp(p,q,u)
       const bow = Math.sin(u*PI)**.72
       const delta = amplitude*bow*v
-      const stream = high&&side===1 ? bow**4*v*v : 0
-      return offset(stem,-.107*bow*v - .185*stream,side*(delta+.037*bow+.07*stream),0)
+      return offset(stem,-.107*bow*v,side*(delta+.037*bow),0)
     },(_u,v)=>shark&&v>.91 ? ink : blend(key==='tang' && side<0?ivory:fin,ivory,v*.22), Mat.fin)
   }
   if (lod===2) return
@@ -129,8 +128,9 @@ function accents(mesh: Mesh, key: FishKey, at: Shape) {
 
 export function fish(key: FishKey, lod: number) {
   if(key==='silver') return silverfish(lod)
+  if(key==='butterfly') return idol(lod)
   const mesh = new Mesh(), at = profile(key)
-  const skin = ['butterfly','tang','wrasse','clown'].indexOf(key) + 2
+  const skin = key==='tang'?3:key==='wrasse'?4:key==='clown'?5:1
   // Light values above one select pigment profiles independent of geometric detail.
   mesh.patch([20,11,6][lod],[26,12,7][lod],(u,v)=>at(v,u*TAU),
     (u,v)=>pattern(key,u,v),key==='whale'?Mat.fluke:Mat.skin,{wrap:true,light:()=>skin})

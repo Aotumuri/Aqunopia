@@ -189,21 +189,23 @@ export class Pelagic {
         const stroke={presence,...intake(a,time)}
         if(r.swim(150+tier,a.p,yaw,pitch,a.size,stroke)) continue
       }
-      if(a.kind==='tang' || a.kind==='ray' || a.kind==='silver') {
+      if(a.kind==='tang' || a.kind==='ray' || a.kind==='silver' || a.kind==='butterfly') {
+        const idol=a.kind==='butterfly'
         const silver=a.kind==='silver'
         const ray=a.kind==='ray'
         const r=batches.r
         const pixels=r.canvas.height*a.size*factor/(2*r.sy*Math.max(.01,d))
-        if(pixels>=(ray?46:silver?64:49) && r.visible(a.p,a.size*(ray?1.4:.68))) {
+        if(pixels>=(ray?46:silver?64:idol?28:49) && r.visible(a.p,a.size*(ray?1.4:idol?1.08:.68))) {
           const width=ray?pixels*2:pixels
           const tier=width>256 ? 0 : width>115 ? 1 : 2
           const motion={beat:a.beat,bank:a.bank,effort:Math.min(1.6,speed/species[a.kind].speed),
             breath:a.phase+time*(ray?1.91:5.81)}
-          if(r.swim((ray?110:silver?190:100)+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
+          if(r.swim((ray?110:silver?190:idol?250:100)+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
         }
       }
+      const banked=a.kind==='silver' || a.kind==='butterfly'
       batches.add({model:a.kind,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,
-        phase:a.kind==='silver'||shark?a.beat:a.phase,bank:a.kind==='silver'?a.bank:undefined,
+        phase:banked||shark?a.beat:a.phase,bank:banked?a.bank:undefined,
         tone:a.tone*(.96+.04*Math.min(1,speed))},solid?1:factor,a.size)
     }
   }

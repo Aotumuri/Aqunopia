@@ -43,13 +43,19 @@ void main() {
 #else
     const bool silver=false;
 #endif
-    if(silver) {
+    bool grazer=mat>=5 && mat<=7 && flex.y==8.;
+    if(grazer) vUv.xy=point.xy;
+    if(silver || grazer) {
       // Small-angle envelope of the seven linked axial rotations. Use
       // the live stroke and roll, including when a swimmer is slowing.
       float d=max(0.,.23-p.x);
       float phase=pose.z-.756-4.58*d*d;
       float turn=.112*sin(phase)+.674*pose.w;
       float slope=d*(-2.*turn+1.026*d*d*cos(phase));
+      if(grazer && p.y>.29) {
+        turn=.066*sin(.756*pose.z+4.98*p.x)+pose.w*.233;
+        slope=-2.*d*turn;
+      }
       p.z+=turn*d*d;
       n=normalize(vec3(n.x-n.z*slope,n.y,n.z+n.x*slope));
       vec2 roll=vec2(cos(pose.w),sin(pose.w));
@@ -78,7 +84,7 @@ void main() {
     vec2 b = vec2(cos(pose.y),sin(pose.y));
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
-    if(!silver) vColor *= pose.w;
+    if(!silver && !grazer) vColor *= pose.w;
     if(mat==20) {
       ${sway}
     } else if(mat==3 || mat==17) {
@@ -152,11 +158,20 @@ vec3 pigment(vec3 c, vec2 uv, int kind) {
   float y = cos(uv.x*6.2831853);
   float v = uv.y;
   vec3 ink = vec3(.025,.037,.081);
-  if (kind==2) {
-    float x = v+.084*y+.021*sin(4.*y);
-    float d = min(abs(x-.831)-.053,abs(x-.47)-.084);
-    c = mix(vec3(.99,.695,.032),vec3(.98,.941,.87),smoothstep(.33,.365,x));
-    c = mix(ink,c,smoothstep(-.006,.009,min(d,x-.176)));
+  if (kind==8) {
+    float x=uv.x,h=uv.y;
+    float fore=-.094-.009*cos(14.1*h)+.029*exp(-265.*(h-.316)*(h-.316));
+    fore-=.104*exp(-292.*(h+.349)*(h+.349));
+    float aft=fore-.109+.051*smoothstep(.071,.315,h)-.008*sin(14.*h);
+    float face=.295+.103*h-.358*h*h;
+    float d=min(max(x-fore,aft-x),max(x-face,.07+.013*sin(8.*h+.64)-x));
+    vec3 ivory=vec3(.825,.823,.813);
+    float yellow=(1.-smoothstep(-.014,.066,x+.073*h))*smoothstep(-.196,.012,h);
+    c=mix(ivory,vec3(.955,.741,.154),max(yellow,1.-smoothstep(-.218,-.16,x)));
+    c=mix(vec3(.086,.083,.152),c,smoothstep(-.007,.006,d));
+    if(x>.347 && x<.421) c=vec3(.87,.43,.067);
+    c=mix(c,ivory,smoothstep(.308,.381,h));
+    c=mix(vec3(.038,.05,.084),c,.684+.124*clamp(4.*h,-1.,1.));
   }
   if (kind==3) {
     float edge = v-.701+.067*y-.086*y*y;

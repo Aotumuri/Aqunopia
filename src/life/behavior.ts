@@ -170,7 +170,7 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
 function banked(a: Animal,target: Vec,dt: number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
   if(a.kind==='sleeper') return cruise(a,target,dt)
-  if(a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver') return target
+  if(a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly') return target
   const ray=a.kind==='ray'
   const speed=length(target)
   const yaw=heading(a.velocity),pitch=inclination(a.velocity)

@@ -108,6 +108,7 @@ export function radius(kind: SpeciesKey,size: number) {
 export function turningRadius(kind: SpeciesKey,size: number) {
   if(kind==='sleeper') return .539*size
   if(kind==='jelly') return 1.013*size
+  if(kind==='butterfly') return 1.03*size
   if(kind==='tang' || kind==='silver') return .59*size
   return radius(kind,size)
 }

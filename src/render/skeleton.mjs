@@ -72,8 +72,24 @@ export function swimmer(root,id,account) {
       else if(id>=110 && id<=112) glide(turn,motion,pitch)
       else if(shark) sweepTail(turn,motion,pitch)
       else if(large) sail(turn,motion,pitch)
+      else if(id>=250 && id<=252) banner(turn,motion,pitch)
       else flutter(turn,motion)
     },
+  }
+}
+
+function banner(turn,motion,pitch) {
+  const {beat,bank,effort,breath}=motion
+  flutter(turn,motion)
+  turn(16,0,0,-.004-.022*(1+Math.cos(breath+1.77)))
+  // The long third dorsal spine trails a turn. Keep the first sections
+  // attached to the sail, with the soft trailing half responding later.
+  for(let j=0;j<8;j++) {
+    const f=j/7,phase=beat*.756-.786*j
+    const slip=(.006+.046*f)*Math.sin(phase)*(.6+.37*effort)
+    const bend=(.003+.041*f)*Math.cos(phase-.71)
+    const billow=.014*f*Math.sin(breath*.386-.84*j)
+    turn(20+j,0,slip+bank*f*.21,bend+billow-pitch*(j===3?.171:j===4?.136:0))
   }
 }
 
