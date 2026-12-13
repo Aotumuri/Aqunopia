@@ -118,3 +118,15 @@ we consulted the [NIWA specimen photograph at Science Learning Hub](https://www.
 and [Denton and Nicol on the orientation of reflectors](https://www.cambridge.org/core/journals/journal-of-the-marine-biological-association-of-the-united-kingdom/article/abs/studies-on-reflexion-of-light-from-silvery-surfaces-of-fishes-with-special-reference-to-the-bleak-alburnus-alburnus/72F283C899067158CD4850E50345E600).
 The references are for visual and biological study only. No image pixels,
 text, code or data from the publications are used in any asset.
+
+The Greenland shark, its rig and procedural skin are original. Shape and
+surface references consulted on 2026-12-13 include the
+[Naturalis species account](https://sharks.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?epi=74&id=62461),
+[DYK profile](https://dyk.net/art/hajlexikon-h%C3%A5k%C3%A4ring-%E2%80%93-somniosus-microcephalus),
+[X-Ray Magazine field photographs](https://xray-mag.com/content/unlocking-secrets-greenland-shark)
+and [Discover Wildlife close-up](https://www.discoverwildlife.com/animal-facts/marine-animals/greenland-shark-vision).
+The cruising motion takes its scale from
+[Watanabe et al. (2012)](https://www.sciencedirect.com/science/article/pii/S0022098112001657).
+The [COSEWIC report](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/greenland-shark-2025.html)
+informed the cold-water setting. No material from these references is embedded
+or redistributed.
