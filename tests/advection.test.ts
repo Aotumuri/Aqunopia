@@ -40,8 +40,8 @@ test('the extra layer follows canopy or depth continuously and fits its index la
   let last=0
   for(let d=0;d<192;d+=.01) {
     const next=suspension(d,1,0)
-    assert(next>=last && next-last<.002)
-    assert((1+next)*3000<65536)
+    assert(next>=last && next-last<.0035)
+    assert((1+next)*3000<131072)
     last=next
   }
 })

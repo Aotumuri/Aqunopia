@@ -1,3 +1,4 @@
+import { turbidity } from './turbidity.ts'
 import { sunLimit } from './sunbeams.ts'
 import { shelfTransfer } from './daylight.ts'
 import { boundary } from './interface.ts'
@@ -59,6 +60,7 @@ vec3 extinction(float dim) {
 }
 
 vec3 seaHue(vec3 dir);
+${turbidity}
 ${shelfTransfer}
 
 vec3 seaHue(vec3 dir) {
@@ -152,8 +154,8 @@ float flood(vec3 dir) {
 }
 
 vec3 lampHaze(vec3 dir, float d) {
-  float beam=flood(dir);
-  return vec3(.093,.129,.151)*beam*beam*uFrame.y*(1.-exp(-.08*d))*(.28+uSea.w*.93);
+  if(uFrame.y<=0.) return vec3(0.);
+  return beamReturn(dir,d,flood(dir));
 }
 
 vec3 grade(vec3 c,vec3 dir) {
@@ -198,9 +200,9 @@ out vec4 pixel;
 ${boundary}
 void main(){
   vec3 dir = normalize(uForward + uRight*uv.x*uScale.x + uUp*uv.y*uScale.y);
-  vec3 col = seaHue(dir);
   float surf = depth/max(.0001,dir.y);
   float distanceToWater = min(surf,uFrame.z*1.35);
+  vec3 col=suspended(seaHue(dir),deepLayers(dir,distanceToWater));
   if (dir.y > .005 && surf < uFrame.z*1.45) {
     col = waterline(dir,surf,col);
   }

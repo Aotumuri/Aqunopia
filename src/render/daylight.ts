@@ -28,10 +28,14 @@ vec3 waterPath(vec3 signal,vec3 veil,float range,vec3 base) {
 }
 
 vec3 visibility(vec3 signal,vec3 dir,float range,float dim,float radiance,float presence) {
-  vec3 veil=seaHue(dir);
-  vec3 base=exp(-extinction(dim)*range*radiance);
-  vec3 lit=waterPath(signal,veil,range,base);
   float limit=1.-smoothstep(.53,1.,range/uFrame.z);
-  return mix(veil,lit,limit*presence);
+  float coverage=limit*presence;
+  float farPath=min(depth/max(.0001,dir.y),uFrame.z*1.35);
+  vec2 layers=deepLayers(dir,mix(farPath,range,coverage));
+  vec3 veil=suspended(seaHue(dir),layers);
+  float distanceInWater=range*(1.+.463*layers.x);
+  vec3 base=exp(-extinction(dim)*distanceInWater*radiance);
+  vec3 lit=waterPath(signal,veil,range,base);
+  return mix(veil,lit,coverage);
 }
 `

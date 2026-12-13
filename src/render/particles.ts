@@ -104,7 +104,7 @@ vec3 pool(vec3 p) {
   return light/(1.+light);
 }
 
-// Keep the generation and the index in distinct halves of each key.
+// Keep the low 17 bits for the index. Four-second flights need 14 bits above it.
 vec3 grain(uint key) {
   uvec3 v=uvec3(key)^uvec3(0xb4c50231u,0x05449375u,0xff0a9ce8u);
   v=(v^(v>>16u))*0x7feb352du;
@@ -112,20 +112,28 @@ vec3 grain(uint key) {
   return vec3(v>>8u)/16777216.;
 }
 
-vec3 scatterPoint(float i,out float life,out float size,out float scale,out float clock) {
-  // The generation changes at zero intensity. Keep the displacement
-  // below 3.3 m so a centre cannot wrap into the visible 12 m sphere.
-  scale=(gl_VertexID&1)==0 ? .5 : 1.;
-  float period=16.*scale;
+bool scatterPoint(float i,out vec3 p,out float extent,out float life,out float size,out float clock) {
+  // Change generation at zero intensity. A half flight plus the
+  // visible radius must fit inside the tile, even on its fastest axis.
+  float scale=(gl_VertexID&1)==0 ? .5 : 1.;
+  float bound=16.*scale;
+  float period=(gl_VertexID&2)==0 ? bound : .5*bound;
   float age=uPhase.w/period+hash(i+726.);
-  uint key=uint(i)|((uint(age)%uint(65536./period))<<16u);
+  uint key=uint(i)|((uint(age)%uint(65536./period))<<17u);
   float phase=fract(age);
   clock=phase*period;
+  vec3 seed=grain(key)*32.;
+  vec3 origin=mod(seed*scale-uEye+bound,bound*2.)-bound;
+  extent=((gl_VertexID&2)==0 ? 12. : 14.19)*scale;
+  // The maximum 0.41 horizontal and 0.086 vertical speed imply
+  // a conservative 0.42 m/s. Reject the swept sphere before noise.
+  float delta=(phase-.5)*period;
+  float reach=extent+.42*abs(delta)+.001;
+  if(dot(origin,origin)>=reach*reach || dot(origin,uForward)<extent-reach) return false;
   size=hash(i+40000.);
   life=smoothstep(0.,.16,phase)*(1.-smoothstep(.79,1.,phase));
-  vec3 seed=grain(key)*32.;
-  vec3 origin=mod(seed*scale-uEye+period,period*2.)-period;
-  return origin+travel(origin,(phase-.5)*period,.003+.049*size*size);
+  p=origin+travel(origin,delta,.003+.049*size*size);
+  return true;
 }
 
 void main() {
@@ -140,15 +148,19 @@ void main() {
     return;
   }
   float i=float(gl_VertexID+1);
-  float size,life,scale,clock;
-  vec3 p=scatterPoint(i,life,size,scale,clock);
+  float size,life,extent,clock;
+  vec3 p;
+  gl_Position=vec4(2.,2.,2.,1.);
+  tint=vec4(0.);
+  gl_PointSize=1.;
+  if(!scatterPoint(i,p,extent,life,size,clock)) return;
   float z=dot(p,uForward);
   gl_Position=project(p,z);
   float d=length(p);
   float h=depth-p.y;
-  tint=vec4(0.);
-  gl_PointSize=1.;
-  if(d>=12.*scale || h<=0. || z<.052 || d<=.15) return;
+  float fine=float((gl_VertexID&2)!=0);
+  if(d>=extent || h<=0. || z<.052 || d<=.15) return;
+  if(any(greaterThan(abs(gl_Position.xy),vec2(1.29*z)))) return;
   float pulse=.5+.5*cos(clock*(.48+size)+i);
   float mote=step(.75,size)*(1.-day)*pulse*pulse*exp(-depth*.021);
   float glow=0.;
@@ -171,22 +183,23 @@ void main() {
   vec3 across=normal-p*(dot(p,normal)/(d*d));
   float skew=smoothstep(1.2,5.,projected)*(.674+1.52*pulse);
   flake=vec2(dot(uRight,across),-dot(uUp,across))*skew;
-  float blur=1.-smoothstep(.18,1.83,d);
-  float span=clamp(projected+1.48+dim*(.736+1.21*size)+8.3*blur,1.,23.);
+  float blur=1.-smoothstep(.18,1.83+1.57*dim,d);
+  float span=clamp(projected+1.48+dim*(.936+1.43*size)+blur*(8.3+13.*dim),1.,41.);
   gl_PointSize=span+3.4*mote+3.2*glow+uZone.w*(.809+.689*size);
   float daylight=day*exp(-.029*h);
-  float luminance=.146+.52*daylight+.28*uGain+.155*dim+.085*uZone.w;
-  float catchLight=.649+.52*abs(dot(p/d,normal));
-  float incidence=beam*(.47+beam)*1.41*catchLight/(1.+.017*d*d);
+  float luminance=.146+.52*daylight+.28*uGain+.094*dim+.085*uZone.w;
+  float catchLight=.534+.571*abs(dot(p/d,normal));
+  float incidence=beam*(.69+beam)*1.244*catchLight/(1.+.017*d*d);
   float flash=smoothstep(.383,.967,pulse);
-  float falling=.14+.453*broad+.168*flash;
+  float falling=(.14+.453*broad+.168*flash)*(1.-.714*dim*fine);
   vec3 c=mix(vec3(.678,.936,1.),vec3(1.,.928,.729),hash(i+2034.)*dim);
   c*=vec3(luminance+incidence+mote)+1.6*pool(p);
+  c*=mix(vec3(1.),vec3(.91,1.046,.951),dim);
   c*=mix(vec3(1.),vec3(1.148,.946,.797),uZone.w*flash);
   c=mix(c,vec3(.069,.82,1.),sat(glow+.38*mote));
-  float focus=(.67+.33*flash)*(1.-.91*blur);
+  float focus=(.67+.33*flash)*(1.-(.91+.064*dim)*blur);
   float v=(falling*focus+glow*(1.-smoothstep(3.,12.,d)));
-  v*=life*smoothstep(.17,.77,d)*(1.-smoothstep(6.,12.,d/scale))*smoothstep(0.,.24,h);
+  v*=life*smoothstep(.17,.77,d)*(1.-smoothstep(.569*extent,extent,d))*smoothstep(0.,.24,h);
   tint=vec4(c,v);
   // Newly admitted points start dark, even if their IDs share
   // a draw call with the moving plankton and the trailing jets.

@@ -39,7 +39,7 @@ export class DriftField {
 // Stable IDs up to the last partial band. Never reassign the first
 // points on entry to a thicker layer or abrupt change of viewpoint.
 export function suspension(depth:number,silt:number,canopy:number) {
-  return Math.max(4*canopy,7*smooth(19,134,depth)*(.58+1.47*silt))
+  return Math.max(4*canopy,16*smooth(19,134,depth)*(.49+1.09*silt))
 }
 
 export const advection=`
