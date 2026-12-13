@@ -144,6 +144,25 @@ export class Stage {
     this.dust.geometry.setDrawRange(0,this.trails.uAmbientCount.value)
   }
 
+  burrow(p,size) {
+    const {uBurrows,uStems}=this.uniforms
+    const data=uBurrows.value
+    let slot=uStems.value
+    if(slot>=4){
+      let distance=(p.x*p.x+p.y*p.y+p.z*p.z)/(size*size)
+      for(let j=0;j<16;j+=4) {
+        const d=(data[j]**2+data[j+1]**2+data[j+2]**2)*data[j+3]**2
+        if(d>distance) {distance=d;slot=j/4}
+      }
+      if(slot===4) return
+    } else uStems.value++
+    const j=slot*4
+    data[j]=p.x
+    data[j+1]=p.y
+    data[j+2]=p.z
+    data[j+3]=1/size
+  }
+
   lift(p,phase,force) {
     const slot=this.tails
     if(slot>=4) return

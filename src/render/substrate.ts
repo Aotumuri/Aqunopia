@@ -5,6 +5,25 @@ import { coastalRock, rubble } from './coast.ts'
 export const substrate=`
 ${coastalRock}
 ${rubble}
+uniform int uStems;
+uniform vec4 uBurrows[4];
+
+// Soft tissue displaces a lip of silt around the buried peduncle.
+// Height and shading follow the actual bed slope, including at tile edges.
+vec2 disturbed(float grain) {
+  vec2 shape=vec2(0.);
+  for(int i=0;i<uStems;i++){
+    vec4 stem=uBurrows[i];
+    vec3 d=(vPoint-stem.xyz)*stem.w;
+    float r=length(d.xz)*(1.+.214*(grain-.5));
+    float fade=(1.-smoothstep(.11,.24,abs(d.y)))*(1.-smoothstep(3.5,6.,length(stem.xyz)*stem.w));
+    float hollow=1.-smoothstep(.029,.082,r);
+    float edge=smoothstep(.028,.064,r)*(1.-smoothstep(.072,.147,r));
+    shape+=fade*vec2((edge*(.0021+.004*grain)-.0061*hollow)/stem.w,hollow*.451+edge*(.207-.42*grain));
+  }
+  return shape;
+}
+
 vec4 strata(vec3 p, vec3 w) {
   return texture(uAtlas,p.zy)*w.x + texture(uAtlas,p.xz)*w.y + texture(uAtlas,p.xy)*w.z;
 }
@@ -123,7 +142,8 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   float depthField=.064*a.g+.042*b.r+.023*b.g+.019*c.r+.007*c.g
     -.018*pits+.004*lip-.009*seam+.00024*c.a;
   float sandy=dunes+.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
-  n=carved(p,n,mix(sandy,depthField,rock));
+  vec2 root=vMat==0 && uStems>0?disturbed(c.r):vec2(0.);
+  n=carved(p,n,mix(sandy,depthField,rock)+root.x);
   gloss=mix(.015,.036,rock);
   vec3 color=mix(sand,mineral*(vMat==1?vColor*2.16:vec3(1.)),rock);
   if(vMat==1 && uShore>0.) {
@@ -132,6 +152,6 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
     color=weathered(p,weights,n,gloss,color,cycles(.63),.84*warm);
   }
   if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock);
-  return scree(p,color,n,gloss,a,b,c,rock);
+  return scree(p,color,n,gloss,a,b,c,rock)*(1.-min(.88,root.y));
 }
 `

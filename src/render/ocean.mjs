@@ -28,6 +28,7 @@ export function ocean() {
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
     uFixture:-1,uFixtureWeight:0,uLocalWeight:1,uAim:new T.Vector3(),
+    uStems:0,uBurrows:new Float32Array(16),
     uCount:0,uLights:new Float32Array(24),uColors:new Float32Array(18),uAtlas:atlas(),
   }
   return Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
@@ -44,6 +45,7 @@ export function nocturne(phase) {
 }
 
 export function advance(u,view,f) {
+  u.uStems.value=0
   const {phase,daylight,warm}=sky(f.time)
   // Refraction at the mean surface constrains the direct beam to the
   // visible sky window even at sunrise. Small waves modulate its irradiance.

@@ -47,6 +47,7 @@ export class Stage {
   }
   swim(id:number,offset:Vec,yaw:number,pitch:number,scale:number,motion:Stroke): boolean
   place(id: number, offset: Vec, yaw: number, roll: number, scale: number): ModelPose | undefined
+  burrow(p:Vec,size:number):void
   buffer(data: Geometry, instanced: boolean): BufferMesh
   begin(view: Renderer, frame: Frame, width: number, height: number): void
   draw(model: BufferMesh, offset: Vec, center: Vec, radius: number): void

@@ -61,10 +61,29 @@ export function boundary(plant:Plant) {
   return envelope(p,profiles[fields[base]],size*expansion(base)*variation,yaw)
 }
 
+// Soft-bottom colonies occur in deep water beyond the reef. Keep the
+// original survey key and the same bed contacts while the tissue streams.
+function feather(r:Renderer,plant:Instance,scale:number,d2:number) {
+  const {p,size,phase,tone,yaw}=plant
+  const height=size*scale
+  const lift=Math.min(.876*height,Math.max(0,r.eye.y-p.y))
+  const gap=d2-lift*(2*(r.eye.y-p.y)-lift)
+  const pixels=height*r.canvas.height/(2*r.sy*Math.sqrt(Math.max(.01,gap)))
+  if(pixels<12 || !r.visible(p,height*1.28)) return false
+  const cool=.5+.5*Math.sin(phase*2.71)
+  const tint=[tone*(1.07-.42*cool),tone*(.774+.55*cool),tone*(.679+1.141*cool)]
+  const offset=sub(p,r.eye)
+  if(d2<Math.min(130,36*height*height)) r.burrow(offset,height)
+  const tier=pixels>416?290:pixels>96?291:292
+  const cut=tier===290?(pixels-416)/54:tier===291?(pixels-96)/16:0
+  return r.assets.budding(tier,cut>=1?0:cut,offset,yaw,height,tint,true)
+}
+
 // The first nursery follows the opening shelf. Keep the same generation
 // and collision anchors, including when detailed art is still streaming.
 export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number,distanceSq:number) {
   const {p,model,size,yaw,phase,tone}=plant
+  if(model==='bells') return feather(r,plant,scale,distanceSq)
   const variant=morphs[model]
   if(!variant || (model!=='basket' && !inShelf(p))) return false
   const base=family(model,phase)

@@ -98,6 +98,10 @@ export class Renderer {
     return d>-23-radius && d<49+radius && (x*x+y*y+z*z-d*d)<(22+radius)**2
   }
 
+  burrow(offset:Vec,size:number) {
+    this.stage.burrow(offset,size)
+  }
+
   floe(model:BufferMesh,origin:Vec) {
     const p=sub(origin,this.eye)
     this.assets.floe(model,p,iceVisible(p,this.level,this.forward,this.right,this.up,this.sx,this.sy))

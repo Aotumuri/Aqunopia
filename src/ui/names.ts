@@ -25,7 +25,7 @@ const subjects: Record<string,Pair> = {
   ...places,...wildlife, boulder:['転石','Boulder'],pillar:['岩柱','Rock spire'],
   eelgrass:['アマモ','Eelgrass'],ribbon:['リボン状の海草','Ribbon grass'],
   kelp:['カジメの仲間','Kelp'],canopy:['オオウキモ','Giant kelp'],
-  frost:['氷晶','Ice crystals'], bells:['ホタルソウ','Lantern bells'],
+  frost:['氷晶','Ice crystals'], bells:['ホタルウミエラ','Lantern sea pen'],
   vent:['熱水噴出孔','Hydrothermal vent'],star:['ヒトデ','Sea star'],
   antler:['枝サンゴ','Staghorn coral'],violet:['紫の枝サンゴ','Violet acropora'],
   ember:['アカミドリイシ','Fire acropora'], fan:['ウミウチワ','Sea fan'],

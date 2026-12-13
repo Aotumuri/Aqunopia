@@ -1,4 +1,4 @@
-import { add, clamp, offset, PI, TAU, tint, vec, type Color, type Vec } from '../core/math.ts'
+import { add, offset, PI, TAU, tint, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { seagrass } from './seagrass.ts'
@@ -119,14 +119,18 @@ function basket(lod:number) {
   return mesh.finish()
 }
 
+// Narrow soft-bottom filter feeders for subpixel rows and streaming.
 function bells(lod: number) {
-  const mesh = new Mesh(), rnd = random(43)
-  for(let i=0;i<12;i++) {
-    const a = rnd()*TAU, h = .23+rnd()*.62
-    const tip = polar(a,.36,h)
-    const bend = (_u: number,v: number) => clamp(v*h)
-    pipe(mesh,[vec(),polar(a,.31,h*.5),tip],[.02,.023,.013],[.14,.48,.68],Mat.reed,4,{bend})
-    oval(mesh,tip,vec(.031,.068,.031),[.16,.92,1],Mat.pearl,lod?5:9)
+  const mesh=new Mesh()
+  const stem=(t:number)=>vec(.057*t*t-.024*Math.sin(6.23*t),t,.072*t**2.6-.016*t)
+  const levels=lod===2?8:18
+  pipe(mesh,[vec(0,-.083,0),stem(.09),stem(.49),stem(.74),stem(.946)],
+    [.054,.033,.025,.017,.003],[.413,.147,.141],Mat.shell,lod?4:7)
+  for(const k of [-1,1]) for(let i=0;i<levels;i++){
+    const t=(i+.519+.196*k)/levels,p=stem(.133+.783*t)
+    const w=(.061+.145*Math.sin(PI*t)**.62)*(1.115-.162*t)
+    const tip=offset(p,k*w,(.49*t-.113)*w,.583*w)
+    pipe(mesh,[p,tip],lod===2?[.023,.006]:[.012,.006],[.653,.443,.395],Mat.shell,3)
   }
   return mesh.finish()
 }
