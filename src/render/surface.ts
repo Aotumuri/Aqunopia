@@ -210,18 +210,19 @@ void main() {
   vec3 color = material(p,n,gloss,glow);
   float up = sat(.52+.48*n.y);
   float occlusion = shadeAt(vPoint,n);
-  float diffuse = max(.0,dot(n,uSun)) * (1.-occlusion*.93);
+  float shelter=blocked(vPoint,h);
+  float diffuse = max(.0,dot(n,uSun)) * (1.-occlusion*.93)*(1.-.98*shelter);
   float caustics = h<84. && day>.12 ? caustic(p,h) : 0.;
   vec3 sunColor = mix(vec3(1.,1.,.89),vec3(1.19,.77,.53),uSea.z);
   vec3 falloff = exp(-vec3(.029,.017,.012)*h);
   vec3 ambient = mix(vec3(.16,.266,.31),vec3(.46,.71,.75),up);
-  vec3 light = (ambient + sunColor*diffuse*(.69+caustics*1.22)) * day * falloff;
+  vec3 light = (ambient*(1.-vec3(.51,.352,.24)*shelter) + sunColor*diffuse*(.69+caustics*1.22)) * day * falloff;
   float dim = smoothstep(39.,198.,depth);
   if(uGridScale.x>0.) light+=sampleVolume(vPoint+n*1.9)*(.19+.23*up);
   if(uCount>0) light += radiance(vPoint,n,dir,gloss)*(.71+.83*dim);
   light += (vec3(.013,.034,.08)+dim*vec3(.044,.113,.134))*(.34+up);
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
-  light += vec3(.096,.165,.226)*uLunar.w*max(.0,dot(n,uLunar.xyz));
+  light += (1.-.91*shelter)*vec3(.096,.165,.226)*uLunar.w*max(.0,dot(n,uLunar.xyz));
   light *= 1.-occlusion*(uShade==1?.34:.64);
   float beam = smoothstep(.79,.991,dot(dir,uForward)) * uFrame.y / (1.+.0096*d*d);
   // Finite flood source. Preserve the relief of pale sediment and
@@ -238,7 +239,7 @@ void main() {
   if(vMat!=13 && vMat!=9 && vMat!=14)
     glow *= .02+.98*day*exp(-.02*h);
   vec3 col = color * mix(light,vec3(1.),glow)*min(vUv.z,1.1);
-  col += gloss*(glint+.27*edge)*(day*falloff+beam);
+  col += gloss*(glint*(1.-.97*shelter)+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
   vec3 haze = seaHue(dir);
   float scatter = max(.32,1.-.61*glow);

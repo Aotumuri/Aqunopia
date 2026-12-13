@@ -1,5 +1,6 @@
 import { cross, dot, look, sub, vec, type Vec } from '../core/math.ts'
-import type { Habitat } from '../world/ocean.ts'
+import { iceVisible } from './horizon.ts'
+import { seaLevel, type Habitat } from '../world/ocean.ts'
 import type { Light } from './lights.ts'
 import type { BufferMesh } from './gl.ts'
 import { Stage, type Stroke } from './stage.mjs'
@@ -29,6 +30,7 @@ export class Renderer {
   sx = 1
   sy = 1
   eye = vec()
+  private level=0
   reach = 0
   shaded = false
   calls = 0
@@ -69,6 +71,7 @@ export class Renderer {
     this.right = look(f.yaw+Math.PI/2)
     this.up = cross(this.right,this.forward)
     this.eye = f.eye
+    this.level=seaLevel(f.time)
     this.reach = f.quality.reach
     this.shaded = f.quality.detail
     this.stage.begin(this,f,width,height)
@@ -89,6 +92,11 @@ export class Renderer {
     const light=this.stage.light
     const d=x*light.x+y*light.y+z*light.z
     return d>-23-radius && d<49+radius && (x*x+y*y+z*z-d*d)<(22+radius)**2
+  }
+
+  floe(model:BufferMesh,origin:Vec) {
+    const p=sub(origin,this.eye)
+    this.assets.floe(model,p,iceVisible(p,this.level,this.forward,this.right,this.up,this.sx,this.sy))
   }
 
   draw(model: BufferMesh, origin: Vec, center: Vec, radius: number) {

@@ -6,6 +6,7 @@ import { swimmer } from './skeleton.mjs'
 import { Volume } from './volume.mjs'
 import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
+import { IceCover } from './pack.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
@@ -120,19 +121,28 @@ export class Library {
 
   constructor(uniforms) {
     this.uniforms=uniforms
+    this.ice=new IceCover(uniforms,this)
     this.volume=new Volume(uniforms,this)
     this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)
     this.minerals=new Surfaces(uniforms,urls.minerals,read,this,undefined,'uStone')
     this.coast=new Surfaces(uniforms,urls.coast,read,this,undefined,'uCoast')
+    this.platelets=new Surfaces(uniforms,urls.platelets,read,this,undefined,'uFrazil',['Data'])
     this.sediment=new Surfaces(uniforms,urls.sediment,read,this,undefined,'uSediment')
     this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
 
+  floe(model,p,visible) {
+    this.ice.add(model,p,visible)
+    if(visible && p.y<32 && Math.hypot(p.x+16,p.z+16)<53) this.platelets.use(this.frame)
+  }
+
   begin() {
+    this.ice.plates.length=0
     this.frame++
     this.surfaces.expire(this.frame)
     this.minerals.expire(this.frame)
+    this.platelets.expire(this.frame)
     this.coast.expire(this.frame)
     this.sediment.expire(this.frame)
     this.instances.length=0
@@ -321,13 +331,15 @@ export class Library {
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
+    this.ice.release()
     this.volume.release()
     this.volume.generation=0
     this.surfaces.release()
     this.minerals.release()
+    this.platelets.release()
     this.coast.release()
     this.sediment.release()
-    this.coast.transferred=this.sediment.transferred=0
+    this.platelets.transferred=this.coast.transferred=this.sediment.transferred=0
     this.images.transferred=this.surfaces.transferred=this.minerals.transferred=0
     this.requests=this.loadedBytes=this.failures=0
   }

@@ -22,6 +22,7 @@ export function ocean() {
     uRight:new T.Vector3(),uUp:new T.Vector3(),uForward:new T.Vector3(),
     uEye:new T.Vector3(),uSun:new T.Vector3(),uScale:new T.Vector2(),
     uMoon:new T.Vector4(),uLunar:new T.Vector4(),
+    uPack:new T.Vector3(),uCover:null,
     uIncident:new T.Vector3(),uFocused:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),

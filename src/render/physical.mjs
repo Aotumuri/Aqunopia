@@ -23,7 +23,10 @@ vec3 underWater(vec3 light,vec3 viewPos,float presence) {
   vec3 dir=p/d;
   float h=max(0.,depth-p.y);
   float f=h<84. && day>.12 ? caustic(p+uEye,h)*day : 0.;
-  light*=1.+f*1.36;
+  float cover=blocked(p,h);
+  float cone=smoothstep(.79,.99,dot(dir,uForward))*uFrame.y;
+  light*=1.-vec3(.865,.73,.618)*cover*(1.-cone);
+  light*=1.+f*1.36*(1.-.96*cover);
   // Smooth shoulder with linear shadows before encoding the display value.
   vec3 c=max(vec3(0.),light);
   c=(c*(2.05*c+.14))/(c*(2.14*c+.67)+.179);

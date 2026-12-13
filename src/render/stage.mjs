@@ -194,6 +194,7 @@ export class Stage {
     const {r,camera,scene,target}=this
     r.info.reset()
     const u=this.uniforms
+    this.library.ice.render(shader,r,scene,camera)
     u.uFocused.value=+(u.uSea.value.x<65 && u.uFrame.value.w>0)
     if(u.uFocused.value) {
       this.waves??=new Waves(shader,u)
@@ -236,6 +237,7 @@ export class Stage {
   dispose() {
     this.scene.clear()
     this.library.reset()
+    this.library.ice.dispose()
     this.rig?.dispose()
     this.shadows.dispose()
     this.waves?.dispose()

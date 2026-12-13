@@ -11,6 +11,8 @@ uniform vec4 uFrame; // elapsed seconds, lamp, view distance, optical detail
 uniform vec4 uZone; // cold, heat, forest, canopy
 uniform sampler2D uAtlas;
 uniform sampler2D uFocus, uWaves;
+uniform vec3 uPack;
+uniform sampler2D uCover;
 uniform vec3 uIncident;
 uniform vec4 uMoon, uLunar;
 uniform highp int uFocused;
@@ -25,6 +27,21 @@ float wave(float f){return cycles(f/6.2831853)*6.2831853;}
 `
 
 export const optics = `
+// Sample the exact geometry from above. uPack stores the eye in map UV
+// and the inverse extent. Absent cover costs no texture lookup.
+float opacityAt(vec2 p,float blur) {
+  vec2 uv=uPack.xy+p*uPack.z;
+  float rim=max(abs(uv.x-.5),abs(uv.y-.5));
+  return (1.-smoothstep(.426,.499,rim))*textureLod(uCover,uv,blur).r;
+}
+
+float blocked(vec3 pos,float h) {
+  if(uPack.z<=0. || h>94.) return 0.;
+  vec3 source=mix(uSun,uLunar.xyz,uMoon.w);
+  vec2 hit=pos.xz+source.xz*(h/max(.2,source.y));
+  return opacityAt(hit,clamp(h*.068,.32,4.5))*(1.-smoothstep(59.,94.,h));
+}
+
 vec3 extinction(float dim) {
   float density=mix(.023+.022*uSea.w,.0085+.011*uSea.w,dim);
   vec3 clear=vec3(1.46,.83,.72)*density;
@@ -55,8 +72,13 @@ vec3 seaHue(vec3 dir) {
   }
   float dim = smoothstep(63.,363.,depth);
   vec3 residual = mix(vec3(.003,.01,.023),vec3(.011,.048,.088)*(.56+.97*above),dim);
-  return residual + moon + (tone + scatter*exp(-depth*.024)) * gold
-     * (.04+.96*clear) * (.082+.918*day);
+  vec3 water=residual+moon+(tone+scatter*exp(-depth*.024))*gold
+     *(.04+.96*clear)*(.082+.918*day);
+  if(uPack.z>0.) {
+    float cover=opacityAt(vec2(0.),6.)*(1.-smoothstep(31.,73.,depth));
+    water*=1.-cover*vec3(.84,.604,.36);
+  }
+  return water;
 }
 
 // Integrate low frequency stripes in two planes perpendicular to the sun.
@@ -86,6 +108,15 @@ vec3 shafts(vec3 dir, float d) {
       flux+=max(.0,f-.127);
     }
     flux=(1.-uMoon.w)*min(.168,flux*1.34)*(1.-smoothstep(26.,54.,depth));
+  }
+  if(uPack.z>0.) {
+    vec2 origin=uSea.x*source.xz/max(.19,source.y);
+    vec2 stride=(dir.xz-source.xz*(dir.y/max(.19,source.y)))*min(d,29.)*.25;
+    float shade=0.;
+    for(int i=0;i<4;i++) shade+=opacityAt(origin+stride*(float(i)+.5),1.84);
+    float cut=clamp(shade*.25,0.,1.);
+    k*=1.-.973*cut;
+    flux+=(.062+.074*streak)*(1.-cut)*smoothstep(.02,.41,uZone.x);
   }
   float around = mix(.19,.026,uMoon.w) + .81*pow(max(dot(dir,source),0.),2.);
   float fade = (1.-exp(-d*.13))*smoothstep(-.85,.32,dir.y);

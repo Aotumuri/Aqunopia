@@ -28,6 +28,7 @@ export class Stage {
     readonly volume: { readonly bytes: number, readonly generation: number }
     readonly images: { readonly bytes: number, readonly transferred: number }
     shelf(cold:number,depth:number,clearance:number):void
+    readonly platelets: { readonly bytes: number, readonly transferred: number }
     readonly coast: { readonly bytes: number, readonly transferred: number }
     readonly sediment: { readonly bytes: number, readonly transferred: number }
     readonly minerals: { readonly bytes: number, readonly transferred: number }
@@ -37,6 +38,7 @@ export class Stage {
     readonly instances: ReadonlyArray<{id:number}>
     instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number): boolean
     plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean
+    floe(model:BufferMesh,offset:Vec,visible:boolean):void
     readonly populations: ReadonlyMap<number,number>
     reset(): void
   }

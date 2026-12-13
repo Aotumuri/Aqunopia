@@ -8,6 +8,8 @@ declare const WORKER_CODE: string
 
 interface Entry {
   mesh: BufferMesh
+  ice?: BufferMesh
+  surface?:boolean
   lod: number
   pos: Vec
   mid: Vec
@@ -28,7 +30,7 @@ export function tilePlan(eye: Vec,forward: Vec,reach: number) {
     const facing = dot(forward,delta)
     const priority = d - facing*.36
     const lod = d<48 ? 0 : d<79 ? 1 : d<123 ? 2 : 3
-    plan.push({ x,z,key:x+','+z,lod,priority })
+    plan.push({ x,z,key:x+','+z,lod,priority,surface:lod<3 && eye.y> -117 })
   }
   return plan.sort((a,b) => a.priority-b.priority)
 }
@@ -78,14 +80,16 @@ export class TerrainStream {
     this.worstJobMs = Math.max(ms,this.worstJobMs)
     const want = this.desired.get(key)
     if (!want) return
-    this.entries.get(key)?.mesh.dispose()
+    const prior=this.entries.get(key)
+    prior?.mesh.dispose()
+    prior?.ice?.dispose()
     const h = (data.hi-data.lo)*.5
     this.entries.set(key,{
-      mesh:this.r.mesh(data),lod,pos:vec(x*TILE,0,z*TILE),
+      mesh:this.r.mesh(data),lod,ice:job.ice?this.r.mesh(job.ice):undefined,surface:job.surface,pos:vec(x*TILE,0,z*TILE),
       mid:vec((x+.5)*TILE,data.lo+h,(z+.5)*TILE),
       radius:Math.hypot(.71*TILE,h)+1, halfHeight:h+1+2*(1<<lod),
     })
-    if (want.lod !== lod) this.queue.unshift(want)
+    if (want.lod !== lod || want.surface!==job.surface) this.queue.unshift(want)
   }
 
   private plan() {
@@ -97,9 +101,13 @@ export class TerrainStream {
     this.desired = new Map(tasks.map(job => [job.key,job]))
     for (const [id,entry] of this.entries) if (!this.desired.has(id)) {
       entry.mesh.dispose()
+      entry.ice?.dispose()
       this.entries.delete(id)
     }
-    this.queue = tasks.filter(({key,lod}) => this.entries.get(key)?.lod !== lod && !this.inFlight.has(key))
+    this.queue = tasks.filter(({key,lod,surface}) => {
+      const entry=this.entries.get(key)
+      return (entry?.lod!==lod || entry.surface!==surface) && !this.inFlight.has(key)
+    })
     // Only synchronous bootstrap on a cold start. Prioritize the first field of view.
     if (!this.entries.size) {
       const first = this.queue.splice(0,7)
@@ -110,7 +118,7 @@ export class TerrainStream {
   draw() {
     const { eye,forward,reach } = this.r
     if (Math.hypot(eye.x-this.mark.x,eye.z-this.mark.z)>5 ||
-        this.range !== reach || dot(this.heading,forward)<.74) this.plan()
+        (this.mark.y> -117)!==(eye.y> -117) || this.range !== reach || dot(this.heading,forward)<.74) this.plan()
     for (let n=0; n<6 && this.ready.length; n++) {
       const result = this.ready.shift()!
       this.inFlight.delete(result.key)
@@ -131,6 +139,7 @@ export class TerrainStream {
     // Their horizontal bounding circles overlap at the four-tile junction.
     const horizontal = TILE*.5*(Math.abs(forward.x)+Math.abs(forward.z))
     for (const e of this.entries.values()) {
+      if(e.ice) this.r.floe(e.ice,e.pos)
       const toward = dot(sub(e.mid,eye),forward)
       const facing=toward + horizontal + e.halfHeight*Math.abs(forward.y)>=.052
       if ((facing && this.r.visible(e.mid,e.radius)) || this.r.casts(e.mid,e.radius))
@@ -140,7 +149,10 @@ export class TerrainStream {
 
   dispose() {
     this.worker?.terminate()
-    for (const entry of this.entries.values()) entry.mesh.dispose()
+    for (const entry of this.entries.values()) {
+      entry.ice?.dispose()
+      entry.mesh.dispose()
+    }
     this.entries.clear()
     this.ready.length = this.queue.length = 0
     this.inFlight.clear()

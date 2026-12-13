@@ -84,6 +84,11 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   }
   float sheen=pow(max(.0,dot(dir,uSun)),5.);
   surface+=vec3(.27,.43,.34)*(toward+.42*sheen)*day*(1.-uMoon.w);
+  if(uPack.z>0.) {
+    float vicinity=opacityAt(dir.xz*plane,4.62);
+    surface*=mix(vec3(1.),vec3(.46,.69,.95),vicinity*(1.-skyWeight));
+    surface+=vec3(.274,.51,.578)*vicinity*(.54+.82*skyWeight)*day;
+  }
   float rangeFade=smoothstep(.007,.135,dir.y)*(1.-smoothstep(58.,123.,plane));
   vec3 clarity=exp(-mix(vec3(.062,.031,.022),vec3(.112,.057,.086),uZone.w)*max(.0,plane)*(.83+uSea.w*.69));
   return mix(water,surface,clarity*rangeFade);
