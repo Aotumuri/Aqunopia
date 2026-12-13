@@ -1,6 +1,7 @@
 import { solitaryWake, branchingWake } from '../geometry/wake.ts'
 import * as T from 'three'
 import { curl, curledNormal, swivel, swivelNormal } from './curl.mjs'
+import { palmCurrent } from './palm.mjs'
 import { flexAxis } from './feather.mjs'
 
 // Apply the same lateral deflection to both faces and their cast shadow.
@@ -137,8 +138,15 @@ export function flexible(material,u) {
   const blade=material.name==='m06'||material.name==='m61'
   const tips=material.name==='m60'
   const colony=material.name==='m59' || tips
-  const deform=colony?(shader,u)=>flexAxis(shader,u,tips):stipe?(shader,u)=>current(shader,u,solitary,blade):modify
-  const key=(colony?tips?'-feeding':'-axis':solitary?'-crown':stipe?'-flow':'-flex')+(blade?'-blade':'')
+  const palm=material.name==='m65' || material.name==='m66'
+  function deform(shader,u) {
+    if(palm) return palmCurrent(shader,u,material.name==='m65')
+    if(colony) return flexAxis(shader,u,tips)
+    if(stipe) return current(shader,u,solitary,blade)
+    modify(shader,u)
+  }
+  const family=colony?tips?'-feeding':'-axis':solitary?'-crown':stipe?'-flow':'-flex'
+  const key=palm?'-'+material.name:family+(blade?'-blade':'')
   const apply=material.onBeforeCompile
   const program=material.customProgramCacheKey()
   material.onBeforeCompile=(shader,r)=>{

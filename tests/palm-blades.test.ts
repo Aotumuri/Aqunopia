@@ -49,3 +49,28 @@ test('all ten lateral sheets intersect the continuous terminal sheet inside its 
     assert.deepEqual(parts,new Set(['m65','m66']))
   }
 })
+
+test('curved blade joints follow the same sheet at every level of detail',async()=>{
+  const reference=new Map<number,InstanceType<typeof T.Vector3>[]>()
+  for(const id of [4020,4021,4022]) {
+    const plant=await load(id)
+    const stations=new Map<number,InstanceType<typeof T.Vector3>[]>()
+    plant.traverse((m:InstanceType<typeof T.Mesh>)=>{
+      if(!m.isMesh || m.material.name!=='m65') return
+      const {_hinge:h,_flex1:a,_flex2:b}=m.geometry.attributes
+      assert(a.normalized && b.normalized && a.count===h.count && b.count===h.count)
+      for(let i=0;i<h.count;i++) {
+        assert(Math.abs(a.getW(i)-.353)<.00002 && Math.abs(b.getW(i)-.693)<.00002)
+        const key=h.getY(i)
+        const points=[a,b].map(v=>new T.Vector3().fromBufferAttribute(v,i))
+        if(!stations.has(key)) stations.set(key,points)
+        if(id===4020) reference.set(key,points)
+        for(let k=0;k<2;k++) {
+          assert(points[k].equals(stations.get(key)![k]))
+          assert(points[k].distanceTo(reference.get(key)![k])*1.25<.005)
+        }
+      }
+    })
+    assert.equal(stations.size,11)
+  }
+})

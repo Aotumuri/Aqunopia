@@ -166,7 +166,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   if(m.name==='m08' || ledge) soft=false
   const pen=soft && (m.name==='m59' || m.name==='m60')
   const fan=soft && /^m5[4-6]$/.test(m.name)
-  const leaf=soft && /^m(0[67]|6[12])$/.test(m.name)
+  const leaf=soft && /^m(0[67]|6[125])$/.test(m.name)
   const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21' || m.name==='m24' || m.name==='m26')
   // Closed parts have no cutout or membrane to see from the inside.
   if(solid) m.side=T.FrontSide

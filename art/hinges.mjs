@@ -18,6 +18,12 @@ export function hinges(source,primitive,faces,remap,scale) {
   }
   const leaves=Map.groupBy(remap.keys(),root)
   const hinges=new Int16Array(remap.length*4)
+  const rig={_HINGE:hinges}
+  const palm=names[material]==='m65'
+  if(palm) {
+    rig._FLEX1=new Int16Array(hinges.length)
+    rig._FLEX2=new Int16Array(hinges.length)
+  }
   for(const leaf of leaves.values()) {
     let min=Infinity,max=-Infinity
     for(const i of leaf) {
@@ -33,6 +39,24 @@ export function hinges(source,primitive,faces,remap,scale) {
     const a=Math.atan2(tz-z,tx-x)/Math.PI
     const pin=[x,y,z,a].map(n=>Math.round(32767*n))
     for(const i of leaf) hinges.set(pin,remap[i]*4)
+    if(palm) {
+      // Track the bend along the curved midline. Interpolate between
+      // two rows so each tier places the joints at the same age.
+      const low=y<.39?.2:0.
+      const rows=Array.from(new Set(leaf.map(i=>uv[2*i+1]))).sort((a,b)=>a-b)
+      function station(out,f) {
+        const v=1.-(low+f*(1-low))
+        const k=rows.findIndex(u=>u>=v)
+        assert(k>0)
+        const l=rows[k-1],r=rows[k]
+        const a=centre(l),b=centre(r)
+        const xyz=a.map((x,i)=>x+(b[i]-x)*(v-l)/(r-l))
+        const value=[...xyz,f].map(x=>Math.round(x*32767))
+        for(const i of leaf) out.set(value,remap[i]*4)
+      }
+      station(rig._FLEX1,.353)
+      station(rig._FLEX2,.693)
+    }
   }
-  return hinges
+  return rig
 }

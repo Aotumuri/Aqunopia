@@ -237,10 +237,10 @@ export async function pack(data,compact=false) {
       const delta=attribute(source,id,key,scale,uv,remap,sink.encode)
       errors[key]=Math.max(delta,errors[key]??0)
     }
-    if(pins) {
-      const id=p.attributes._HINGE=g.accessors.length
+    for(const [name,stream] of Object.entries(pins??{})) {
+      const id=p.attributes[name]=g.accessors.length
       g.accessors.push({componentType:5122,count,type:'VEC4',normalized:true})
-      sink.encode(id,pins,8,'ATTRIBUTES')
+      sink.encode(id,stream,8,'ATTRIBUTES')
       seen.add(id)
     }
   }
