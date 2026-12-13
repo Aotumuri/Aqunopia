@@ -74,3 +74,26 @@ test('a rotated flat-ended disc stops a sweep at its face and leaves its rim cle
   remove()
   assert.equal(s.obstacles.size,0)
 })
+
+test('wide swimming envelopes include the unpadded part of neighbouring bins on every axis',()=>{
+  const sea={floor:()=>-90,surface:0,obstacles:new Obstacles()}
+  for(const axis of ['x','y','z'] as const) for(const s of [-1,1]) {
+    const start=vec(0,-24,0)
+    start[axis]-=s*4
+    const edge={...start},center={...start},travel=vec()
+    edge[axis]+=s*3.93
+    center[axis]+=s*6.48
+    travel[axis]=s*6
+    assert(free(sea,edge,2.72))
+    const post=block(center,vec(.2,.2,.2))
+    const off=sea.obstacles.include([post])
+    assert(free(sea,edge,.29))
+    assert(!free(sea,edge,2.72))
+    assert(Math.abs(sea.obstacles.clearance(edge,2.72)-2.35)<1e-8)
+    const p=sweep(sea,start,travel,2.72)
+    assert(free(sea,p,2.72))
+    assert(Math.abs(separation(post,p)-2.72)<.012)
+    off()
+    assert(free(sea,edge,2.72))
+  }
+})

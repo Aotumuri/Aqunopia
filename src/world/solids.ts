@@ -79,7 +79,7 @@ export function separation(solid: Solid, p: Vec) {
 }
 
 // Index all axes. Opposite floors of a high overhang should not share contact probes.
-const BIN = 8
+const BIN = 8, padding = 2
 const key = (x: number,y: number,z: number) => x + '/' + y + '/' + z
 export class Obstacles {
   // Coarse shapes remain available beyond the precision contact bins.
@@ -94,8 +94,8 @@ export class Obstacles {
       const {p,r,c,form}=item
       const span=form==='beam' || form==='face'
       const a=span?r:p, b=item.form==='face'?item.q:p
-      const xz=2+(span?c:Math.hypot(r.x,r.z))
-      const y=2+(span?c:r.y)
+      const xz=padding+(span?c:Math.hypot(r.x,r.z))
+      const y=padding+(span?c:r.y)
       const xMin=Math.floor((Math.min(a.x,b.x,p.x)-xz)/BIN)
       const xMax=Math.floor((Math.max(a.x,b.x,p.x)+xz)/BIN)
       const yMin=Math.floor((Math.min(a.y,b.y,p.y)-y)/BIN)
@@ -120,10 +120,23 @@ export class Obstacles {
     }
   }
 
-  clearance(p: Vec) {
-    const bin = this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.y/BIN),Math.floor(p.z/BIN)))
-    let best = 2
-    if (bin) for (const item of bin) best = Math.min(best,separation(item,p))
+  clearance(p: Vec,reach=padding) {
+    // Each obstacle already includes a halo. Only a wider query needs
+    // adjacent cells, and only where its excess crosses a grid boundary.
+    if(reach<=padding) {
+      const bin=this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.y/BIN),Math.floor(p.z/BIN)))
+      let best=padding
+      if(bin) for(const item of bin) best=Math.min(best,separation(item,p))
+      return best
+    }
+    const r=reach-padding
+    let best=reach
+    for(let x=Math.floor((p.x-r)/BIN);x<=Math.floor((p.x+r)/BIN);x++)
+      for(let y=Math.floor((p.y-r)/BIN);y<=Math.floor((p.y+r)/BIN);y++)
+        for(let z=Math.floor((p.z-r)/BIN);z<=Math.floor((p.z+r)/BIN);z++) {
+          const bin=this.bins.get(key(x,y,z))
+          if(bin) for(const item of bin) best=Math.min(best,separation(item,p))
+        }
     return best
   }
 }
@@ -143,7 +156,7 @@ function bottom(space: WaterSpace, p: Vec, r: number) {
 }
 
 export function free(space: WaterSpace, p: Vec, r: number) {
-  return p.y <= space.surface-r && p.y >= bottom(space,p,r) && space.obstacles.clearance(p) >= r
+  return p.y <= space.surface-r && p.y >= bottom(space,p,r) && space.obstacles.clearance(p,r) >= r
 }
 
 function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
@@ -152,11 +165,11 @@ function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
   const base = bottom(space,p,r)
   if (base-p.y > r*.85) p = vec(start.x,p.y,start.z)
   p.y = clamp(p.y, bottom(space,p,r), surface-r)
-  const clearance=obstacles.clearance(p)
+  const clearance=obstacles.clearance(p,r)
   if (clearance >= r && p.y >= base) return p
 
   const delta = .008
-  const field = (x: number,y: number,z: number) => obstacles.clearance(vec(p.x+x,p.y+y,p.z+z))
+  const field = (x: number,y: number,z: number) => obstacles.clearance(vec(p.x+x,p.y+y,p.z+z),r+delta)
   const normal = unit(vec(field(delta,0,0)-field(-delta,0,0),
     field(0,delta,0)-field(0,-delta,0),field(0,0,delta)-field(0,0,-delta)))
   // Retain the valid fraction of a head-on step, independent of speed.
