@@ -35,6 +35,26 @@ pixels match the original. Its distributed SHA-256 is
 | [concrete_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg) | `298a0e93040c9d76d239a894bdf28a9787755ea5f22baa068ffa8075369ee428` |
 | [concrete_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_rough_1k.jpg) | `0dc74e17295160cf2fc214bf22a57fddc68f261e2cbacebb706f5b3fa5d07458` |
 
+[**Seaside Rock**](https://polyhaven.com/a/seaside_rock) by **Dimitrios Savva**
+and [**Rocks Ground 06**](https://polyhaven.com/a/rocks_ground_06) by **Rob Tuytel**,
+Poly Haven. Retrieved from the publisher on 2026-12-13 JST. The
+[asset license](https://polyhaven.com/license) and
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en)
+permit modification, redistribution in source repositories, commercial use
+and web delivery without mandatory attribution. These credits are voluntary.
+The 1024×1024 color, OpenGL normal and roughness scans retain their resolution.
+We recompressed each JPEG without metadata or chroma subsampling. The original
+scans are linked below. Only the derived JPEGs are shipped.
+
+| Source | Original SHA-256 | Asset | Distributed SHA-256 |
+| --- | --- | --- | --- |
+| [seaside_rock_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/seaside_rock/seaside_rock_diff_1k.jpg) | `7e1f1ce252c30d36fe442fcc529183b87cad112d26f6f656705172128efd936e` | r0 | `737a0a6c268aa9f6b53b93c190a1a9ea3626376a9a6fb277f3efadc6c638757e` |
+| [seaside_rock_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/seaside_rock/seaside_rock_nor_gl_1k.jpg) | `a08c85d5c5b57484892ecfc0569512ecfd75d4e499a15bc142779aaf61d8d6a7` | r1 | `827c04f171ecd54346265d1452607bd37a8772c30f7884d3e2da0d8893e02052` |
+| [seaside_rock_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/seaside_rock/seaside_rock_rough_1k.jpg) | `308e154e8b68c79e119609bfc6a724299b1454e52c68b90fa9f5814cff5b18dc` | r2 | `7d02d9c359acf39ab8dd76793927b0651259961ecf0cc147634cffbe9080c682` |
+| [rocks_ground_06_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_diff_1k.jpg) | `ea41cf6eef931346e43071a2ec7c1fced87e1e42eee565fe5600484fdcfe2b06` | r3 | `bda7121e8b37940098e1b1865bb3d166664c325dc19aab709357d1e23acba392` |
+| [rocks_ground_06_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_nor_gl_1k.jpg) | `9dd8e0ef4e845290d44b7007ea257330a971eda51f11be16dbc5aa8c5583e3ac` | r4 | `548c25a365edefcf4b1325ae146651529da49f02176edd6f780a83af10a95b04` |
+| [rocks_ground_06_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_rough_1k.jpg) | `cd61be42e46dc8db5a35d83b6d721607e63da066191318cf0687a60a21f587ef` | r5 | `10faf09786a5935d7949896417fa7e3e0ae08d5b24975df7f4a4d7a0cc20e38f` |
+
 ## Development tools
 
 Checked on 2026-12-12 against the upstream license text. The tools below are unmodified, used only for development and excluded from the site. Their source or binary distributions are not vendored. Keep their original notices with any future redistribution.
@@ -58,6 +78,7 @@ For every new input record its name, author, original link, date, changes, licen
 | Three.js r180 · Three.js authors | [Official release](https://github.com/mrdoob/three.js/tree/r180) | [MIT](licenses/three-r180.txt). Commercial use, editing and distribution allowed with notice. | Unmodified core, module, GLTFLoader and BufferGeometryUtils in vendor/three. Include the license in every site using them. |
 | meshoptimizer 0.24 · Arseny Kapoulkine | [Official JS tools](https://github.com/zeux/meshoptimizer/tree/v0.24/js) | [MIT](licenses/meshoptimizer-0.24.txt). Commercial use, editing and redistribution allowed with notice. | Unmodified JavaScript and embedded WebAssembly encoder (offline) and decoder (runtime) in vendor/. Include its license with every distribution that uses it. |
 | NumPy 2.3.4 · NumPy developers | [Project terms](https://numpy.org/doc/2.3/license.html) | BSD 3-Clause in the installed package. Retain the copyright, conditions and disclaimer if redistributing. | Bundled with Blender for offline procedural maps. No NumPy code in delivered artwork. |
+| libjpeg-turbo 3.1.3 · The libjpeg-turbo Project | [License terms](https://libjpeg-turbo.org/About/License) | IJG and Modified BSD, local djpeg and cjpeg for offline compression. This software is based in part on the work of the Independent JPEG Group. The tools are not redistributed. |
 | FFmpeg 8.0.1 · FFmpeg developers | [Source and license](https://ffmpeg.org/legal.html) | Local build reports GPL v3 or later with version3 and gpl enabled. | Offline capture encoding only. No library linking or program redistribution. |
 
 Reference footage is observed for physical and artistic study only. No frames,

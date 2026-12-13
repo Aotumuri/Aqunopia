@@ -11,6 +11,8 @@ const manifest=new URL('../assets/manifest.json',import.meta.url)
 const approved=Array.from(registry(readFileSync(manifest,'utf8')),([id,sha256])=>({
   id,sha256,source:new URL(id+'.glb',manifest),
 }))
+const coast=JSON.parse(readFileSync(new URL('coast.json',manifest),'utf8'))
+assert(Array.isArray(coast) && coast.length===6 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
 const extensions=new Set([
   'EXT_meshopt_compression','KHR_mesh_quantization','KHR_texture_transform',
   'KHR_materials_emissive_strength','KHR_materials_ior','KHR_materials_specular',
@@ -127,6 +129,13 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
       return include('s'+i,'.png',png)
     })
   }
+  const rocks=await Promise.all(coast.map(async(sha256,i)=>{
+    const data=await checked({sha256,source:new URL('r'+i+'.jpg',manifest)})
+    checkSurface(data)
+    return include('r'+i,'.jpg',data)
+  }))
+  urls.coast=rocks.slice(0,3)
+  urls.sediment=rocks.slice(3)
   if(images.length) {
     assert(images.length===3 || images.length===6,'Expected complete color, normal and roughness sets')
     const packed=await Promise.all(images.map(async(asset,i)=>{
