@@ -2,10 +2,10 @@
 from pathlib import Path
 import math
 import sys
-from random import Random
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 import numpy as np
+from scrolls import layout
 from form import Form, TAU, Vector, Y, begin
 from finish import field, image, normal_map, surface
 from colony import coordinates, fuse, publish
@@ -13,15 +13,12 @@ from colony import coordinates, fuse, publish
 sin,cos=math.sin,math.cos
 
 
-def leaf(g,rng,origin,angle,width,height,margin):
+def leaf(g,origin,row,margin):
     n=160
-    a,b,c,d,e=[rng.random()*TAU for _ in range(5)]
-    tilt=rng.uniform(.06,.42)
-    curl=rng.uniform(.19,.46)
+    angle,width,height,a,b,c,d,e,tilt,curl,reach,sweep=row
     axis=Vector((sin(angle),0,cos(angle)))
     across=Vector((cos(angle),0,-sin(angle)))
-    center=origin+width*axis*rng.uniform(.32,.59)
-    sweep=rng.uniform(.57,.86)
+    center=origin+width*axis*reach
 
     def ring(i,t,under):
         q=-i*TAU/n
@@ -57,15 +54,12 @@ def leaf(g,rng,origin,angle,width,height,margin):
 
 
 def plates(seed):
-    rng=Random(seed)
     g=Form()
     margin=[]
     g.revolve((0,0,0),Y,[(.15,-.112),(.188,-.013),(.117,.097),(.072,.222),(.053,.304)],0,n=22)
-    for i in range(10):
-        angle=2.39996*i+rng.uniform(-.22,.22)
-        w=rng.uniform(.277,.395)*(1.-i*.039)
+    for i,row in enumerate(layout(seed)):
         origin=Vector((.047*cos(i),-.01,.041*sin(i)))
-        leaf(g,rng,origin,angle,w,i*.038+rng.uniform(-.009,.021),margin)
+        leaf(g,origin,row,margin)
     return g,coordinates(margin)
 
 
