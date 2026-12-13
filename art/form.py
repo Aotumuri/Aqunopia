@@ -141,7 +141,7 @@ def begin():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def export(path, animation=False, tangents=True, compressed=False, vertex_color=False):
+def export(path, animation=False, tangents=True, compressed=False, vertex_color=False, linked=False):
     path = Path(path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.view_layer.update()
@@ -151,7 +151,7 @@ def export(path, animation=False, tangents=True, compressed=False, vertex_color=
         export_skins=animation, export_animations=animation,
         export_vertex_color='ACTIVE' if vertex_color else 'MATERIAL',
         export_tangents=tangents, export_texcoords=True, export_normals=True,
-        export_apply=not animation, export_materials='EXPORT',
+        export_apply=not (animation or linked), export_materials='EXPORT',
         export_meshopt_compression_enable=compressed, export_meshopt_extension='EXT_meshopt_compression')
     if 'FINISHED' not in result:
         raise RuntimeError('GLB export failed')
