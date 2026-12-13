@@ -271,14 +271,19 @@ export class Library {
     return this.instance(id,offset,yaw,size,tint,sway?'flow':'tissue')
   }
 
+  // A nearby rigid object can be the sole user of a detail surface.
+  // Retain its maps equally for instanced and jointed placement.
+  finish(id,assets) {
+    if(id%10!==0) return
+    if(id===160 || id===170 || id===180) this.coast.use(this.frame)
+    if(assets.alloy) this.surfaces.use(this.frame)
+    if(assets.masonry) this.minerals.use(this.frame)
+  }
+
   instance(id,offset,yaw,size,tint,kind='rigid',pitch=0,shadowOnly=false) {
     const rec=this.request(id,kind)
     if(!rec) return false
-    if(kind==='rigid' && id%10===0) {
-      if(id===160 || id===170 || id===180) this.coast.use(this.frame)
-      if(rec.assets.alloy) this.surfaces.use(this.frame)
-      if(rec.assets.masonry) this.minerals.use(this.frame)
-    }
+    if(kind==='rigid') this.finish(id,rec.assets)
     return this.submit(rec,offset,yaw,size,tint,pitch,shadowOnly)
   }
 
@@ -340,6 +345,7 @@ export class Library {
   place(scene,id,offset,yaw,roll,scale) {
     const rec=this.request(id)
     if(!rec) return
+    this.finish(id,rec.assets)
     const slot=rec.draws++
     const item=rec.objects[slot]??=actor(rec.assets.root.clone(),rec.id)
     const obj=item.obj

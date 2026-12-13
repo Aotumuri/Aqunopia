@@ -55,6 +55,33 @@ function fixture() {
   return {library,resident,draw}
 }
 
+test('rigid placement keeps its own detail textures alive without another instance',()=>{
+  const {library,resident}=fixture()
+  const uses:number[][]=[[],[]]
+  library.instances=[]
+  library.surfaces={use:(frame:number)=>uses[0].push(frame)}
+  library.minerals={use:(frame:number)=>uses[1].push(frame)}
+  const scene=new T.Scene(),origin=vec(0,1,-2)
+  const draw=(id:number)=>library.place(scene,id,origin,0,0,1)
+  assert.equal(draw(10),undefined)
+  resident(10)
+  const record=library.records.get(10)
+  record.kind='rigid'
+  record.assets.alloy=true
+  assert.equal(draw(10).id,10)
+  library.frame=300
+  record.assets.masonry=true
+  assert.equal(draw(11).id,10)
+  assert.deepEqual(uses,[[1],[]])
+  assert.equal(draw(10).id,10)
+  assert.deepEqual(uses,[[1,300],[300]])
+  library.frame=301
+  library.uniforms={uFixture:{value:-1}}
+  assert(library.instance(10,origin,0,1,[1,1,1]))
+  assert.deepEqual(uses,[[1,300,301],[300,301]])
+  record.group.dispose()
+})
+
 test('pending partners use a complete resident model without a cut or a duplicate',()=>{
   for(const id of [10,11,12]) {
     const {library,resident,draw}=fixture()
