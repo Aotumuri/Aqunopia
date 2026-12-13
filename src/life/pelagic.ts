@@ -11,11 +11,11 @@ import { rigs } from './models.ts'
 import { displayPhase, lengthAtSpawn, species } from './species.ts'
 import type { Batches } from '../render/batches.ts'
 
-function spawn(space: WaterSpace, seed: number, key: string, n: Nest, time: number): Animal | undefined {
+function spawn(space: WaterSpace, seed: number, key: string, n: Nest, time: number, reserved?:Animal[]): Animal | undefined {
   const id = hashSeed(seed+'|'+key), rng = random(id)
   const kind = n.kind, type = species[kind]
   const size = lengthAtSpawn(kind,key,rng())
-  const p = initialPoint(n,id,space,size)
+  const p = initialPoint(n,id,space,size,reserved)
   if (!p) return
   const velocity = scale(look(n.heading+.5*(rng()-.5),.16*(rng()-.5)),type.speed*.85)
   const phase=rng()*2*PI
@@ -82,11 +82,16 @@ export class Pelagic {
     for (const n of groups) {
       const season = .88+.12*Math.cos(n.phase+time/DAY*PI)
       const count = Math.max(1,Math.round(n.count*season))
+      // Reserve sites in stock order even for absent fish. Losing an
+      // early neighbour must not move the rest of the school on reload.
+      const reserved:Animal[]|undefined=n.kind==='jack'?[]:undefined
       for(let i=0;i<count && active.length<MAX_LIFE;i++) {
         const key = n.key+'#'+i
-        if (this.losses[key]>time) continue
-        const prior=old.get(key)
-        const a = prior ?? spawn(this.space,this.seed,key,n,time)
+        const prior=old.get(key),absent=this.losses[key]>time
+        const recruit=reserved || (!prior && !absent) ? spawn(this.space,this.seed,key,n,time,reserved) : undefined
+        if(recruit) reserved?.push(recruit)
+        if(absent) continue
+        const a=prior??recruit
         if(a && !prior && overlaps(a,eye,time)) continue
         if (a) {
           if(this.last===-Infinity) a.born=time-1.2

@@ -49,6 +49,22 @@ function patrol(a: Animal, c: Conditions) {
   return add(scale(guide,1/(3+n.spread)),scale(bearing,.71*Math.cos(c.time*type.speed/range)))
 }
 
+// Project only closing neighbours to their closest approach. The
+// transverse component sends a crossing pair past one another before
+// normal radial separation takes over. Parallel mates keep formation.
+function crossing(a:Animal,b:Animal,avoid:Vec,away:Vec,d:number,gap:number) {
+  const relative=sub(a.velocity,b.velocity)
+  const closing=-dot(away,relative)
+  if(closing<=.014) return avoid
+  const ahead=Math.min(0.361,d*closing/dot(relative,relative))
+  const future=madd(sub(a.p,b.p),relative,ahead)
+  const miss=length(future)
+  const risk=smooth(1.113*gap,.264*gap,miss)*smooth(.014,.906,closing)
+  if(!risk) return avoid
+  const pass=madd(away,future,1.04/Math.max(.181,miss))
+  return madd(avoid,pass,2.25*risk)
+}
+
 function neighbors(a: Animal, near: readonly Animal[], t: number) {
   const type = species[a.kind], range = Math.max(2.2,a.size*4)
   let avoid = vec(), match = vec(), center = vec(), n = 0, best = 81
@@ -62,6 +78,9 @@ function neighbors(a: Animal, near: readonly Animal[], t: number) {
     const gap = Math.min(5,(a.radius+b.radius)*2.03)
     if (d<gap) avoid = madd(avoid,away,(gap-d)*3.2/gap)
     if (a.nest.key===b.nest.key && d<range) {
+      if(a.kind==='jack' && d<gap*2.1) {
+        avoid=crossing(a,b,avoid,away,d,gap)
+      }
       match = add(match,b.velocity)
       center = add(center,b.p)
       n++

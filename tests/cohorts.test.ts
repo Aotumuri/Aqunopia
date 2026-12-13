@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { vec,offset } from '../src/core/math.ts'
+import { distance,vec,offset } from '../src/core/math.ts'
 import { Pelagic } from '../src/life/pelagic.ts'
 import { fresh, identifier } from '../src/state/session.ts'
 import { readSession } from '../src/state/validate.ts'
@@ -90,5 +90,55 @@ test('a basslet loss preserves companion lengths and the display slot on recruit
     for(const [key,n] of lengths()) assert.equal(n,original.get(key))
     group.refresh(eye,3)
     assert.equal(lengths().get('r0#0'),original.get('r0#0'))
+  }
+})
+
+test('edge schools require both productive bottom and temperate midwater',()=>{
+  const p=vec(41,-8,-77)
+  let visits=0
+  for(const label of [OFFICIAL,'Kuroshio','Drift','Beacon','Snow']) {
+    const {seed,space}=ocean(label)
+    const groups=ranges(seed,space,p)
+    assert.equal(new Set(groups.map(n=>n.key)).size,groups.length)
+    const edges=groups.filter(n=>n.key.endsWith('.4'))
+    assert(edges.length)
+    for(const n of edges) {
+      const {x,y,z}=n.p,floor=space.floor(x,z)
+      assert(n.kind==='jack' && y>floor && y<0)
+      assert(habitat(seed,x,z,floor).forest>.31)
+      assert(habitat(seed,x,z,y).temperature>=13)
+      const reverse=ranges(seed,space,offset(n.p,3,-7,4)).find(b=>b.key===n.key)
+      assert.deepEqual(reverse,n)
+      visits++
+    }
+    for(const floor of [-3,-84])
+      assert(!ranges(seed,{...space,floor:()=>floor},p).some(n=>n.key.endsWith('.4')))
+  }
+  assert(visits>8)
+})
+
+test('a missing slot holds its spacing without moving the other recruits',()=>{
+  for(const label of [OFFICIAL,'Kuroshio','Drift','Snow']) {
+    const {seed,space}=ocean(label)
+    const p=vec(41,-8,-77)
+    const first=new Pelagic(seed,space,{})
+    first.refresh(p,36)
+    const slot=first.animals.filter(a=>a.kind==='jack' && a.key.endsWith('#0'))
+    assert(slot.length)
+    const session=fresh(0,label)
+    for(const a of slot) session.stock[a.key]=44
+    const saved=readSession(JSON.parse(JSON.stringify(session)),0)
+    const later=new Pelagic(seed,space,saved.stock)
+    later.refresh(p,36)
+    const survivors=new Map(later.animals.map(a=>[a.key,a]))
+    for(const a of first.animals) if(a.kind==='jack') {
+      for(const b of first.animals) if(b!==a && a.nest.key===b.nest.key)
+        assert(distance(a.p,b.p)>=.44*(a.size+b.size))
+      if(slot.includes(a)) assert(!survivors.has(a.key))
+      else assert.deepEqual(survivors.get(a.key)?.p,a.p)
+    }
+    later.refresh(p,44)
+    for(const a of slot) if(a.nest.key==='r7' || a.nest.key.endsWith('.4'))
+      assert(later.animals.some(b=>b.key===a.key))
   }
 })

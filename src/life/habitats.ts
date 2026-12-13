@@ -1,4 +1,4 @@
-import { clamp, dist2, offset, TAU, vec, type Vec } from '../core/math.ts'
+import { clamp, dist2, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, random } from '../core/random.ts'
 import { habitat } from '../world/ocean.ts'
 import { free, type WaterSpace } from '../world/solids.ts'
@@ -67,11 +67,47 @@ function acclimate(seed:number,p:Vec,draft:SpeciesKey,choice:number,abundance:nu
   return choice>.86?'jelly':'silver'
 }
 
+// An offshore school hunts above a productive, broken canopy. Choose
+// a margin on the bottom, then check temperature at swimming depth.
+// This uses a separate stream and an unused shallow-water stock slot.
+// Select the site before any visibility or obstacle query.
+function forestEdge(seed:number,i:number,k:number,space:WaterSpace,eye:Vec):Nest|undefined {
+  const rng=random(cell(seed,i,k,1127))
+  let best=0,home:Vec|undefined,food=0
+  for(let j=0;j<6;j++){
+    const x=(i+.1+.8*rng())*RANGE,z=(k+.1+.8*rng())*RANGE
+    const floor=space.floor(x,z)
+    if(floor> -14 || floor< -43) continue
+    const h=habitat(seed,x,z,floor)
+    if(h.forest<=.31) continue
+    const margin=1-smooth(.48,.913,h.forest)
+    const light=1-smooth(24,43,-floor)
+    const score=margin*light*(.47+.53*h.rock)*h.food
+    if(score<=best) continue
+    best=score
+    home=vec(x,floor,z)
+    food=h.food
+  }
+  if(!home || best<.066) return
+  const {x,z}=home
+  const y=home.y*(.233+.19*rng())
+  const p=vec(x,y,z)
+  if(dist2(p,eye)>95**2 || (x-eye.x)**2+(z-eye.z)**2>92**2) return
+  if(habitat(seed,x,z,y).temperature<13 || !free(space,p,1.2)) return
+  const count=6+Math.round(food*6)+Math.floor(4*rng())
+  return {kind:'jack',key:[i,-1,k,4].join('.'),p,count,heading:rng()*TAU,
+    phase:rng()*TAU,spread:2.16+.143*count}
+}
+
 export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
   const a = Math.floor(eye.x/RANGE), b = Math.floor(eye.y/RANGE), c = Math.floor(eye.z/RANGE)
   const groups = dist2(eye,vec())<130**2 ? nursery(seed) : []
   for(let i=a-2;i<=a+2;i++) for(let k=c-2;k<=c+2;k++) {
     for(let j=b-2;j<=Math.min(0,b+2);j++) {
+      if(j===-1) {
+        const shoal=forestEdge(seed,i,k,space,eye)
+        if(shoal) groups.push(shoal)
+      }
       const rng = random(cell(seed,i,k,527+j))
       const num = j===-1 ? 4 : 2
       for(let m=0;m<num;m++){
@@ -122,11 +158,13 @@ export function envelope(p:Vec,kind:SpeciesKey,size:number) {
   return kind==='jelly'?offset(p,0,-.394*size,0):p
 }
 
-export function initialPoint(n: Nest, id: number, space: WaterSpace, size: number) {
+export function initialPoint(n: Nest, id: number, space: WaterSpace, size: number,
+  reserved?:readonly {p:Vec,size:number}[]) {
   const rng = random(id)
   for(let tries=0;tries<6;tries++) {
     const scale = n.spread*Math.sqrt(rng()), a = rng()*TAU
     const p = offset(n.p,Math.cos(a)*scale,(rng()-.5)*scale*.94,Math.sin(a)*scale)
+    if(reserved?.some(a=>dist2(a.p,p)<(.44*(size+a.size))**2)) continue
     if(n.kind==='veil' && !deepEnough(space,p,size)) continue
     if(free(space,envelope(p,n.kind,size),turningRadius(n.kind,size)+.045)) return p
   }
