@@ -1,6 +1,7 @@
 import { lerp, scale, tint, vec, type Color } from '../core/math.ts'
 import { Mat, Mesh, STRIDE } from './mesh.ts'
 import { pipe } from './shapes.ts'
+import { plume } from './plume.ts'
 import { domes, fork, table } from './shoots.ts'
 
 // Use sampled growth axes while a local GLB is pending and when the
@@ -44,6 +45,7 @@ function spray(lod:number,axes:number[],colour:Color,girth:number) {
 }
 
 export const thickets={
+  plume,
   fork:(lod:number)=>spray(lod,fork,[.576,.441,.229],.011),
   table:(lod:number)=>spray(lod,table,[.477,.246,.276],.018),
   domes:(lod:number)=>spray(lod,domes,[.354,.255,.457],.016),

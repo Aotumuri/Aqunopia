@@ -275,3 +275,13 @@ with the site. Checked the release tags and license files on 2026-12-13.
 by rhysd checked the workflow locally on 2026-12-13. The tool is MIT
 licensed and is excluded from this repository and site. Preserve the
 copyright and license notice if redistributing the tool.
+
+Sea fan geometry, growth, pigment, polyps and motion are original. Studied
+on 2026-12-13, the [Naturalis account of Gorgonia ventalina](https://caribbean-diving.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/nsr_taxon.php?id=6803)
+informed the placement of branch unions and lateral apertures.
+[Shawn Miller, Okinawa Nature Photography](https://okinawanaturephotography.com/the-red-coral-of-okinawa-by-shawn-miller/)
+and [Olivier Le Corre, Paramuricea clavata](https://www.olivierlecorre.com/mois/mois2407-la-gorgone-rouge.html)
+informed branch thickness, branching angles and the appearance of feeding
+polyps. Distinct species informed the design. Rights remain with their
+respective owners. Reference only, no photography or extracted textures
+in the source or distribution.

@@ -203,12 +203,11 @@ export class Library {
     } finally { this.pending-- }
   }
 
-  request(id,kind='single') {
+  request(id,kind='single',paired=kind==='budding') {
     if(!urls[id]) return
     let rec=this.records.get(id)
     if(!rec || this.frame>=rec.retry) {
       const soft=kind==='tissue'||kind==='flow'
-      const paired=kind==='budding'
       rec={id,kind,soft:soft||paired,paired,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
       this.records.set(id,rec)
       void this.load(rec)
@@ -244,10 +243,11 @@ export class Library {
 
   // Each side requests its tier once. Draw a complete resident model
   // while either is pending. Submit just one shadow for a blended pair.
-  budding(id,cut,offset,yaw,size,tint) {
-    const front=this.request(id,'budding')
+  budding(id,cut,offset,yaw,size,tint,sway=false) {
+    const kind=sway?'flow':'budding'
+    const front=this.request(id,kind,true)
     if(!cut) return !!front && this.submit(front,offset,yaw,size,tint,0,false)
-    const back=this.request(id+1,'budding')
+    const back=this.request(id+1,kind,true)
     if(front?.id!==id || back?.id!==id+1) {
       const ready=front??back
       return !!ready && this.submit(ready,offset,yaw,size,tint,0,false)

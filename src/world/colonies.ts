@@ -24,6 +24,7 @@ export function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
 
 export function smallGrowth(model:string,p:Vec) {
   if(!inShelf(p)) return model
+  if(model==='fan') return 'plume'
   return model==='antler'?'fork':model==='ember'?'table':model==='violet'?'domes':model
 }
 
@@ -75,15 +76,21 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
   const tint=model==='sponge' && !plant.fixed ?
     (phase>3.9 ? [.64,.43,1.63] : phase<1.6 ? [1.09,.41,.53] : [.74,1.29,.93]) : palette
   const coverage=pixels*(model==='sponge' ? .625 : 1.)
-  const id=base+(coverage>164?0:coverage>66?1:2)
   const pigment=[tint[0]*tone,tint[1]*tone*(1+.28*Math.sin(phase)),tint[2]*tone*(1+.31*Math.cos(phase))]
   const offset=sub(p,r.eye)
-  if(base===10 || base===230 || base===240) {
-    if(coverage>152 && coverage<176)
-      return r.assets.budding(base,(coverage-152)/24,offset,yaw,extent,pigment)
+  const fan=model==='fan'
+  if(fan || base===10 || base===230 || base===240) {
+    // The near fan resolves individual feeding polyps. Keep the curved
+    // skeleton until those features approach a pixel on the screen.
+    const start=fan?304:152,span=fan?66:24
+    if(coverage>=start+span)
+      return r.assets.budding(base,0,offset,yaw,extent,pigment,fan)
+    if(coverage>start)
+      return r.assets.budding(base,(coverage-start)/span,offset,yaw,extent,pigment,fan)
     if(coverage>61 && coverage<71)
-      return r.assets.budding(base+1,(coverage-61)/10,offset,yaw,extent,pigment)
-    return r.assets.budding(id,0,offset,yaw,extent,pigment)
+      return r.assets.budding(base+1,(coverage-61)/10,offset,yaw,extent,pigment,fan)
+    return r.assets.budding(base+(coverage>=71?1:2),0,offset,yaw,extent,pigment,fan)
   }
-  return r.assets.plant(id,offset,yaw,extent,pigment,model==='fan')
+  const id=base+(coverage>164?0:coverage>66?1:2)
+  return r.assets.plant(id,offset,yaw,extent,pigment)
 }

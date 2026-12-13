@@ -62,6 +62,27 @@ outgoingLight+=diffuseColor.rgb*vec3(1.,.57,.36)*uSea.y
 #include <opaque_fragment>
 `
 
+// Thin coenenchyme catches skylight along the rims. Keep the shadowed
+// side of a broad branch dark and let the near lamp recover its pigment.
+const fanTissue=`
+vec3 N=normal*mat3(viewMatrix);
+vec3 V=normalize(vViewPosition)*mat3(viewMatrix);
+float h=max(0.,uSea.x+(vViewPosition*mat3(viewMatrix)).y);
+float back=pow(max(0.,dot(-V,uSun)),3.);
+float edge=1.-max(0.,dot(normalize(vViewPosition),normal));
+float facing=max(0.,dot(N,uSun));
+float sky=clamp(.47+.51*N.y,0.,1.);
+float aloft=.5+.5*reflect(-V,N).y;
+float sun=uSea.y*exp(-.037*h);
+float scatter=(.053+.224*facing+.128*sky+.36*back*edge)*sun;
+float recovery=smoothstep(.823,.982,dot(-V,uForward))*uFrame.y;
+vec3 down=mix(vec3(.61,.88,1.),vec3(1.),max(recovery,exp(-.06*h)));
+outgoingLight*=down;
+outgoingLight+=diffuseColor.rgb*vec3(.957,.667,.527)*scatter
+  +vec3(.014,.027,.031)*sun*aloft*aloft*edge*edge;
+#include <opaque_fragment>
+`
+
 // The smooth cornea carries a narrow, mobile image of the bright surface.
 // Eye and iris share a curved cap. Derivatives widen subpixel glints.
 const cornea=`
@@ -137,6 +158,7 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 `
 
 export function immerse(m,u,soft=false,swimming=false) {
+  const fan=soft && /^m5[4-6]$/.test(m.name)
   const leaf=soft && (m.name==='m06' || m.name==='m07')
   const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21' || m.name==='m24' || m.name==='m26')
   // Closed parts have no cutout or membrane to see from the inside.
@@ -190,7 +212,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     else if(hide) pigment(shader,m.name)
     else if(leaf) illuminateBlade(shader,m.name==='m07')
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-      eye?cornea:fin?web:soft?tissue:cavity)
+      eye?cornea:fin?web:fan?fanTissue:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <lights_pars_begin>',beam)
       .replace('void main() {',opticalPass+'\nvoid main() {')
@@ -198,7 +220,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       .replace('#include <colorspace_fragment>',
         'gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+');')
   }
-  m.customProgramCacheKey=()=>reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:fan?'fan01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

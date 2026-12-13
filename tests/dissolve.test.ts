@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
+import { vec } from '../src/core/math.ts'
+import { colony } from '../src/world/colonies.ts'
+import type { Renderer } from '../src/render/renderer.ts'
 import { aliases } from '../tools/libraries.mjs'
 
 const hooks=registerHooks({
@@ -86,4 +89,54 @@ test('a shared stream gives an overlapping pair one complete shadow',()=>{
     assert.equal(casting[0].userData.casters,2)
     for(const {group:g} of library.records.values()) g.dispose()
   }
+})
+
+test('both fan tiers bend in phase and cast one moving shadow',()=>{
+  const {library}=fixture()
+  library.uniforms={uFrame:{value:{}},uEye:{value:{}}}
+  library.request(10,'flow',true)
+  library.request(11,'flow',true)
+  for(const rec of library.records.values()) rec.assets={root:new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())}
+  assert(library.budding(10,.625,{x:1,y:0,z:-2},.4,2,[1,1,1],true))
+  const scene=new T.Scene()
+  for(const rec of library.records.values()){
+    assert(rec.paired && rec.soft)
+    rec.group.submit(scene)
+  }
+  const [near,far]=scene.children
+  assert(!near.castShadow && far.castShadow)
+  for(const obj of scene.children){
+    const probe=(m:InstanceType<typeof T.Material>)=>{
+      const shader={uniforms:{},vertexShader:'void main() {\n#include <begin_vertex>\n}',fragmentShader:'void main() {}'}
+      m.onBeforeCompile(shader)
+      return shader.vertexShader
+    }
+    const surface=probe(obj.material)
+    const depth=probe(obj.customDepthMaterial)
+    assert.match(surface,/tierCut/)
+    assert.match(surface,/transformed.z\+=bend/)
+    assert.match(depth,/transformed.z\+=bend/)
+    assert.equal(surface.match(/float phase=.+/)?.[0],depth.match(/float phase=.+/)?.[0])
+    assert(!depth.includes('tierCut'))
+  }
+  for(const {group:g} of library.records.values()) g.dispose()
+})
+
+test('the projected fan changes thickness continuously without eager near requests',()=>{
+  const plant={p:vec(),model:'fan',size:1,phase:.4,tone:1,yaw:0,pitch:0}
+  function project(height:number) {
+    let draw
+    const r={eye:vec(0,0,1),canvas:{height},sy:.5,visible:()=>true,assets:{
+      budding(id:number,cut:number,_p:unknown,_yaw:number,_size:number,_pigment:unknown,sway:boolean){
+        draw={id,cut,sway}
+        return true
+      }
+    }}
+    colony(r as unknown as Renderer,plant,1,1)
+    return draw
+  }
+  assert.equal(project(26),undefined)
+  for(const [pixels,id,cut] of [[27,22,0],[61,22,0],[66,21,.5],[71,21,0],
+    [242,21,0],[304,21,0],[337,20,.5],[370,20,0],[634,20,0]])
+    assert.deepEqual(project(pixels),{id,cut,sway:true})
 })

@@ -44,7 +44,7 @@ test('rock and colony envelopes are current and contain every vertex after scale
 })
 
 test('pending and distant shoots fit the same solid as their streamed host',()=>{
-  for(const [model,proxy,key] of [['antler','fork','branch'],['violet','domes','digits'],
+  for(const [model,proxy,key] of [['fan','plume','fan'],['antler','fork','branch'],['violet','domes','digits'],
     ['ember','table','table']] as const){
     assert.equal(smallGrowth(model,vec()),proxy)
     assert.equal(smallGrowth(model,vec(40,0,0)),model)
