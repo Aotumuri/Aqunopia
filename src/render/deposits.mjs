@@ -1,12 +1,19 @@
 import { volumeSampling } from './volume.ts'
 
+export const oxidizes=kind=>kind==='m20' || kind==='m27'
+export const solidFinish=kind=>oxidizes(kind) || ['m21','m24','m26','m28'].includes(kind)
+
 // Water leaves material on upward-facing surfaces. The larger stains
 // are evaluated in world space so repeated meshes have different histories.
 // The baked normal and metal/roughness channels preserve fine pits at hand
 // distance. Increase diffuse reflection where deposits seal the substrate.
 const deposits=`
 vec3 relativePosition=-vViewPosition*mat3(viewMatrix);
+#ifdef REST_FINISH
+vec3 site=vRest.xyz;
+#else
 vec3 site=relativePosition+uEye;
+#endif
 vec3 topNormal=normal*mat3(viewMatrix);
 vec2 drain=vec2(site.x+site.z,site.y);
 vec2 ledge=site.xz+site.y*vec2(.375,.25);
@@ -16,7 +23,11 @@ vec4 film=texture(uAtlas,(drain+drift.rg*.154)*cycles(vec2(.41,.057)));
 // luminous cells even on unlit surfaces at depth.
 vec4 dust=texture(uAtlas,(ledge+.039*film.gr)*cycles(.517));
 vec4 grit=texture(uAtlas,(ledge+.13*drift.rg+.018*dust.rg)*cycles(2.431));
+#ifdef REST_FINISH
+float upright=smoothstep(.29,.932,vRest.w);
+#else
 float upright=smoothstep(.29,.932,topNormal.y);
+#endif
 float wet=smoothstep(.43,.74,.47*drift.g+.32*film.r+.27*dust.g);
 float tarnish=smoothstep(.503,.784,.397*drift.r+.406*film.g+.236*dust.r);
 float layer=.451*drift.r+.25*dust.g+.17*film.r+.113*grit.g+.068*dust.a;
@@ -30,7 +41,12 @@ roughnessFactor=mix(roughnessFactor,.872,max(silt,tarnish*.69));
 metalnessFactor*=1.-max(silt,tarnish*.83);
 vec3 erosion=vec3(dust.rg,grit.g)-.5;
 vec3 particulate=vec3(grit.ar,dust.a)-.5;
-normal=normalize(normal+mat3(viewMatrix)*(erosion*(.08+.27*tarnish)+particulate*(.046+.256*silt)));
+vec3 relief=erosion*(.08+.27*tarnish)+particulate*(.046+.256*silt);
+#if defined(REST_FINISH) && defined(USE_NORMALMAP_TANGENTSPACE)
+normal=normalize(normal+tbn*vec3(relief.xy,0.));
+#else
+normal=normalize(normal+mat3(viewMatrix)*relief);
+#endif
 `
 
 const surrounding=`
@@ -54,7 +70,11 @@ if(uWear>0.) {
   float etched=texture(uWearRough,seam).r;
   float attack=smoothstep(.007,.129,paint.r-paint.b);
   float weight=uWear*(1.-smoothstep(7.,22.,length(relativePosition)));
-  float patina=(.19+.75*smoothstep(.27,.78,film.g*.56+drift.r*.49));
+#ifdef REST_FINISH
+  float patina=.12+.67*smoothstep(.42,.73,.68*film.g+.32*grit.g);
+#else
+  float patina=.19+.75*smoothstep(.27,.78,film.g*.56+drift.r*.49);
+#endif
   float worn=weight*(1.-.81*silt)*patina;
   vec3 exposed=diffuseColor.rgb*(.47+paint*2.32);
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(exposed,paint,attack*.82),worn);
@@ -109,7 +129,18 @@ normal=normalize(normal+tbn*vec3(radialDir*groove*.022+(flecks.rg-.5)*.088,0.));
 `
 
 export function weather(shader,kind) {
-  const alloy=kind==='m20'
+  const alloy=oxidizes(kind)
+  if(kind==='m27' || kind==='m28') {
+    // Preserve the metric position and the original up slope through
+    // rigid motion. The column lengths undo glTF position quantization.
+    const inputs='varying vec4 vRest;\n'
+    shader.vertexShader=inputs+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vec3 units=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
+      vRest=vec4(position*units,normal.y);
+    `)
+    shader.fragmentShader='#define REST_FINISH\n'+inputs+shader.fragmentShader
+  }
   const masonry=kind==='m26'
   const coating=kind==='m24'?burnished:deposits
   if(alloy) shader.fragmentShader=`

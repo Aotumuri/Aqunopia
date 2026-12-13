@@ -1,5 +1,6 @@
 import { GLTFLoader } from 'loader'
 import { MeshoptDecoder } from 'meshopt'
+import { oxidizes } from './deposits.mjs'
 import { immerse } from './physical.mjs'
 import { silhouette } from './occlusion.mjs'
 import { swimmer } from './skeleton.mjs'
@@ -70,7 +71,7 @@ function inventory(root,u,soft,lease) {
   })
   return {
     root,meshBytes,textureBytes,
-    alloy:[...materials].some(m=>m.name==='m20'),
+    alloy:[...materials].some(m=>oxidizes(m.name)),
     masonry:[...materials].some(m=>m.name==='m26'),
     dispose(){
       for(const g of geometries) g.dispose()

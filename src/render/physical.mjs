@@ -4,7 +4,7 @@ import { defaultHalfAngle, falloff, lighting, peakIntensity, penumbra, reachScal
 import { localSignature } from './occlusion.mjs'
 import { rind } from './rind.mjs'
 import { fixtures } from './fixtures.mjs'
-import { weather } from './deposits.mjs'
+import { solidFinish, weather } from './deposits.mjs'
 import { reefskin } from './reefskin.mjs'
 import { silver } from './silver.mjs'
 import { pigment } from './pigment.mjs'
@@ -168,7 +168,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   const pen=soft && (m.name==='m59' || m.name==='m60')
   const fan=soft && /^m5[4-6]$/.test(m.name)
   const leaf=soft && /^m(0[67]|6[125])$/.test(m.name)
-  const solid=!soft && !swimming && (m.name==='m20' || m.name==='m21' || m.name==='m24' || m.name==='m26')
+  const solid=!soft && !swimming && solidFinish(m.name)
   // Closed parts have no cutout or membrane to see from the inside.
   if(solid) m.side=T.FrontSide
   const ice=!soft && !swimming && /^m4[0-2]$/.test(m.name)
