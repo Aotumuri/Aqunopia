@@ -95,13 +95,13 @@ function castInstances(object,frustum,source,entries,range) {
 }
 
 // The procedural depth shader reads position, scale and the two rotations.
-// Phase and pigment cannot affect the position of a rigid surface.
+// A clast turns around the slope normal with the phase coordinate.
 // The shadow subset is the leading prefix, even when the buffer grows.
 function recordBatch(object,source,entries) {
   const g=object.geometry,a=g.attributes.center.data.array
   for(let i=0;i<object.userData.casters*8;i+=8) {
     entries.push([g.id,metric(a[i]-source.x),metric(a[i+1]-source.y),
-      metric(a[i+2]-source.z),a[i+3],a[i+4],a[i+5]].join(','))
+      metric(a[i+2]-source.z),a[i+3],a[i+4],a[i+5],object.userData.turn?a[i+6]:0].join(','))
   }
 }
 

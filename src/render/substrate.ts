@@ -80,6 +80,29 @@ vec3 carbonate(vec3 p, inout vec3 n, inout float gloss) {
   return weathered(p,w,n,gloss,c,cycles(1.36),.84);
 }
 
+// Keep fine broken faces attached to the same metre-scale field as
+// their base. The pore relief is much smaller than the host stone's.
+vec3 grit(vec3 p,inout vec3 n,inout float gloss) {
+  vec3 facet=cross(dFdx(vPoint),dFdy(vPoint));
+  facet*=inversesqrt(max(dot(facet,facet),1e-19));
+  if(dot(facet,n)<0.) facet=-facet;
+  n=normalize(mix(n,facet,.266));
+  vec3 w=n*n;
+  w*=w;
+  w/=max(dot(w,vec3(1.)),.001);
+  vec4 a=strata(p*cycles(1.74),w);
+  vec4 b=strata(p*cycles(6.529)+.021*a.rgr,w);
+  vec4 s=strata(p*cycles(15.197)+.036*b.gar,w);
+  float pore=smoothstep(.586,.735,.399*s.r+.47*a.a+.131*b.g);
+  float grains=smoothstep(.395,.716,.421*s.g+.376*a.a+.203*b.r);
+  float relief=.00389*a.g+.00147*b.r+.00081*b.a+.00051*s.r-.000691*pore+.001014*a.a;
+  n=carved(p,n,relief);
+  gloss=mix(.014,.078,grains)*(1.-.71*pore);
+  vec3 c=vColor*(.516+.488*a.r+.439*b.r+.581*(s.g-.5)+.426*(a.a-.5)-.47*pore);
+  float fines=smoothstep(.47,.82,.478*a.g+.21*b.r+.197*s.a+.193*n.y);
+  return mix(c,vec3(.628,.563,.466),.416*fines);
+}
+
 vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   // Anchor projection to the triangle plane as well as the smooth
   // vertex field. Microrelief must not alter the choice of UV plane.
@@ -118,8 +141,12 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   sand+=vec3(.12,.074,.044)*shell;
   // At depth quiet water leaves fines, detritus and isolated grains
   // on top of the coarser mobile bed.
-  vec3 silt=mix(vec3(.344,.301,.239),vec3(.794,.709,.573),.61*a.g+.39*b.r);
-  silt*=.751+.239*c.a+.216*b.a+.129*c.g-.289*fragments;
+  float openBed=smoothstep(.286,.751,a.g*.63+b.r*.37);
+  float crests=smoothstep(.311,.662,b.g*.538+.343*a.r+.119*c.g);
+  // Give the settled bed a low, broad relief under the fine grains.
+  float wash=.048*a.g+.012*b.g+.011*crests+.007*openBed+.0016*c.r;
+  vec3 silt=mix(vec3(.39,.349,.277),vec3(.726,.678,.568),.27*openBed+.163*crests+.416*a.g+.151*b.r);
+  silt*=.79+.21*c.a+.163*b.a+.106*c.g-.167*fragments;
   sand=mix(sand,silt,settled);
 
   // Warm limestone, iron-stained partings, exposed chalk and crustose
@@ -141,7 +168,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   mineral+=vec3(.133,.122,.102)*smoothstep(.72,.93,n.y+.51*(b.g-.5))*(1.-wine);
   float depthField=.064*a.g+.042*b.r+.023*b.g+.019*c.r+.007*c.g
     -.018*pits+.004*lip-.009*seam+.00024*c.a;
-  float sandy=dunes+.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
+  float sandy=dunes+settled*wash+.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
   vec2 root=vMat==0 && uStems>0?disturbed(c.r):vec2(0.);
   n=carved(p,n,mix(sandy,depthField,rock)+root.x);
   gloss=mix(.015,.036,rock);

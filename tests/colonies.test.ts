@@ -349,6 +349,16 @@ test('only rigid instances in the shadow stream can keep a stationary light map'
     larger[i]=prior
   }
   assert.equal(render(5.542,1,batch,larger),first)
+  for(const tail of [0,22]) {
+    const chipped=make(tail)
+    const value=render(5.542,1,chipped)
+    assert(value)
+    stream[7]+=.24
+    assert.equal(render(5.542,1,chipped),value)
+    stream[6]-=.12
+    assert.notEqual(render(5.542,1,chipped),value)
+    chipped.dispose()
+  }
   for(const tail of [3,5,6,7,8,9,17,18,30]){
     const mixed=make(tail)
     assert.equal(render(5.542,1,mixed),null)

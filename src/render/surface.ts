@@ -123,6 +123,17 @@ void main() {
     }
     vec2 a = vec2(cos(pose.x),sin(pose.x));
     vec2 b = vec2(cos(pose.y),sin(pose.y));
+    // Turn a loose clast and its sediment lip together before pitching
+    // the pair down the actual slope. Normal uses the inverse transpose.
+    if(mat==22 || mat==0) {
+      float angle=pose.z;
+      float width=.816+.238*cos(angle*7.);
+      float skew=.152*sin(angle*5.);
+      mat2 yaw=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
+      p.xz=yaw*vec2(p.x+skew*p.z,p.z*width);
+      n.xz=yaw*vec2(n.x,(n.z-skew*n.x)/width);
+      n=normalize(n);
+    }
     // Scroll colonies and their mineral seats share local X as the
     // axis of slope with the loaded three-dimensional model.
     if((mat==2 || mat==21) && pose.y!=0.) {
@@ -250,6 +261,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
   if (vMat==0 || vMat==1) {
     return bottom(p,n,gloss)
       * (vMat==0 ? vec3(1.025,.964,.965) : vec3(1.));
+  } else if (vMat==22) {
+    return grit(p,n,gloss);
   } else if (vMat==21) {
     return carbonate(p,n,gloss);
   } else if (vMat==2 || vMat==4) {

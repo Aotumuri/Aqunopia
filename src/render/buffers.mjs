@@ -6,13 +6,15 @@ const attributes=['point','normal','albedo','info','flex']
 // Only known stationary branches of surfaceVS may reuse a depth image.
 // Check the whole interleaved stream once. Combined meshes can deform
 // even when their very first surface is rigid.
-function rigid(vertices) {
+function shadowLayout(vertices) {
+  let turn=false
   for(let i=9;i<vertices.length;i+=STRIDE) {
     const m=vertices[i]
-    if(m!==Mat.stone && m!==Mat.carbonate && m!==Mat.sand && m!==Mat.coral && m!==Mat.shell &&
-      !(m>=Mat.porcelain && m<=Mat.plankton)) return false
+    if(m===Mat.sand || m===Mat.grit) turn=true
+    else if(m!==Mat.stone && m!==Mat.carbonate && m!==Mat.coral && m!==Mat.shell &&
+      !(m>=Mat.porcelain && m<=Mat.plankton)) return {rigid:false}
   }
-  return true
+  return {rigid:true,turn}
 }
 
 // Vertices are already in tile-local coordinates. Keep their interleaving
@@ -34,7 +36,7 @@ export function buffer(data, instanced, material, account) {
   let stream, released=false
   let visible=0,shaded=0
   if(instanced) {
-    object.userData.rigid=rigid(data.vertices)
+    Object.assign(object.userData,shadowLayout(data.vertices))
     object.onBeforeShadow=()=>{g.instanceCount=shaded}
     object.onAfterShadow=()=>{g.instanceCount=visible}
   }
