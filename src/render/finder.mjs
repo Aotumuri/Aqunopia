@@ -44,7 +44,7 @@ function material(id,u,shared,blade=false) {
 // Only submitted colour copies. The buried stone is not a holdfast.
 export function hasFronds(library) {
   for(const id of library.populations.keys()) {
-    if((id>=60 && id<=82) || (id>=300 && id<=302)) return true
+    if((id>=60 && id<=92) || (id>=300 && id<=302)) return true
   }
   return false
 }
@@ -53,7 +53,7 @@ function groups(library) {
   const out=new Map()
   for(const id of library.populations.keys()) {
     const family=id-id%10
-    const key=family===80?70:family
+    const key=family===80 || family===90?70:family
     if(!families.includes(key)) continue
     const parts=library.records.get(id).group.parts
     for(const {obj,visible} of parts) {

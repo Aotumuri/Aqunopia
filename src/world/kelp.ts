@@ -51,10 +51,19 @@ export function frondLength(a:Plant,growth=1.) {
   return Math.min(-a.p.y-.492-.243*anchorSize(a),growth*age*a.size)
 }
 
+// A surface runner is only viable on an established shoot within
+// reach of the surface even at its seasonal low. Count it once
+// independently of quality, current position and animation time.
+function surfaceRunners(a:Plant,root:Vec) {
+  const depth=-root.y-frondLength(a,.915)
+  const ripe=smooth(9,15,a.size)*(1-smooth(.35,2.4,depth))
+  return Math.round(ripe*(3.47+1.84*Math.sin(a.phase*3.02)))
+}
+
 // Partition the upright extent and the forward sweep of the floating
 // variety. Each sphere encloses the packed vertices through the complete
 // current and blade bend. Keep nearby visitor displacement conservative.
-export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|300,shadow=false) {
+export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|90|300,shadow=false) {
   const c=Math.cos(yaw),s=Math.sin(yaw)
   const near=Math.sqrt((family===300?solitaryWake:branchingWake).radius2)
   const covers=(x:number,y:number,z:number,radius:number)=>{
@@ -64,6 +73,7 @@ export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|3
   }
   if(covers(0,.137,0,.169) || covers(.021,.387,0,.187) || covers(.021,.637,0,.226)) return true
   if(family===300) return covers(.118,.917,-.022,.273)
+  if(family===90) return covers(.094,.862,0,.274) || covers(.323,.97,.012,.357)
   if(family===80) return covers(.136,.885,.029,.248)
   return covers(.088,.852,-.014,.224) || covers(.328,.956,.01,.305)
 }
@@ -71,7 +81,7 @@ export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|3
 // A canopy behind the eye can cut the sunlight at the feet. Send a
 // low tier silhouette into the light without a visible instance or an
 // observation in that direction.
-function exposed(r:Renderer,origin:Vec,base:Vec,h:number,yaw:number,family:70|80|300) {
+function exposed(r:Renderer,origin:Vec,base:Vec,h:number,yaw:number,family:70|80|90|300) {
   if(frondVisible(r,origin,h,yaw,family)) return true
   if(r.shaded && frondVisible(r,origin,h,yaw,family,true))
     r.assets.instance(family+2,base,yaw,h,[1,1,1],'flow',0,true)
@@ -113,15 +123,19 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     return bull(r,a,base,height*fade,projection,limit)
   }
   const count=a.size>12?5:a.size>7?4:3
+  const runners=surfaceRunners(a,root)
   let submitted=false,requested=false
-  for(let i=0;i<count;i++) {
-    const yaw=a.yaw+i*2.399963
+  for(let i=0;i<count+runners;i++) {
+    const runner=i>=count
+    const yaw=a.yaw+i*2.399963+(runner?.461*Math.sin(a.phase*8.11+i*1.259):0)
     const maturity=.5+.5*Math.sin(a.phase+3.41*i)
     const spread=.206*smooth(8,16,a.size)*smooth(.24,.96,maturity)
-    const scale=height*(i===0?1:Math.min(1,.678+.307*maturity+spread))
-    const family=i%2===0?70:80
+    const length=i===0?1:Math.min(1,.678+.307*maturity+spread)
+    const scale=height*(runner?.987+.013*maturity:length)
+    const family=runner?90:i%2===0?70:80
     const h=clamp(-base.y/scale)
-    const sweep=scale*(.052*h+(family===70?.307:.106)*smooth(.828,1,h))
+    const arc=runner?.269:family===70?.307:.106
+    const sweep=scale*(.052*h+arc*smooth(.828,1,h))
     const center=offset(root,Math.cos(yaw)*sweep,h*scale,-Math.sin(yaw)*sweep)
     const distance=Math.sqrt(dist2(center,r.eye))
     if(distance>reach+56 || !exposed(r,root,base,scale*fade,yaw,family)) continue

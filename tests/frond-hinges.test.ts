@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { load } from '../tools/skins.mjs'
 
 test('a strip, its teeth and its torn end share one attachment at every level',async()=>{
-  for(const id of [70,71,72,80,81,82,300,301,302]) {
+  for(const id of [70,71,72,80,81,82,90,91,92,300,301,302]) {
     const object=await load(id)
     const nearest=new Map<string,number>()
     const lower=new Set<string>()
@@ -28,8 +28,8 @@ test('a strip, its teeth and its torn end share one attachment at every level',a
     })
     // Old upright shoots have shed most of their basal blades. Keep
     // the same surviving lower insertions when simplifying the crown.
-    assert.equal(nearest.size,id<80?73:id<300?30:32)
-    assert.equal(lower.size,id<80?13:id<300?5:0)
+    assert.equal(nearest.size,id<80?73:id<90?30:id<300?74:32)
+    assert.equal(lower.size,id<80?13:id<90?5:id<300?3:0)
     // A floating strap's base is a ring about its pivot. A giant leaf
     // starts at a single vertex inside the gas chamber.
     assert(Math.max(...nearest.values())<=(id>=300?.0005:0))

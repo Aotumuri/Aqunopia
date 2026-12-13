@@ -78,6 +78,27 @@ test('the canopy remains detailed when the holdfast is far beneath the eye',()=>
   assert.equal(calls.length,0)
 })
 
+test('mature shoots keep the same runners through seasons without planting them in deep water',()=>{
+  const a=giant.find(a=>a.size>15 && a.model==='canopy' && a.p.y+frondLength(a)>-1.2)!
+  assert(a)
+  const ids:number[]=[]
+  const renderer={
+    eye:vec(a.p.x,-2,a.p.z),sy:.62,canvas:{height:960},
+    assets:{plant(id){ids.push(id);return true}},visible:()=>true,
+  }
+  function count(plant:typeof a,growth:number,sparse=false) {
+    ids.length=0
+    fronds(renderer,plant,1,growth,sparse)
+    return ids.filter(id=>id>=90 && id<=92).length
+  }
+  const n=count(a,.915)
+  assert(n>0)
+  assert.equal(count(a,1.085,true),n)
+  assert.equal(count({...a,p:{...a.p,y:-64}},1.085),0)
+  assert.equal(count({...a,size:6},1.085),0)
+  assert.equal(count({...a,model:'kelp'},1.085),0)
+})
+
 test('thinning preserves a nearby crown and a continuous distant silhouette',()=>{
   const grove=new Grove(seed,bed,new Obstacles())
   const single=giant.find(a=>a.model==='kelp' && a.size>12 && frondLength(a)>19)!
@@ -162,13 +183,13 @@ function sweptDistance(v:InstanceType<typeof T.Vector3>,pin:InstanceType<typeof 
 
 test('culling envelopes include all authored varieties, all tiers and the full current amplitude',async()=>{
   assert(bladeTurn.radius2<=branchingWake.radius2)
-  for(const id of [70,71,72,80,81,82,300,301,302]) {
+  for(const id of [70,71,72,80,81,82,90,91,92,300,301,302]) {
     const root=await load(id)
     root.updateMatrixWorld(true)
     const envelopes=[]
     const view={eye:vec(20,10,1),visible:(p,r)=>{ envelopes.push({p,r});return false }}
-    frondVisible(view,vec(),1,0,id<80?70:id<90?80:300)
-    assert.equal(envelopes.length,id<80?5:4)
+    frondVisible(view,vec(),1,0,id-id%10 as 70|80|90|300)
+    assert.equal(envelopes.length,id<80 || (id>=90 && id<300)?5:4)
     root.traverse(part=>{
       if(!part.isMesh) return
       const {position:pos,_hinge:pin}=part.geometry.attributes
@@ -180,7 +201,7 @@ test('culling envelopes include all authored varieties, all tiers and the full c
         // Maximum rotation about the blade base, followed by both
         // components of the travelling current on the displaced tissue.
         if(pin) centre.fromBufferAttribute(pin,i).applyMatrix4(part.matrixWorld)
-        const turn=pin?v.distanceTo(centre)*(id>=300?.081:.135):0
+        const turn=pin?v.distanceTo(centre)*(hinged?.135:.081):0
         const high=v.y+(centre.y<.947?turn:0)
         const flow=Math.max(hinged?centre.y:high,0)*Math.hypot(.035+.047+.0036,.024+.006)
         if(hinged) {
@@ -203,7 +224,7 @@ test('culling envelopes include all authored varieties, all tiers and the full c
 
 test('quantized tendrils, floats, serrations and tapered blade tips keep finite surface area',async()=>{
   const [a,b,c]=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
-  for(const id of [60,61,62,70,71,72,80,81,82,300,301,302]) {
+  for(const id of [60,61,62,70,71,72,80,81,82,90,91,92,300,301,302]) {
     const root=await load(id),materials=new Set()
     root.traverse(o=>{
       if(!o.isMesh) return

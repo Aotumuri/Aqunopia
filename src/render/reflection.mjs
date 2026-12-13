@@ -68,7 +68,7 @@ export class ReflectedFronds {
   render(scene,library,draw) {
     const changed=[]
     try {
-      for(const id of [72,82,302]) {
+      for(const id of [72,82,92,302]) {
         const group=library.records.get(id)?.group
         if(!group?.count) continue
         for(const {obj} of group.parts) {

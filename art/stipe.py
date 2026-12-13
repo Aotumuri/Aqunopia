@@ -22,7 +22,7 @@ class Thallus(Anatomy):
         return obj
 
 
-def cord(g,path,width,taper,phase,trail=False):
+def cord(g,path,width,taper,phase,trail=False,bud=False):
     # Parallel transport around the axis, with an uneven elliptical
     # cross section. Keep circumference continuous across the seam.
     n=((10,6,3) if trail else (15,7,3))[g.lod]
@@ -54,7 +54,16 @@ def cord(g,path,width,taper,phase,trail=False):
         else:
             g.stitch(last,loop,AXIS)
         last=loop
-    g.face(last,AXIS)
+    if bud and n>3:
+        # A small terminal bud cannot carry nearly collinear triangles
+        # in the outermost ring after position quantization.
+        tip,=g.points([path[-1]+heading.normalized()*width*.42])
+        g.uv[tip]=(.5,g.uv[last[0]][1])
+        g.tint[tip]=g.tint[last[0]]
+        for j in range(n):
+            g.face((last[j-1],last[j],tip),AXIS,True)
+    else:
+        g.face(last,AXIS)
 
 
 def scars(g,path,phase):
@@ -62,7 +71,7 @@ def scars(g,path,phase):
     # Broken lateral shoots. Their sealed, darkened ends are deliberately
     # asymmetric. Keep the first ring inside the supporting stipe.
     for j in range(11):
-        t=.012+j*.031+.018*math.cos(4.14*j+phase)
+        t=max(.004,.012+j*.031+.018*math.cos(4.14*j+phase))
         theta=phase+2.47*j
         origin=along(path,t)
         up=(along(path,t+.003)-origin).normalized()
