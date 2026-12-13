@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import { registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
+import { Mesh,translate } from '../src/geometry/mesh.ts'
 import { aliases } from '../tools/libraries.mjs'
 
 const hooks=registerHooks({
@@ -329,4 +330,31 @@ test('dormant directional shadows preserve the light layout without updating or 
   shade.dispose()
   rig.dispose()
   surface.dispose()
+})
+
+test('local pitch matches the mesh and normals on both the visible and caster transforms',()=>{
+  const root=new T.Group(),scene=new T.Scene()
+  root.add(new T.Mesh())
+  const batch=new Colonies(root,()=>{})
+  const offset={x:14,y:-3,z:1},p={x:1,y:4,z:3},normal={x:0,y:0,z:1}
+  for(const pitch of [-2.11,-.24,0,.8,1.41]){
+    const yaw=.862,size=1.41
+    batch.begin()
+    batch.plant(offset,yaw,size,[1,1,1],pitch)
+    batch.shadowCopies.push({offset,yaw,size,pitch})
+    assert.equal(batch.submit(scene),1)
+    const mesh=new Mesh()
+    mesh.vertex(p,normal,[1,1,1],1)
+    translate(mesh,0,offset,yaw,size,pitch)
+    const point=new T.Vector3().fromArray(mesh.vertices)
+    const n=new T.Vector3().fromArray(mesh.vertices,3)
+    for(const i of [0,1]){
+      const m=new T.Matrix4()
+      scene.children[0].getMatrixAt(i,m)
+      assert(point.distanceTo(new T.Vector3().copy(p).applyMatrix4(m))<1e-5)
+      assert(n.distanceTo(new T.Vector3().copy(normal).transformDirection(m))<1e-5)
+    }
+    scene.clear()
+  }
+  batch.dispose()
 })

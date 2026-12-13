@@ -215,13 +215,13 @@ export class Library {
     return this.instance(id,offset,yaw,size,tint,sway?'flow':'tissue')
   }
 
-  instance(id,offset,yaw,size,tint,kind='rigid') {
+  instance(id,offset,yaw,size,tint,kind='rigid',pitch=0) {
     if(kind==='rigid' && id%10===0 && urls[id]) this.surfaces.use(this.frame)
     const sway=kind==='flow'
     const rec=this.request(id,kind)
     if(!rec) return false
     const group=this.group(rec,sway)
-    group.plant(offset,yaw,size,tint)
+    group.plant(offset,yaw,size,tint,pitch)
     // The local shadow spans 36 m. A millimetre-scale rim can't resolve
     // there. Reuse a resident coarse silhouette without issuing another load.
     const coarse=this.records.get(rec.id-rec.id%10+2)
@@ -229,7 +229,7 @@ export class Library {
     if(!solidContact && coarse?.assets && coarse!==rec) {
       coarse.used=this.frame
       group.casts=false
-      this.group(coarse,sway).shadowCopies.push({offset,yaw,size})
+      this.group(coarse,sway).shadowCopies.push({offset,yaw,size,pitch})
     }
     return true
   }

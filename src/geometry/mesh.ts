@@ -79,11 +79,18 @@ export function surface(mesh: Mesh, pts: Vec[], color: Color, mat: number, light
   for (let i = 1; i < pts.length-1; i++) mesh.tri(a,a+i,a+i+1)
 }
 
-export function translate(mesh: Mesh, start: number, origin: Vec, yaw: number, size = 1) {
+export function translate(mesh: Mesh, start: number, origin: Vec, yaw: number, size = 1, pitch = 0) {
+  const cp=Math.cos(pitch),sp=Math.sin(pitch)
   const c = Math.cos(yaw), s = Math.sin(yaw)
   const a = mesh.vertices
   for (let k = start * STRIDE; k < a.length; k += STRIDE) {
     for (let i = k; i <= k+3; i += 3) {
+      // Local X first, then world Y, as in the instanced glTF path.
+      if(pitch) {
+        const y=a[i+1], z=a[i+2]
+        a[i+1]=cp*y-sp*z
+        a[i+2]=sp*y+cp*z
+      }
       const x = a[i], z = a[i+2]
       a[i] = c*x + s*z
       a[i+2] = c*z - s*x

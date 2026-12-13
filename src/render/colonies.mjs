@@ -88,7 +88,7 @@ export class Colonies {
 
   submit(scene,frustum) {
     this.visible=this.count
-    for(const {offset,yaw,size} of this.shadowCopies) this.plant(offset,yaw,size,[1,1,1])
+    for(const {offset,yaw,size,pitch} of this.shadowCopies) this.plant(offset,yaw,size,[1,1,1],pitch)
     if(!this.count) return 0
     for(const part of this.parts) {
       const {obj}=part

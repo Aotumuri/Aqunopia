@@ -30,7 +30,7 @@ export class Stage {
     readonly pending: number, readonly requests: number, readonly failures: number
     readonly school: ReadonlyArray<{id:number}>
     readonly instances: ReadonlyArray<{id:number}>
-    instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow'): boolean
+    instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number): boolean
     plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean
     readonly populations: ReadonlyMap<number,number>
     reset(): void
