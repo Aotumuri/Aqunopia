@@ -9,6 +9,7 @@ uniform highp sampler2D uDepth;
 uniform sampler2D uColor;
 uniform vec2 uPixel;
 uniform float uFar;
+uniform float uFilter;
 ${integrate}
 in vec2 uv;
 out vec4 pixel;
@@ -35,9 +36,9 @@ void main() {
   vec3 mid = (l+r+a+b)*.25;
   vec2 axis = vec2(-g.y,g.x) / (.0001+length(g)) * uPixel;
   vec3 along = (texture(uColor,p+.88*axis).rgb+texture(uColor,p-.88*axis).rgb)*.5;
-  vec3 filtered = mix(c,along,.39*edge);
+  vec3 filtered = mix(c,along,.39*edge*uFilter);
   float spike = smoothstep(.13,.42,abs(brightness(mid-c)));
-  c = mix(filtered,mid,.15*edge+.29*spike);
+  c = mix(filtered,mid,.15*edge*uFilter+.29*spike);
   float z=eye(p);
   if(z<44.) {
     float px = clamp(.026/(z*uPixel.y),1.6,10.);

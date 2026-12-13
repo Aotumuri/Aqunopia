@@ -23,6 +23,7 @@ export class Stage {
   readonly light: Vec
   readonly beam: Vec & {w:number}
   readonly bytes: number
+  readonly raster: { samples:number, resolved:number, multisample:number }
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly volume: { readonly bytes: number, readonly generation: number }

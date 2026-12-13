@@ -36,6 +36,9 @@ export class Renderer {
   calls = 0
   triangles = 0
   get assets() { return this.stage.library }
+  // Nominal main color/depth attachments. Keep this separate from mesh
+  // lifetime counters and driver/compositor memory.
+  get raster() { return this.stage.raster }
   get gpuBytes() { return this.stage.bytes+this.assets.meshBytes+this.assets.textureBytes }
   maxSide: number
 

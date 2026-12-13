@@ -4,6 +4,7 @@ import { surfaceFS, surfaceVS } from './surface.ts'
 import { dustFS, dustVS } from './particles.ts'
 import { scatterFS } from './inscatter.ts'
 import { resolveFS } from './resolve.ts'
+import { coverage, sampleCount } from './sampling.ts'
 import { buffer } from './buffers.mjs'
 import { Rig } from './physical.mjs'
 import { Mirror } from './mirror.mjs'
@@ -28,9 +29,9 @@ function primitive(material,points=false) {
   return object
 }
 
-function resolveTarget(w,h) {
+function resolveTarget(w,h,samples) {
   return new T.WebGLRenderTarget(w,h,{
-    depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType),
+    samples,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType),
     minFilter:T.LinearFilter,magFilter:T.LinearFilter,
   })
 }
@@ -51,6 +52,7 @@ export class Stage {
   constructor(canvas) {
     const r=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
     this.gl=r.getContext()
+    this.coverage=coverage(this.gl)
     if(r.extensions.has('KHR_parallel_shader_compile')) this.library.prepare=async(root,group)=>{
       if(this.gl.isContextLost()) return
       this.rig??=new Rig()
@@ -88,7 +90,7 @@ export class Stage {
       return mat
     })
     this.post=primitive(shader(backgroundVS,resolveFS,{
-      uScattering:{value:0},uScatter:{value:null},
+      uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
       uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
     },{depthTest:false,depthWrite:false}))
   }
@@ -107,8 +109,14 @@ export class Stage {
     if(r.domElement.width!==width || r.domElement.height!==height)
       r.setSize(width,height,false)
     if(f.quality.detail) {
-      this.target??=resolveTarget(width,height)
-      this.target.setSize(width,height)
+      if(!this.target || this.target.width!==width || this.target.height!==height) {
+        const samples=sampleCount(this.coverage,width,height)
+        if(this.target?.samples===samples) this.target.setSize(width,height)
+        else {
+          this.target?.dispose()
+          this.target=resolveTarget(width,height,samples)
+        }
+      }
     } else if(this.target) {
       this.target.dispose()
       this.target=null
@@ -146,6 +154,12 @@ export class Stage {
     this.trails.uForce.value[slot]=Math.min(1,force)
     this.tails++
     this.dust.geometry.setDrawRange(0,this.trails.uAmbientCount.value+144*this.tails)
+  }
+
+  get raster() {
+    const samples=this.target?.samples??0
+    const resolved=this.target?8*this.target.width*this.target.height:0
+    return {samples,resolved,multisample:resolved*samples}
   }
 
   get light() { return this.uniforms.uSun.value }
@@ -224,6 +238,9 @@ export class Stage {
     r.render(scene,camera)
     if(target) {
       const u=this.post.material.uniforms
+      // Preserve fine lines after coverage resolve. Keep the separate
+      // isolated highlight filter at full strength.
+      u.uFilter.value=target.samples>=4 ? .53:1
       u.uColor.value=target.texture
       u.uDepth.value=target.depthTexture
       u.uPixel.value.set(1/target.width,1/target.height)
