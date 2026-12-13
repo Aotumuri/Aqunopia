@@ -372,3 +372,17 @@ photograph © M. D. Guiry, all rights reserved.
 bull kelp photograph by Cindy Looy, UC Berkeley. Treat as rights reserved.
 Observed the shape of young lobes, aged surfaces and encrusting shells.
 Original procedural work only. No photographs or extracts distributed.
+
+Shoaling jack and kelp-edge studies, reviewed 2026-12-13.
+[Yellowtail amberjack](https://commons.wikimedia.org/wiki/File:Yellowtail_amberjack.jpg)
+by Brian Gratwicke, 2011, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
+Reduced private preview for the shape of the flank, head, gill
+margin and colour in filtered light. No pixels sampled into the model.
+[Smithsonian Tropical Research Institute, East Pacific Yellowtail jack](https://biogeodb.stri.si.edu/sftep/en/thefishes/species/5738),
+[Aquarium of the Pacific, Yellowtail](https://www.aquariumofpacific.org/onlinelearningcenter/species/california_yellowtail),
+[Oregon Coast Aquarium, Yellowtail Jack](https://aquarium.org/animals/yellowtail-jack/),
+[California Fish Bulletin 160](https://escholarship.org/uc/item/73m5c8qm)
+and [NOAA, California yellowtail account, p. 53 of PDF](https://repository.library.noaa.gov/view/noaa/67036/noaa_67036_DS2.pdf#page=53).
+Observed body proportions, fin counts, markings and habitat.
+Treat site content and illustrations as rights reserved.
+No text, photographs, illustrations or meshes redistributed.
