@@ -7,6 +7,7 @@ import { Volume } from './volume.mjs'
 import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
 import { IceCover } from './pack.mjs'
+import { Finder, hasFronds } from './finder.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
@@ -131,6 +132,15 @@ export class Library {
     this.shore=new Surfaces(uniforms,urls.shore,read,this,undefined,'uShore',['Color','Relief'])
     this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  }
+
+  fronds(stage) {
+    if(!hasFronds(this)) return []
+    if(!this.finder) {
+      this.finder=new Finder(this.uniforms)
+      this.textureBytes+=this.finder.bytes
+    }
+    return this.finder.capture(stage)
   }
 
   floe(model,p,visible) {
@@ -358,6 +368,11 @@ export class Library {
   }
 
   reset() {
+    if(this.finder) {
+      this.finder.dispose()
+      this.textureBytes-=this.finder.bytes
+      this.finder=null
+    }
     for(const rec of this.records.values()) this.drop(rec)
     this.instances.length=0
     this.school.length=0

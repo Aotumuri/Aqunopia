@@ -28,6 +28,7 @@ export class Stage {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly volume: { readonly bytes: number, readonly generation: number }
     readonly images: { readonly bytes: number, readonly transferred: number }
+    fronds(stage:Stage): Array<{offset:Vec,family:60|70|300}>
     shelf(cold:number,depth:number,clearance:number,detail:boolean):void
     readonly shore: { readonly bytes: number, readonly transferred: number }
     readonly platelets: { readonly bytes: number, readonly transferred: number }

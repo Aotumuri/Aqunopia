@@ -19,6 +19,7 @@ import { TerrainStream } from '../render/stream.ts'
 import type { Composition, Layer } from './layer.ts'
 import { manual, Motion } from './motion.ts'
 import { Pilot } from './pilot.ts'
+import { gardenSubjects } from './garden-subjects.ts'
 import { firstSurface, Survey, viewSubject, type Subject } from './survey.ts'
 
 export class Dive {
@@ -137,8 +138,7 @@ export class Dive {
       if(distance(a.p,this.position)<45) items.push({p:a.p,subject:a.kind,size:a.size})
     for(const a of this.grove.visibleBushes)
       items.push({p:a.center,subject:'cauliflower',size:.438*a.size,support:a.support})
-    for (const a of this.grove.nearest)
-      items.push({p:madd(a.p,vec(0,1,0),a.size*.35),subject:a.model,size:a.size})
+    items.push(...gardenSubjects(this.position,this.grove.nearest,this.r.fronds()))
     const found = viewSubject(this.world.pose,items,this.sea)
     if(found) return {p:{...found.p},subject:found.subject,size:found.size}
     const {p,yaw,pitch} = this.world.pose

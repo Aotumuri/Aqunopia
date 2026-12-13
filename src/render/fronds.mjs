@@ -26,7 +26,7 @@ function modify(shader,u) {
   `)
 }
 
-function current(shader,u,solitary) {
+export function current(shader,u,solitary) {
   shader.uniforms.uFrame=u.uFrame
   shader.uniforms.uEye=u.uEye
   shader.vertexShader='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+shader.vertexShader

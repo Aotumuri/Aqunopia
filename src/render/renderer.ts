@@ -36,6 +36,7 @@ export class Renderer {
   shaded = false
   calls = 0
   triangles = 0
+  fronds() { return this.assets.fronds(this.stage) }
   get assets() { return this.stage.library }
   // Nominal main color/depth attachments. Keep this separate from mesh
   // lifetime counters and driver/compositor memory.
