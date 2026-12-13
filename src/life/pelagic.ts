@@ -4,6 +4,8 @@ import { current, DAY, sky } from '../world/ocean.ts'
 import { unobstructed, type WaterSpace } from '../world/solids.ts'
 import { advance, steer, type Animal, type Conditions } from './behavior.ts'
 import { initialPoint, MAX_LIFE, radius, ranges, type Nest, type Stock } from './habitats.ts'
+import { overlaps } from './contact.ts'
+import { intake } from './sail.ts'
 import { species } from './species.ts'
 import type { Batches } from '../render/batches.ts'
 
@@ -63,6 +65,13 @@ export class Pelagic {
     this.losses = losses
   }
 
+  // A transfer or restoring normal encounters can put the eye inside a
+  // previously invisible swimmer. Defer that local representative instead
+  // of forcing a large camera displacement. The stock remains intact.
+  leaveRoom(eye:Vec,time:number) {
+    this.animals=this.animals.filter(a=>!overlaps(a,eye,time))
+  }
+
   refresh(eye: Vec, time: number) {
     for (const [key,next] of Object.entries(this.losses)) if (time>=next) delete this.losses[key]
     const old = new Map(this.animals.map(a=>[a.key,a]))
@@ -74,7 +83,9 @@ export class Pelagic {
       for(let i=0;i<count && active.length<MAX_LIFE;i++) {
         const key = n.key+'#'+i
         if (this.losses[key]>time) continue
-        const a = old.get(key) ?? spawn(this.space,this.seed,key,n,time)
+        const prior=old.get(key)
+        const a = prior ?? spawn(this.space,this.seed,key,n,time)
+        if(a && !prior && overlaps(a,eye,time)) continue
         if (a) {
           if(this.last===-Infinity) a.born=time-1.2
           active.push(a)
@@ -165,8 +176,7 @@ export class Pelagic {
         if(!r.visible(a.p,a.size*1.078)) continue
         const width=r.canvas.height*a.size/(r.sy*Math.max(.01,d))
         const tier=width>723 ? 0 : width>317 ? 1 : 2
-        const stroke={presence,beat:a.beat,bank:a.bank,effort:speed/species.veil.speed,
-          breath:a.phase+time*(.562+.074*a.tone)}
+        const stroke={presence,...intake(a,time)}
         if(r.swim(150+tier,a.p,yaw,pitch,a.size,stroke)) continue
       }
       if(a.kind==='tang' || a.kind==='ray') {

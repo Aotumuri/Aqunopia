@@ -3,6 +3,7 @@ import { animals } from '../geometry/animals.ts'
 import { swimmers } from '../geometry/fish.ts'
 import { reefs } from '../geometry/reef.ts'
 import { garden } from '../geometry/garden.ts'
+import { skim } from '../life/contact.ts'
 import { Pelagic } from '../life/pelagic.ts'
 import { Batches } from '../render/batches.ts'
 import type { Quality } from '../render/quality.ts'
@@ -33,6 +34,7 @@ export class Dive {
   pilot = new Pilot()
   layer?: Layer
   lifeDt = 0
+  private gentle = false
 
   constructor(r: Renderer, world: Session, composition: Composition) {
     this.world = world
@@ -65,6 +67,7 @@ export class Dive {
     this.layer?.update()
     this.grove.update(position)
     if (!free(this.sea,position,.29)) this.world.pose.p = this.findOpen(position)
+    this.life.leaveRoom(this.position,this.world.time)
     this.life.refresh(this.position,this.world.time)
     this.pilot.start(null,this.world)
     this.motion.stop()
@@ -83,6 +86,8 @@ export class Dive {
     const {world,sea,pilot,life,survey} = this
     world.time += dt
     const t = world.time, p = this.position
+    if(this.gentle && !options.gentle) life.leaveRoom(p,t)
+    this.gentle=options.gentle
     sea.surface = seaLevel(t)-.29
     this.layer?.update()
     this.grove.update(p)
@@ -97,6 +102,14 @@ export class Dive {
     if(this.lifeDt>=1/32) {
       life.step(this.position,t,Math.min(.1,this.lifeDt),options.gentle)
       this.lifeDt = 0
+    }
+    if(!options.gentle) {
+      const pass=skim(sea,life.animals,t,p,this.position,this.motion.velocity)
+      if(pass) {
+        world.pose.p=pass.position
+        this.motion.velocity=pass.velocity
+        this.motion.speed=distance(p,this.position)/Math.max(.00001,dt)
+      }
     }
     survey.update(world.pose,t,sea,this.r.sx,this.r.sy)
   }
