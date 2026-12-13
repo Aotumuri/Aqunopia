@@ -1,4 +1,4 @@
-import { cortex, tubeFamilies } from './tissue.mjs'
+import { cortex, sharedFamilies } from './tissue.mjs'
 import { cleanPng } from './png.mjs'
 import assert from 'node:assert/strict'
 import { separateMaps, digest } from './shared.mjs'
@@ -10,7 +10,7 @@ import { registry } from './registry.mjs'
 
 const manifest=new URL('../assets/manifest.json',import.meta.url)
 const approved=Array.from(registry(readFileSync(manifest,'utf8')),([id,sha256])=>({
-  id,sha256,share:tubeFamilies.has(Math.floor(id/10)),source:new URL(id+'.glb',manifest),
+  id,sha256,share:sharedFamilies.has(Math.floor(id/10)),source:new URL(id+'.glb',manifest),
 }))
 const coast=JSON.parse(readFileSync(new URL('coast.json',manifest),'utf8'))
 assert(Array.isArray(coast) && coast.length===10 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
