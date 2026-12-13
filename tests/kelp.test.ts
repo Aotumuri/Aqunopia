@@ -4,6 +4,8 @@ import { load,T } from '../tools/skins.mjs'
 import { vec } from '../src/core/math.ts'
 import { seedKey,naturalBed,OFFICIAL } from '../src/world/ocean.ts'
 import { ground } from '../src/world/ground.ts'
+import { Grove } from '../src/world/grove.ts'
+import { Obstacles } from '../src/world/solids.ts'
 import { growTile } from '../src/world/garden.ts'
 import { anchorSize, forestPlant, frondLength, fronds, frondVisible, waterColumn } from '../src/world/kelp.ts'
 
@@ -56,6 +58,29 @@ test('the canopy remains detailed when the holdfast is far beneath the eye',()=>
   renderer.visible=()=>false
   assert(fronds(renderer,a,1,1))
   assert.equal(calls.length,0)
+})
+
+test('thinning preserves a nearby crown and a continuous distant silhouette',()=>{
+  const grove=new Grove(seed,bed,new Obstacles())
+  const single=giant.find(a=>a.model==='kelp' && a.size>12 && frondLength(a)>19)!
+  const plant={...single,priority:1}
+  grove.tiles.set('only',{garden:{items:[plant]},rocks:[],mid:plant.p,radius:64,release(){}})
+  const calls=[]
+  const r={
+    eye:vec(),sy:.62,canvas:{height:750},reach:83,
+    assets:{plant(id){calls.push(id);return true}},visible:()=>true,
+  }
+  const climb=(x,y)=>{
+    r.eye=vec(plant.p.x+x,plant.p.y+y,plant.p.z)
+    calls.length=0
+    grove.draw({r},{density:.57},0)
+    return calls.filter(id=>id>=300)
+  }
+  const height=frondLength(plant,1+.085*Math.sin(plant.phase))
+  for(let y=1;y<height;y++) assert.equal(climb(0,y).length,1)
+  assert.deepEqual(climb(0,.97*height),[300])
+  assert.deepEqual(climb(34,.97*height),[302])
+  grove.dispose()
 })
 
 test('culling envelopes include all authored varieties, all tiers and the full current amplitude',async()=>{

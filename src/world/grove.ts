@@ -84,7 +84,8 @@ export class Grove {
         const d2 = dist2(r.eye,plant.p)
         const reach = Math.min(82,plant.size*32+14,r.reach*.88)
         if (d2>reach*reach) continue
-        if (!plant.fixed && plant.priority>quality.density && d2>144) continue
+        const sparse=!plant.fixed && plant.priority>quality.density
+        if (sparse && d2>144 && !forestPlant(plant)) continue
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
         if(plant.bushes) bushes(r,plant.bushes,fade,cones,this.visibleBushes)
@@ -95,7 +96,7 @@ export class Grove {
         }
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
-          fronds(r,plant,fade,growth) || colony(r,plant,fade*growth,d2)
+          fronds(r,plant,fade,growth,sparse) || colony(r,plant,fade*growth,d2)
         if(!drawn) {
           const model=shallowRock ? outcrop(plant.p,plant.phase) : smallGrowth(plant.model,plant.p)
           const item=model===plant.model ? plant : {...plant,model}
