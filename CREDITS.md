@@ -364,3 +364,11 @@ and [Kachemak Bay Research Reserve survey](https://kachemakbayreserve.org/wp-con
 Observed chamber shape, clustering at the shoulder and interrupted
 patches on mature blades. Treat all reference material as rights
 reserved. No photographs, drawings, text or sampled data included.
+
+Holdfast margins and attached life, reviewed 2026-12-13.
+[Seaweed.ie, Laminaria](https://www.seaweed.ie/algae/laminaria.php),
+photograph © M. D. Guiry, all rights reserved.
+[Berkeley News, Pacific kelp forests](https://news.berkeley.edu/2024/01/15/pacific-kelp-forests-are-far-older-than-we-thought),
+bull kelp photograph by Cindy Looy, UC Berkeley. Treat as rights reserved.
+Observed the shape of young lobes, aged surfaces and encrusting shells.
+Original procedural work only. No photographs or extracts distributed.
