@@ -199,3 +199,14 @@ The Tropical Reefs photographs of [a grooved colony](https://reefguide.org/pixht
 and [yellow tubes](https://reefguide.org/pixhtml/yellowtube12.html)
 informed the grouping, surface weathering and openings. No images or data
 from these sources are packaged.
+
+The compact branching coral and its microsurface are original Blender
+geometry and procedural maps. Studied on 2026-12-13 using the
+[species description](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/pocillopora-verrucosa/)
+and [photographs of Pocillopora verrucosa](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_images/pocillopora-verrucosa/)
+from Corals of the World, a
+[comparison with P. meandrina](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/pocillopora-meandrina/),
+[KAUST's macro photograph](https://bese.kaust.edu.sa/news/2021/03/11/cauliflower-coral-genome-sequenced)
+and this [iNaturalist observation](https://www.inaturalist.org/observations/197145754).
+These references informed branch proportions, calices and tissue colour.
+No reference photographs, extracts or scans were included.
