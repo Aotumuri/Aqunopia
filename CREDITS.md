@@ -354,3 +354,13 @@ Holdfast study, reviewed 2026-12-13.
 [University of Hawaiʻi at Mānoa, Exploring Our Fluid Earth, Fig. 2.23C](https://manoa.hawaii.edu/exploringourfluidearth/biological/aquatic-plants-and-algae/structure-and-function).
 Photograph by Claire Fackler, NOAA. Observation of exposed haptera only.
 No photo, crop, text or sampled material redistributed.
+
+Terminal float close study, reviewed 2026-12-13.
+[Discover Point Lobos, Bull Kelp](https://discoverpointlobos.org/species/bull-kelp),
+photograph by Jerry Loomis, and
+[University of New Hampshire, PhycoKey, Nereocystis](https://cfb.unh.edu/phycokey/Choices/Fucophyceae/NEREOCYSTIS/Nereocystis_key.htm).
+Additional context from the [California status report](https://nrm.dfg.ca.gov/FileHandler.ashx?DocumentID=171245&inline=)
+and [Kachemak Bay Research Reserve survey](https://kachemakbayreserve.org/wp-content/uploads/2024/01/Schoch-2001-The-spatial-distribution-of-bull-kelp-Nereocystis-leutkeana-in-the-Kachemak-Bay-Research-Reserve.pdf).
+Observed chamber shape, clustering at the shoulder and interrupted
+patches on mature blades. Treat all reference material as rights
+reserved. No photographs, drawings, text or sampled data included.
