@@ -83,7 +83,7 @@ export class Grove {
       for (const plant of garden.items) {
         const d2 = dist2(r.eye,plant.p)
         if(plant.understory) {
-          if(d2<49*49) outgrowth(r,plant.understory,plant.priority>quality.density)
+          if(d2<49*49) outgrowth(r,plant.understory,plant.priority>quality.density,garden.crowded)
           continue
         }
         const reach = Math.min(82,plant.size*32+14,r.reach*.88)

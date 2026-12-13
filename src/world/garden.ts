@@ -2,7 +2,7 @@ import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
-import { ledgePatch } from './understory.ts'
+import { crowdedSites, ledgePatch } from './understory.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
 import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
@@ -21,6 +21,7 @@ export interface Plant extends Instance {
 export interface Garden {
   items: Plant[]
   solids: Solid[]
+  crowded?:ReadonlySet<Vec>
   hi: number
   lo: number
 }
@@ -203,6 +204,7 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
       stones??=ledges([lookup(-1,-1),lookup(-1,0),lookup(0,-1),lookup(0,0)])
       garden=settle(garden,bed,stones)
     }
+    if(garden.items.some(a=>a.understory)) garden={...garden,crowded:crowdedSites(garden,lookup)}
     const hidden=new Set<Vec>()
     for(const p of garden.items) {
       if(p.model==='bells' && (escarpment(p,bed) || sheltered(p,lookup))) hidden.add(p.p)
