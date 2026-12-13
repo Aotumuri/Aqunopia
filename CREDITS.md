@@ -349,3 +349,8 @@ and [NOAA NCCOS, canopy kelp in Carmel Bay](https://coastalscience.noaa.gov/proj
 Consulted for light passing through a stand and for the stipe, terminal
 float and streaming crown. Visual reference only. Treat photographs as
 rights reserved. All meshes and textures are original. No embedded imagery.
+
+Holdfast study, reviewed 2026-12-13.
+[University of Hawaiʻi at Mānoa, Exploring Our Fluid Earth, Fig. 2.23C](https://manoa.hawaii.edu/exploringourfluidearth/biological/aquatic-plants-and-algae/structure-and-function).
+Photograph by Claire Fackler, NOAA. Observation of exposed haptera only.
+No photo, crop, text or sampled material redistributed.
