@@ -2,6 +2,7 @@ import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
+import { ledgePatch } from './understory.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
 import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
@@ -11,7 +12,7 @@ import { ellipsoid, type Solid } from './solids.ts'
 export interface Plant extends Instance {
   priority: number
   fixed: boolean
-  understory?: boolean
+  understory?: ReturnType<typeof ledgePatch>
   foot?: Instance
   debris?: Instance[]
   bushes?: Bush[]
@@ -115,7 +116,7 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       const size = Math.min(-y*.86,3.3+rand()**.72*15)
       const frond=place(rand()<.5?'kelp':'canopy',offset(p,0,-.31,0),size,false,rand(),rand()*TAU,h)
       const lower=place('ribbon',p,1.5+rand(),false,rand(),rand()*TAU,h)
-      if(frond && lower && forestPlant(frond)) lower.understory=true
+      if(frond && lower && forestPlant(frond)) lower.understory=ledgePatch(lower,bed,solids,excluded)
     } else if (h.heat>.52 && rand()<.26) {
       place('vent',p,1.1+rand()*5,true)
     } else if (h.cold>.66 && rand()<.39 && y>-190) {

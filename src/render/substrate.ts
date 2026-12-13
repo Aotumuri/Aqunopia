@@ -151,6 +151,10 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
     color=mix(color,color*1.12+vec3(.061,.045,.037),warm);
     color=weathered(p,weights,n,gloss,color,cycles(.63),.84*warm);
   }
+  if(vMat==0 && uSediment>0. && uZone.w>.001) {
+    float shore=smoothstep(.06,.519,uZone.w)*(1.-smoothstep(34.,44.,depth));
+    color=weathered(p,weights,n,gloss,color,cycles(1.37),shore*rock*.863);
+  }
   if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock);
   return scree(p,color,n,gloss,a,b,c,rock)*(1.-min(.88,root.y));
 }
