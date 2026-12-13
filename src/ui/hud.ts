@@ -57,6 +57,7 @@ export class Hud {
   timer = 0
   last = -Infinity
   facing = NaN
+  private automatic = false
 
   constructor(host: Host) {
     this.host = host
@@ -111,7 +112,10 @@ export class Hud {
   }
 
   update(ms: number,force=false) {
-    if(!force && (ms-this.last<100 || this.root.hidden)) return
+    const automatic=!!this.host.dive.pilot.mode
+    // A handoff must be visible on the next frame, even at high refresh.
+    if(!force && (this.root.hidden || (ms-this.last<100 && this.automatic===automatic))) return
+    this.automatic=automatic
     this.last=ms
     const {dive:d,options,tr,paused} = this.host
     const {pose,target} = d.world
@@ -127,7 +131,7 @@ export class Hud {
     this.coords.textContent=[p.x,p.y,p.z].map(x=>Math.round(x)).join('  /  ')
     this.pace.textContent=pose.speed.toFixed(1)
     this.lamp.setAttribute('aria-pressed',String(pose.lamp))
-    this.auto.setAttribute('aria-pressed',String(!!d.pilot.mode))
+    this.auto.setAttribute('aria-pressed',String(automatic))
     this.target.hidden=!target && !paused
     if(paused) this.target.textContent=tr('paused')
     else if(target) this.target.textContent = tr('goal')+'  ·  '+degree(heading(sub(target,p)))+

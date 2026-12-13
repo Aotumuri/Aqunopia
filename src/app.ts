@@ -60,6 +60,7 @@ export class App implements Host {
     this.dialog.addEventListener('close',()=>{
       this.controls.clear()
       if(!this.blocked) {
+        this.hud.update(performance.now(),true)
         void this.save()
         this.resume()
       }
