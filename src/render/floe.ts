@@ -108,7 +108,7 @@ void main() {
   ice+=vec3(.037,.116,.287)*pow(max(0.,aperture),.76)*(.416+haze.g);
   ice*=mix(vec3(1.),vec3(1.57,1.027,.79),uSea.z);
   ice*=day*(1.-.81*uMoon.w)+vec3(.096,.158,.223)*uMoon.w;
-  float lamp=uFrame.y*smoothstep(.79,.997,dot(dir,uForward))/(1.+d*d*.049);
+  float lamp=uFrame.y*illumination(dir*d)/(1.+d*d*.049);
   ice+=vec3(.74,.881,.883)*lamp*(.181+.49*scatter+.14*chip+.16*fresnel);
   vec3 clarity=exp(-vec3(.058,.033,.023)*d*(.8+uSea.w*.78));
   vec3 c=mix(seaHue(dir),ice,clarity*(1.-smoothstep(54.,99.,d)));

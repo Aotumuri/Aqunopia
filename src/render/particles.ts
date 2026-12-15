@@ -62,7 +62,7 @@ void lift(int k) {
   float glint=pow(.5+.5*cos(32.*phase+8.*a),4.);
   tint=vec4(mix(vec3(.51,.82,.91),vec3(.93,.85,.67),a),
     density*(.121+.247*glint+.281*size)*force
-      *(.96+.47*uFrame.y*smoothstep(.82,.99,z/max(d,.001)))*(width/(width+.54*span)));
+      *(.96+.47*uFrame.y*illumination(p))*(width/(width+.54*span)));
 }
 // An advected layer of short-lived blue points in the first few metres.
 // Their density follows the local crest field seen through the interface.
@@ -189,7 +189,7 @@ void main() {
   // Millimetre flakes in front of the observer. Resolved grains vary
   // with the focal length. Nearby defocus spreads a finite exposure.
   float broad=size*size;
-  float beam=smoothstep(uFlood.x,uFlood.y,z/d)*uFlood.z*uFrame.y;
+  float beam=illumination(p)*uFrame.y;
   float dim=smoothstep(17.,126.,depth);
   float projected=uFocal*(.0042+.025*broad*size)/max(z,.59);
   float roll=clock*(.26+size*.718)+hash(124.+i)*6.283185;

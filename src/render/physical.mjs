@@ -2,6 +2,8 @@ import * as T from 'three'
 import { uniforms, optics } from './water.ts'
 import { defaultHalfAngle, falloff, lighting, peakIntensity, penumbra, reachScale } from './lights.ts'
 import { localSignature } from './occlusion.mjs'
+import { exponent, spotVisibility } from './penumbra.ts'
+import { inspection, point } from './inspection.mjs'
 import { rind } from './rind.mjs'
 import { fixtures } from './fixtures.mjs'
 import { solidFinish, weather } from './deposits.mjs'
@@ -17,7 +19,13 @@ import { focusLight } from './surface.ts'
 // Import the same finite sightline, red attenuation, local scattering and
 // moving concentration of sunlight as the procedural parts of the scene.
 // The camera is always at the rebased origin. Standard shading is linear.
+const lobes=T.ShaderChunk.lights_fragment_begin.replace(
+  /getShadow\( spotShadowMap\[ i \][^)]*\)/,
+  old=>'abs(spotLight.decay-'+exponent+')<.0001 ? poolShadow(spotShadowMap[ i ],'+
+    '1./spotLightShadow.shadowMapSize,vSpotLightCoord[ i ],spotLightShadow.shadowBias,spotLight.coneCos) : '+old)
+
 const opticalPass=`
+${spotVisibility}
 ${uniforms}
 ${optics}
 ${lighting}
@@ -30,7 +38,7 @@ vec3 underWater(vec3 light,vec3 viewPos,float presence,out float waterLength) {
   float h=max(0.,depth-p.y);
   float f=h<84. && day>.12 ? caustic(p+uEye,h)*day : 0.;
   float cover=blocked(p,h);
-  float cone=flood(dir)*uFrame.y;
+  float cone=illumination(p)*uFrame.y;
   light*=1.-vec3(.865,.73,.618)*cover*(1.-cone);
   light*=1.+f*1.36*(1.-.96*cover);
   // Smooth shoulder with linear shadows before encoding the display value.
@@ -47,12 +55,12 @@ vec3 underWater(vec3 light,vec3 viewPos,float presence,out float waterLength) {
 #undef t
 `
 
-// A broad flood mounted at the eye cannot illuminate a few millimetres
+// A broad flood beside the eye cannot illuminate a few millimetres
 // of metal like a point of infinite intensity. Bound its near response.
 // Do not alter the falloff of directed work lights.
 const beam=T.ShaderChunk.lights_pars_begin.replace(
   'getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay )',
-  'getDistanceAttenuation( dot(spotLight.position,spotLight.position)<.00001 ? '+
+  'getDistanceAttenuation( abs(spotLight.decay-'+exponent+')<.0001 ? '+
     'sqrt(9.61+lightDistance*lightDistance) : lightDistance, spotLight.distance, spotLight.decay )')
 
 // Soft growing tissue carries warm light around the curved limb.
@@ -206,7 +214,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   // A dormant directional slot keeps the linked program, but the
   // material should skip the filtered lookup until a shadow contributes.
   m.onBeforeRender=(renderer,scene,camera,geometry,obj)=>{
-    obj.receiveShadow=u.uShade.value!==0
+    obj.receiveShadow=u.uShade.value!==0 || !!u.uFrame.value.y
   }
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u)
@@ -226,6 +234,7 @@ export function immerse(m,u,soft=false,swimming=false) {
       eye?cornea:fin?web:fan?fanTissue:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <lights_pars_begin>',beam)
+      .replace('#include <lights_fragment_begin>',lobes)
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',
@@ -262,15 +271,12 @@ const lunarTint=new T.Color(.41,.786,1.)
 export class Rig {
   ambient=new T.HemisphereLight(0x9ddfff,0x334452)
   sun=new T.DirectionalLight()
-  lamp=new T.SpotLight(0xfff7df,0,44,.619,.79,1.53)
+  lamp=inspection()
   key=new T.SpotLight(0xffffff,0,13,defaultHalfAngle,penumbra,falloff)
   fill=new T.PointLight(0xffffff,0,14,1.8)
   map=environment()
 
   constructor() {
-    // Follow the eye in the floating frame. The default light origin
-    // is one metre above it, which aims the beam into the floor.
-    this.lamp.position.set(0,0,0)
     const shadow=this.key.shadow
     shadow.mapSize.set(1024,1024)
     shadow.normalBias=.006
@@ -288,11 +294,12 @@ export class Rig {
       const scene=this.standby=new T.Scene()
       scene.environment=this.map
       this.previewSun=this.sun.clone()
+      this.previewLamp=this.lamp.clone()
       const key=this.key.clone()
       key.castShadow=false
-      scene.add(this.ambient.clone(),this.previewSun,this.lamp.clone(),key,this.fill.clone())
+      scene.add(this.ambient.clone(),this.previewSun,this.previewLamp,key,this.fill.clone())
     }
-    this.previewSun.castShadow=shadows
+    this.previewSun.castShadow=this.previewLamp.castShadow=shadows
     return this.standby
   }
 
@@ -325,10 +332,7 @@ export class Rig {
       sun.color.lerp(lunarTint,blend)
       sun.intensity+=.127*night.w
     }
-    const aperture=u.uFlood?.value
-    lamp.angle=aperture?Math.acos(aperture.x):.619
-    lamp.intensity=u.uFrame.value.y*37*(aperture?.z??1)
-    lamp.target.position.copy(u.uForward.value)
+    const torch=point(lamp,u,scene,r)
     scene.add(ambient,sun,key,key.target,fill,lamp,lamp.target)
     // A cached light map is stable in world space. Rebase its lookup every
     // frame even if no caster moved relative to the local light.
@@ -340,7 +344,7 @@ export class Rig {
     // animation sample can reuse the same depth when the rig is unchanged.
     const sample=fixed?undefined:[u.uFrame.value.x,...instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
       ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(','))].join('|')
-    const shape=localSignature(scene,key,u.uEye.value,sample)
+    const shape=localSignature(scene,key,u.uEye.value,sample,torch)
     if(shape===null || shape!==this.signature || !key.shadow.map ||
       instances.some(item=>item.changed && item.obj.position.lengthSq()<225)) {
       this.signature=shape
@@ -395,5 +399,6 @@ export class Rig {
   dispose() {
     this.map.dispose()
     this.key.shadow.dispose()
+    this.lamp.shadow.dispose()
   }
 }

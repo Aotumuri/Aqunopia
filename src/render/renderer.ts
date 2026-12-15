@@ -42,6 +42,7 @@ export class Renderer {
   get assets() { return this.stage.library }
   // Nominal main color/depth attachments. Keep this separate from mesh
   // lifetime counters and driver/compositor memory.
+  get shadowBytes() { return this.stage.shadowBytes }
   get raster() { return this.stage.raster }
   get gpuBytes() { return this.stage.bytes+this.assets.meshBytes+this.assets.textureBytes }
   maxSide: number
@@ -89,16 +90,18 @@ export class Renderer {
   casts(p: Vec,radius: number) {
     if(!this.shaded) return false
     const beam=this.stage.beam
+    const dx=p.x-this.eye.x,dy=p.y-this.eye.y,dz=p.z-this.eye.z
     if(beam.w>0) {
-      const x=p.x-this.eye.x-beam.x,y=p.y-this.eye.y-beam.y,z=p.z-this.eye.z-beam.z
-      return x*x+y*y+z*z<=(radius+beam.w)**2
+      const x=dx-beam.x,y=dy-beam.y,z=dz-beam.z
+      return x*x+y*y+z*z<=(radius+beam.w)**2 || this.stage.inBeam(dx,dy,dz,radius)
     }
-    const x=p.x-this.eye.x-this.forward.x*7
-    const y=p.y-this.eye.y-this.forward.y*7
-    const z=p.z-this.eye.z-this.forward.z*7
+    const x=dx-this.forward.x*7
+    const y=dy-this.forward.y*7
+    const z=dz-this.forward.z*7
     const light=this.stage.light
     const d=x*light.x+y*light.y+z*light.z
-    return d>-23-radius && d<49+radius && (x*x+y*y+z*z-d*d)<(22+radius)**2
+    return (d>-23-radius && d<49+radius && (x*x+y*y+z*z-d*d)<(22+radius)**2) ||
+      this.stage.inBeam(dx,dy,dz,radius)
   }
 
   burrow(offset:Vec,size:number) {

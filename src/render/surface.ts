@@ -331,10 +331,11 @@ void main() {
   light += vec3(.058,.109,.171)*(1.-day)*(.38+up)*exp(-h*.044);
   light += (1.-.91*shelter)*vec3(.096,.165,.226)*uLunar.w*max(.0,dot(n,uLunar.xyz));
   light *= 1.-occlusion*(uShade==1?.34:.64);
-  float beam = flood(dir) * uFrame.y / (1.+.0096*d*d);
+  float beam = illumination(vPoint) * uFrame.y / (1.+.0096*d*d);
+  if(beam>0.) beam*=inspectionShade(vPoint,n,uFlood.x);
   // Finite flood source. Preserve the relief of pale sediment and
   // avoid a discontinuity against neighboring physical receivers.
-  float coverage = .16+.82*max(0.,dot(-dir,n));
+  float coverage = .16+.82*max(0.,dot(normalize(uEmitter-vPoint),n));
   light += vec3(.926,.874,.781)*beam*coverage;
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);

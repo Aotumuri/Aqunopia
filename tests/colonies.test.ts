@@ -107,23 +107,6 @@ test('the surface borrows coarse stems and restores the main view even after a f
   group.dispose()
 })
 
-test('the local lamp on imported surfaces follows the same eye ray as the water',()=>{
-  const rig=new Rig(),scene=new T.Scene()
-  const u={uSea:{value:{x:104,y:.41,z:.18}},uFrame:{value:{y:1}},uSun:{value:new T.Vector3(0,1,0)}}
-  for(const dir of [[0,0,-1],[1,0,0],[0,.99,-.111],[0,-.96,.294]]) {
-    const forward=new T.Vector3(...dir).normalize()
-    rig.light({},scene,{...u,uForward:{value:forward}},[])
-    const {lamp}=rig
-    assert.equal(lamp.position.length(),0)
-    assert(lamp.intensity>0)
-    assert(lamp.target.position.clone().sub(lamp.position).normalize().distanceTo(forward)<1e-7)
-  }
-  u.uFrame.value.y=0
-  rig.light({},scene,{...u,uForward:{value:new T.Vector3(0,1,0)}},[])
-  assert.equal(rig.lamp.intensity,0)
-  rig.dispose()
-})
-
 test('a fixed cone tracks its own source and releases the shadow camera on exit',()=>{
   const rig=new Rig(),scene=new T.Scene(),u=ocean()
   const axis=new T.Vector3(),forward=new T.Vector3(0,0,-1)

@@ -7,6 +7,7 @@ import { scatterFS } from './inscatter.ts'
 import { resolveFS } from './resolve.ts'
 import { coverage, sampleCount } from './sampling.ts'
 import { buffer } from './buffers.mjs'
+import { inCone } from './penumbra.ts'
 import { Rig } from './physical.mjs'
 import { Mirror } from './mirror.mjs'
 import { Waves } from './waves.mjs'
@@ -193,10 +194,17 @@ export class Stage {
     this.dust.geometry.setDrawRange(0,this.trails.uAmbientCount.value+144*this.tails)
   }
 
+  get shadowBytes() { return this.shadows.storage(this.rig) }
+
   get raster() {
     const samples=this.target?.samples??0
     const resolved=this.target?8*this.target.width*this.target.height:0
     return {samples,resolved,multisample:resolved*samples}
+  }
+
+  inBeam(x,y,z,r) {
+    const u=this.uniforms
+    return u.uFrame.value.y>0 && inCone(x,y,z,r,u.uEmitter.value,u.uAxis.value,u.uFlood.value.x)
   }
 
   get light() { return this.uniforms.uSun.value }
@@ -253,7 +261,7 @@ export class Stage {
     this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     this.frustum.setFromProjectionMatrix(this.viewProjection)
     const active=this.library.populate(scene,this.frustum) ||
-      this.library.instances.length>0 || this.library.school.length>0
+      this.library.instances.length>0 || this.library.school.length>0 || !!(target && u.uFrame.value.y)
     u.uFocused.value=+(u.uSea.value.x<65 && u.uFrame.value.w>0)
     if(u.uFocused.value) {
       this.waves??=new Waves(shader,u)

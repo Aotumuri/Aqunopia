@@ -317,7 +317,7 @@ export class Library {
     const base=rec.id-rec.id%10
     let coarse=this.records.get(base+2)
     if(!coarse?.assets && rec.paired && rec.id===base) coarse=this.records.get(base+1)
-    const solidContact=kind==='rigid' && rec.id%10===0 && this.uniforms.uFixture.value>=0
+    const solidContact=kind==='rigid' && rec.id%10===0 && (this.uniforms.uFixture.value>=0 || this.uniforms.uFrame?.value.y>0)
     if(!solidContact && coarse?.assets && coarse!==rec) {
       coarse.used=this.frame
       group.casts=false

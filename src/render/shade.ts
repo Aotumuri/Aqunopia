@@ -1,3 +1,5 @@
+import { bias, normalOffset, spotVisibility } from './penumbra.ts'
+
 // Read the same packed depth map as lit glTF surfaces. Fade coverage near
 // the edge of the local map instead of outlining the light's frustum.
 export const receiveShade=`
@@ -35,6 +37,16 @@ float filteredShade(vec2 uv,float z) {
     +depthPair(uv+b,z).y+depthPair(uv-b,z).y;
   float contact=central.x-central.y;
   return contact+(1.-contact)*(.122*distant+.199*central.y);
+}
+
+${spotVisibility}
+uniform highp sampler2D uFloodMap;
+uniform mat4 uFloodProjection;
+uniform vec2 uFloodStep;
+float inspectionShade(vec3 p,vec3 n,float cone) {
+  if(uFloodStep.x==0.) return 1.;
+  vec4 v=uFloodProjection*vec4(p+n*${normalOffset},1.);
+  return poolShadow(uFloodMap,uFloodStep,v,${bias},cone);
 }
 
 float shadeAt(vec3 p, vec3 n) {

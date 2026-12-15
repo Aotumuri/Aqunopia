@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { shadeLimit } from './penumbra.ts'
 
 const local=new T.Matrix4(), box=new T.Box3(), sphere=new T.Sphere()
 
@@ -88,10 +89,7 @@ function castInstances(object,frustum,source,entries,range) {
     limit=(i+1)*stride
     if(entries) describe(entries,g.id,local,source)
   }
-  // A new submit restores castShadow before every view.
-  object.userData.casters=limit
-  object.castShadow=limit>0
-  return object.castShadow
+  return limit
 }
 
 // The procedural depth shader reads position, scale and the two rotations.
@@ -107,9 +105,19 @@ function recordBatch(object,source,entries) {
 
 // Only reuse a moving caster with an explicit matching animation sample.
 // Static regions are keyed independently of simulation time.
-export function localSignature(scene,light,eye,sample) {
-  const frustum=light.shadow.getFrustum(),p=light.position
+export function localSignature(scene,light,eye,sample,keepTorch=false) {
+  const {shadow,position:p}=light
   const target=light.target.position
+  const inspection=shadow.camera.userData.inspection
+  const frustum=shadow.getFrustum()
+  const range=light.distance||Infinity
+  let volume=frustum
+  if(inspection) {
+    // Projection still uses the source's full photometric range. Trim
+    // the caster box to the last plane sampled by the receiver.
+    const back=p.clone().sub(target).normalize()
+    volume={planes:[...frustum.planes,new T.Plane(back,shadeLimit-back.dot(p))]}
+  }
   const entries=[]
   // Dynamic casters invalidate the cached depth image, but rigid groups
   // outside the source still do not belong in that pass.
@@ -121,10 +129,17 @@ export function localSignature(scene,light,eye,sample) {
     }
     if(!object.castShadow || object.isLight) continue
     if(object.isInstancedMesh) {
-      if(object.customDepthMaterial) {
-        if(!object.userData.shadowBounds || castInstances(object,frustum,p,null,light.distance||Infinity))
-          dynamic=true
-      } else castInstances(object,frustum,p,entries,light.distance||Infinity)
+      const data=object.userData,moving=object.customDepthMaterial
+      const count=moving && !data.shadowBounds?data.casters:
+        castInstances(object,volume,p,moving?null:entries,range)
+      if(moving && count) dynamic=true
+      // The lamp and fixture share the matrix stream. Preserve a separate
+      // prefix for each. A new submit restores both the count and flag.
+      if(inspection) data.inspection=count
+      else {
+        data.casters=count
+        object.castShadow=count>0 || (keepTorch && data.inspection>0)
+      }
     } else {
       const g=object.geometry
       if(g?.isInstancedBufferGeometry && object.userData.rigid) {
@@ -143,5 +158,6 @@ export function localSignature(scene,light,eye,sample) {
   if(dynamic) entries.push(sample)
   const pose=[eye.x+p.x,eye.y+p.y,eye.z+p.z,target.x-p.x,target.y-p.y,target.z-p.z,
     light.distance,light.angle].map(metric)
+  if(inspection) pose.push(...shadow.camera.up.toArray())
   return pose.join(',')+'|'+entries.sort().join('|')
 }

@@ -20,7 +20,10 @@ uniform vec3 uIncident;
 uniform vec4 uMoon, uLunar;
 uniform highp int uFocused;
 uniform float uSkylight, uGain;
-uniform vec3 uFlood;
+uniform vec3 uFlood,uEmitter,uAxis;
+float illumination(vec3 p) {
+  return smoothstep(uFlood.x,uFlood.y,dot(normalize(p-uEmitter),uAxis))*uFlood.z;
+}
 #define t uFrame.x
 #define day uSea.y
 #define depth uSea.x
@@ -149,13 +152,9 @@ vec3 shafts(vec3 dir, float d) {
   return mix(mix(vec3(.63,.94,1.),vec3(1.141,1.34,1.18),uZone.w),vec3(.18,.72,1.),uMoon.w) * (.37*streak+.12*layers+.015*fine+flux) * k*around*fade;
 }
 
-float flood(vec3 dir) {
-  return smoothstep(uFlood.x,uFlood.y,dot(dir,uForward))*uFlood.z;
-}
-
 vec3 lampHaze(vec3 dir, float d) {
   if(uFrame.y<=0.) return vec3(0.);
-  return beamReturn(dir,d,flood(dir));
+  return beamReturn(dir,d,illumination(dir*min(3.73,.54*d)));
 }
 
 vec3 grade(vec3 c,vec3 dir) {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { aim } from './inspection.mjs'
 import { seaLevel, sky } from '../world/ocean.ts'
 import { smooth, unit, vec } from '../core/math.ts'
 import { collect, cone, darkGain, defaultHalfAngle, fixture, localWeight, peakIntensity, reachScale } from './lights.ts'
@@ -20,6 +21,7 @@ function atlas() {
 // imported surfaces. Only periodic field coordinates wrap at 4096 metres.
 export function ocean() {
   const values={
+    uEmitter:new T.Vector3(),uAxis:new T.Vector3(),
     uRight:new T.Vector3(),uUp:new T.Vector3(),uForward:new T.Vector3(),
     uEye:new T.Vector3(),uSun:new T.Vector3(),uScale:new T.Vector2(),
     uMoon:new T.Vector4(),uLunar:new T.Vector4(),
@@ -63,6 +65,7 @@ export function advance(u,view,f) {
   u.uRight.value.copy(view.right)
   u.uUp.value.copy(view.up)
   u.uForward.value.copy(view.forward)
+  aim(u)
   u.uScale.value.set(view.sx,view.sy)
   u.uSea.value.set(seaLevel(f.time)-f.eye.y,daylight,warm,f.water.silt)
   u.uSkylight.value=f.quality.detail && f.quality.rays ?

@@ -11,6 +11,8 @@ export class Shadows {
     uShade:{value:0},uShadeWeight:{value:0},uProjection:{value:new T.Matrix4()},
     uSource:{value:new T.Vector3()},uTexel:{value:new T.Vector2()},
     uOccluders:{value:null},
+    uFloodMap:{value:null},uFloodStep:{value:new T.Vector2()},
+    uFloodProjection:{value:new T.Matrix4()},
   }
 
   constructor(r,shader,u) {
@@ -33,6 +35,9 @@ export class Shadows {
   attach(r,scene,u,rig,detail) {
     const sea=u.uSea.value
     this.source=null
+    this.inspection=detail && rig?.lamp?.intensity ? rig.lamp.shadow : null
+    const invalidated=r.shadowMap.needsUpdate
+    if(this.inspection?.needsUpdate) r.shadowMap.needsUpdate=true
     this.values.uShade.value=0
     if(!detail) return
     if(rig?.key.castShadow) {
@@ -87,7 +92,7 @@ export class Shadows {
     const patch=sun.position
     const eye=u.uEye.value
     const refresh=!sun.shadow.map || t!==this.time || key!==this.key ||
-      !this.eye?.equals(eye) || !this.patch?.equals(patch) || r.shadowMap.needsUpdate
+      !this.eye?.equals(eye) || !this.patch?.equals(patch) || invalidated
     if(refresh) {
       this.time=t
       this.key=key
@@ -100,6 +105,12 @@ export class Shadows {
   // Three creates the backing texture just before the primary color pass.
   bind=()=>{
     const s=this.source?.shadow,u=this.values
+    const lamp=this.inspection
+    u.uFloodMap.value=lamp?.map?.texture??null
+    if(lamp?.map) {
+      u.uFloodProjection.value.copy(lamp.matrix)
+      u.uFloodStep.value.set(1/lamp.map.width,1/lamp.map.height)
+    } else u.uFloodStep.value.set(0,0)
     if(!s?.map) {
       u.uShade.value=0
       u.uOccluders.value=null
@@ -108,6 +119,16 @@ export class Shadows {
     u.uProjection.value.copy(s.matrix)
     u.uOccluders.value=s.map.texture
     u.uTexel.value.set(1/s.map.width,1/s.map.height)
+  }
+
+  // Retained color and depth attachments including maps kept between
+  // light changes. Four bytes each for RGBA8 and nominal depth storage.
+  storage(rig) {
+    const bytes=source=>{
+      const map=source?.shadow.map
+      return map?8*map.width*map.height:0
+    }
+    return {sun:bytes(this.sun),fixture:bytes(rig?.key),inspection:bytes(rig?.lamp)}
   }
 
   dispose() {

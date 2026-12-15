@@ -1,3 +1,12 @@
+import * as T from 'three'
+import { exponent } from './penumbra.ts'
+
+// A retained inspection map must never darken the canopy's sunlight.
+// Apply it only to rays that originate at the lamp.
+const canopy=T.ShaderChunk.shadowmask_pars_fragment.replace(
+  'receiveShadow ? getShadow( spotShadowMap',
+  'receiveShadow && abs(spotLights[ i ].decay-'+exponent+')>.0001 ? getShadow( spotShadowMap')
+
 // Thin, rough algal tissue scatters incident light on both sides. Near
 // objects keep the authored normal and a broad grazing reflection.
 // Distant wrinkles are filtered by the mip chain.
@@ -86,8 +95,23 @@ vec3 glint=vec3(.278,.314,.257)*visibility*spec*(.613+.383*detail);
 #endif
 outgoingLight+=sunlight*(glaze+glint);
 if(uFrame.y>0.) {
-  float direct=flood(-viewDir*mat3(viewMatrix))*min(2.4,9./(.31+distanceToEye*distanceToEye));
-  outgoingLight+=direct*(diffuseColor.rgb*max(.18,dot(normal,viewDir))+.004);
+  vec3 point=-vViewPosition*mat3(viewMatrix);
+  vec3 fromLamp=point-uEmitter;
+  float direct=illumination(point)*min(2.4,9./(.31+dot(fromLamp,fromLamp)));
+  #if defined(USE_SHADOWMAP) && NUM_SPOT_LIGHT_SHADOWS > 0
+    SpotLightShadow lens;
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NUM_SPOT_LIGHT_SHADOWS; i ++ ) {
+      if(direct>0. && abs(spotLights[ i ].decay-${exponent})<.0001) {
+        lens=spotLightShadows[ i ];
+        direct*=poolShadow(spotShadowMap[ i ],1./lens.shadowMapSize,
+          vSpotLightCoord[ i ],lens.shadowBias,spotLights[ i ].coneCos);
+      }
+    }
+    #pragma unroll_loop_end
+  #endif
+  vec3 incident=-normalize(mat3(viewMatrix)*fromLamp);
+  outgoingLight+=direct*(diffuseColor.rgb*max(.18,dot(normal,incident))+.004);
 }
 `
 
@@ -108,5 +132,5 @@ export function illuminateBlade(shader,name) {
   let kind=stipe?'#define STIPE\n':''
   if(chamber || strap) kind+=(chamber?'#define CHAMBER':'#define STRAP')+'\nvarying float vGrowth;\n'
   shader.fragmentShader=source.slice(0,first).replace('void main() {',
-    kind+'#include <shadowmask_pars_fragment>\nvoid main() {')+sheet+source.slice(last)
+    kind+canopy+'\nvoid main() {')+sheet+source.slice(last)
 }

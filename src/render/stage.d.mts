@@ -21,8 +21,10 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement)
   readonly gl: WebGL2RenderingContext
   readonly light: Vec
+  inBeam(x:number,y:number,z:number,r:number): boolean
   readonly beam: Vec & {w:number}
   readonly bytes: number
+  readonly shadowBytes: { sun:number, fixture:number, inspection:number }
   readonly raster: { samples:number, resolved:number, multisample:number }
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
