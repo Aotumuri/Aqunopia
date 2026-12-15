@@ -129,3 +129,48 @@ test('preserve a moving skin in bind space and normalize every joint blend',asyn
   MeshoptDecoder.decodeGltfBuffer(out,4,4,b.subarray(start+e.byteOffset,start+e.byteOffset+e.byteLength),e.mode)
   for(let i=0;i<16;i+=4) assert.equal(out[i]+out[i+1]+out[i+2]+out[i+3],255)
 })
+
+test('keep the loss field only on worn surfaces and preserve shared edges',async()=>{
+  const {bytes}=fixture(true)
+  const end=20+bytes.readUInt32LE(12)
+  const g=JSON.parse(bytes.toString('utf8',20,end))
+  g.materials[0].name='m21'
+  g.materials.push({name:'m70'})
+  g.meshes[1].primitives[0].material=1
+  const values=new Float32Array([1,.785,0,.219])
+  const mask={buffer:0,byteOffset:g.buffers[0].byteLength,byteLength:values.byteLength}
+  g.buffers[0].byteLength+=mask.byteLength
+  const info={type:'SCALAR',componentType:5126,count:4,bufferView:g.bufferViews.push(mask)-1}
+  const append=()=>g.accessors.push(info)-1
+  g.meshes[0].primitives[0].attributes._LOSS=append()
+  g.meshes[1].primitives[0].attributes._LOSS=append()
+  const json=Buffer.from(JSON.stringify(g))
+  const n=Math.ceil(json.length/4)*4
+  const raw=Buffer.concat([bytes.subarray(0,20),json,Buffer.alloc(n-json.length,32),
+    bytes.subarray(end),Buffer.from(values.buffer)])
+  raw.writeUInt32LE(raw.length,8)
+  raw.writeUInt32LE(n,12)
+  raw.writeUInt32LE(g.buffers[0].byteLength,20+n)
+  const {bytes:b,errors}=await pack(raw)
+  const data=28+b.readUInt32LE(12)
+  const result=JSON.parse(b.toString('utf8',20,data-8))
+  const [plain,broken]=[0,1].map(i=>result.meshes[i].primitives[0])
+  assert.equal(plain.attributes._LOSS,undefined)
+  assert.equal(result.accessors.length,10)
+  assert.equal(plain.indices,broken.indices)
+  const attr=result.accessors[broken.attributes._LOSS]
+  assert(attr.normalized && attr.type==='SCALAR' && attr.componentType===5120)
+  const v=result.bufferViews[attr.bufferView]
+  const m=v.extensions.EXT_meshopt_compression
+  const out=new Uint8Array(v.byteLength)
+  await MeshoptDecoder.ready
+  MeshoptDecoder.decodeGltfBuffer(out,m.count,m.byteStride,
+    b.subarray(data+m.byteOffset,data+m.byteOffset+m.byteLength),m.mode)
+  assert.deepEqual([...out.filter((_,i)=>i%4===0)].sort((a,b)=>a-b),[0,28,100,127])
+  assert(errors._LOSS<.004)
+  const empty=Buffer.from(raw)
+  empty.write('_NONE',empty.lastIndexOf('_LOSS'))
+  await assert.rejects(pack(empty),/Missing cover-loss/)
+  raw.writeFloatLE(1.01,raw.length-4)
+  await assert.rejects(pack(raw))
+})

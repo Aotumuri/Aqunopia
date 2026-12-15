@@ -171,6 +171,36 @@ function influence(source,id,key,remap,encode) {
   return error
 }
 
+// Blender exports point attributes on every primitive of an object.
+// Keep the cover-loss mask only on materials that consume it. Adjacent
+// materials may share nonzero samples along their boundary.
+function localizeLoss(g,primitives) {
+  const consumes=p=>g.materials[p.material].name==='m70'
+  for(const p of primitives) if(consumes(p))
+    assert(p.attributes._LOSS!==undefined,'Missing cover-loss attribute')
+  if(!primitives.some(p=>p.attributes._LOSS!==undefined)) return
+  assert(!g.skins && primitives.every(p=>!p.targets))
+  const unused=new Set(),used=new Set()
+  for(const p of primitives) {
+    if(!consumes(p) && p.attributes._LOSS!==undefined) {
+      unused.add(p.attributes._LOSS)
+      delete p.attributes._LOSS
+    }
+    used.add(p.indices)
+    for(const id of Object.values(p.attributes)) used.add(id)
+  }
+  const slots=new Map()
+  g.accessors=g.accessors.filter((_,i)=>{
+    if(unused.has(i) && !used.has(i)) return false
+    slots.set(i,slots.size)
+    return true
+  })
+  for(const p of primitives) {
+    p.indices=slots.get(p.indices)
+    for(const key in p.attributes) p.attributes[key]=slots.get(p.attributes[key])
+  }
+}
+
 function attribute(source,id,key,scale,uv,remap,encode) {
   const a=source.g.accessors[id]
   if(source.g.skins && ['JOINTS_0','WEIGHTS_0','POSITION'].includes(key))
@@ -179,10 +209,11 @@ function attribute(source,id,key,scale,uv,remap,encode) {
   assert.equal(a.componentType,5126)
   const [width,components,range,span]={
     POSITION:[3,4,32767,scale],TEXCOORD_0:[2,2,32767,uv],
-    NORMAL:[3,4,127,1],TANGENT:[4,4,127,1],
+    NORMAL:[3,4,127,1],TANGENT:[4,4,127,1],_LOSS:[1,4,127,1],
   }[key]
   const raw=source.array(id,Float32Array)
   assert.equal(raw.length,a.count*width)
+  if(key==='_LOSS') assert(a.type==='SCALAR' && raw.every(x=>x>=0 && x<=1))
   const output=range>127 ? new Int16Array(a.count*components) : new Int8Array(a.count*components)
   const min=Array(width).fill(range),max=Array(width).fill(-range)
   let error=0
@@ -212,6 +243,7 @@ export async function pack(data,compact=false) {
   await codec.ready
   const source=open(data),{g}=source
   const primitives=g.meshes.flatMap(m=>m.primitives)
+  localizeLoss(g,primitives)
   const [scale,uv]=factors(source,primitives)
   const sink=writer(g,codec,compact)
   const errors={},seen=new Set(),draws=new Map()
