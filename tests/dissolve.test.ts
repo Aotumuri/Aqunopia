@@ -55,6 +55,39 @@ function fixture() {
   return {library,resident,draw}
 }
 
+test('offscreen casters keep the lit material path without reporting a sighting',()=>{
+  const {library,resident}=fixture()
+  library.uniforms={uFixture:{value:-1}}
+  library.populations=new Map()
+  const scene=new T.Scene()
+  const terrain=new T.Mesh()
+  scene.add(terrain)
+  resident(12)
+  const record=library.records.get(12)
+  record.kind='tissue'
+  record.paired=false
+  assert.equal(library.populate(scene,null),false)
+  for(const hidden of [false,true,true,false]) {
+    scene.clear()
+    scene.add(terrain)
+    library.populations.clear()
+    record.group?.begin()
+    assert(library.instance(12,vec(.5,0,hidden?4:-4),0,1,[1,1,1],'tissue',0,hidden))
+    assert.equal(library.populate(scene,null),true)
+    assert.equal(scene.children.length,2)
+    const obj=scene.children[1]
+    assert.equal(obj.count,hidden?0:1)
+    assert.equal(obj.userData.casters,1)
+    assert.equal(library.populations.get(12),hidden?undefined:1)
+  }
+  record.group.begin()
+  scene.clear()
+  library.populations.clear()
+  assert.equal(library.populate(scene,null),false)
+  record.group.dispose()
+  assert.equal(library.meshBytes,0)
+})
+
 function surface(name:string,x:number,mapped=true) {
   const material=new T.MeshStandardMaterial({normalMap:mapped?new T.Texture():null})
   material.name=name

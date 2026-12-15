@@ -327,13 +327,17 @@ export class Library {
   }
 
   populate(scene,frustum) {
+    const before=scene.children.length
     for(const rec of this.records.values()) {
       const n=rec.group?.submit(scene,rec.soft?null:frustum)
       if(!n) continue
       if(rec.group.detail.length) this.finish(rec.detailId,rec.assets,rec.group.parts)
       this.populations.set(rec.id,n)
     }
-    return this.populations.size>0
+    // A depth-only copy with zero colour instances still reaches the
+    // material setup in Three. Keep its prepared lighting variant even
+    // when the last visible frond just left the view.
+    return this.populations.size>0 || scene.children.length>before
   }
 
   swim(scene,id,offset,yaw,pitch,scale,motion) {
