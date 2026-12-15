@@ -530,3 +530,15 @@ is marked Public Domain. The museum describes its
 under CC0. Studied edge deposits, shadow inside openings and
 reflections across a rolled rim. No pixels, maps or scanned
 geometry from either source are included.
+
+WebGL program preparation, consulted 2026-12-16.
+[Three.js renderer](https://threejs.org/docs/pages/WebGLRenderer.html)
+and MDN on [parallel compilation](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile)
+and [WebGL best practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices).
+Technical reading about scene setup and nonblocking status queries.
+No source snippets, documentation text or assets included. All rights
+remain with the respective authors.
+[MDN resource timing](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/transferSize)
+and [Playwright request routing](https://playwright.dev/docs/api/class-page#page-route)
+informed the separate HTTP-cache study. Reference only, no incorporated
+code or media.
