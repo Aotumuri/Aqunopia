@@ -13,6 +13,7 @@ const hooks=registerHooks({
 })
 const T=await import('three')
 const { buffer }=await import('../src/render/buffers.mjs')
+const { Mirror }=await import('../src/render/mirror.mjs')
 const { ReflectedFronds }=await import('../src/render/reflection.mjs')
 const { Colonies }=await import('../src/render/colonies.mjs')
 const { advance, nocturne, ocean }=await import('../src/render/ocean.mjs')
@@ -446,4 +447,43 @@ test('a rotated rigid submission matches corner support with a world-space margi
   assert(test(-.0501))
   assert(!test(-.0499))
   g.dispose()
+})
+
+test('a frozen reflection sees a replacement and a changed batch even with equal scene size',()=>{
+  const u=ocean(),scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.052,108)
+  u.uForward.value.set(0,0,-1)
+  u.uUp.value.set(0,1,0)
+  u.uSea.value.set(1,1,0,0)
+  const surface=new Mirror(()=>new T.ShaderMaterial(),u)
+  let draws=0
+  const renderer={
+    getClearAlpha:()=>1,getClearColor(){},setClearColor(){},
+    setRenderTarget(){},clear(){},render(){draws++},
+  }
+  const sample=(t:number)=>{
+    u.uFrame.value.x=t
+    surface.draw(renderer,scene,camera,u,{records:new Map()})
+    return draws
+  }
+  const geometry=new T.InstancedBufferGeometry()
+  geometry.instanceCount=2
+  const a=new T.Mesh(geometry),b=new T.Mesh(geometry)
+  a.layers.enable(2)
+  b.layers.enable(2)
+  scene.add(a)
+  assert.equal(sample(19),1)
+  assert.equal(sample(19),1)
+  scene.remove(a)
+  scene.add(b)
+  assert.equal(sample(19),2)
+  geometry.instanceCount=1
+  assert.equal(sample(19),3)
+  assert.equal(sample(19),3)
+  assert.equal(sample(19.05),3)
+  assert.equal(sample(19.12),4)
+  surface.dispose()
+  geometry.dispose()
+  a.material.dispose()
+  b.material.dispose()
+  u.uAtlas.value.dispose()
 })

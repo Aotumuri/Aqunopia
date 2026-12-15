@@ -33,6 +33,7 @@ export class Mirror {
   eye=new T.Vector3()
   direction=new T.Vector3()
   time=-Infinity
+  submitted=[]
 
   constructor(shader,u) {
     this.camera.layers.set(2)
@@ -40,6 +41,18 @@ export class Mirror {
       shader(surfaceVS,reflectFS,{...u,uInstanced:{value}},
         {defines:{REFLECTION:1},side:T.DoubleSide}))
     u.uMirror.value=this.target.texture
+  }
+
+  // Loading can replace a procedural swimmer or resize a school while
+  // the clock is stopped. Retain only numbers, never the previous meshes.
+  matches(children) {
+    if(this.submitted.length!==2*children.length) return false
+    for(let i=0;i<children.length;i++){
+      const o=children[i]
+      if(this.submitted[2*i]!==o.id ||
+        this.submitted[2*i+1]!==(o.geometry?.instanceCount??o.userData.casters??0)) return false
+    }
+    return true
   }
 
   draw(r,scene,view,u,library) {
@@ -50,8 +63,8 @@ export class Mirror {
     const delta=u.uShift.value.copy(u.uEye.value).sub(this.eye)
     const stable=now>=this.time && now-this.time<.1 &&
       delta.lengthSq()<.42 && this.direction.dot(u.uForward.value)>.986
-    if(stable && (now!==this.time || this.count===scene.children.length)) return
-    this.count=scene.children.length
+    if(stable && (now!==this.time || this.matches(scene.children))) return
+    this.submitted.length=0
     this.time=now
     this.eye.copy(u.uEye.value)
     this.direction.copy(u.uForward.value)
@@ -69,6 +82,7 @@ export class Mirror {
     u.uReflection.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     const changed=[]
     for(const o of scene.children) {
+      this.submitted.push(o.id,o.geometry?.instanceCount??o.userData.casters??0)
       if(!o.layers.test(camera.layers)) continue
       const i=+o.geometry.isInstancedBufferGeometry||0
       changed.push(o,o.material)
