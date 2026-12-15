@@ -56,7 +56,7 @@ class Form:
     def post(self, p, axis, r, length, mat, n=36, bevel=.014):
         half = length * .5
         b = min(r * .31, length * .23, bevel)
-        profile = [(r-b, -half), (r, b-half), (r, half-b), (r-b, half)]
+        profile = [(r-b, -half), (r, b-half), (r, half-b), (r-b, half)] if b else [(r, -half), (r, half)]
         self.revolve(p, axis, profile, mat, n, smooth=n > 8)
 
     def ring(self, p, axis, r, width, length, mat, n=64, bevel=.012):
@@ -87,7 +87,9 @@ class Form:
     def block(self, p, size, mat, cut=.03, axis=Z, u=X, bevel=.012):
         x, y, z = (a*.5 for a in size)
         r = min(cut, x*.86, y*.86)
-        b = min(bevel, r*.46, z*.36)
+        # The inset must leave a positive straight edge at both sides of
+        # the chamfer. Reserve a quarter of the short land for the cap.
+        b = min(bevel, r*.46, z*.36, .75*(min(x, y)-r))
         a, c = basis(axis, u)
         def perimeter(h, d):
             vx, vy = x-d, y-d
