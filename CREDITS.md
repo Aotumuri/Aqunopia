@@ -510,3 +510,10 @@ is identified on Commons as a US government work in the public
 domain in the United States. Studied the scale of exposed seams,
 staining and fine debris. Observation only. No imagery, textures or
 traced geometry redistributed.
+
+Shadow filtering, consulted 2026-12-16.
+[Michael Bunnell and Fabio Pellacini, GPU Gems 11](https://developer.nvidia.com/gpugems/gpugems/part-ii-lighting-and-shadows/chapter-11-shadow-map-antialiasing)
+and [Kevin Myers, Randima Fernando and Louis Bavoil, Integrating Realistic Soft Shadows into Your Game Engine](https://developer.download.nvidia.com/whitepapers/2008/PCSS_Integration.pdf)
+describe depth comparisons and changes of penumbra with separation.
+Technical reading only. Copyright remains with the respective owners.
+No text, figures, assets or sample code copied or redistributed.
