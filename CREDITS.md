@@ -501,3 +501,12 @@ image credited to Hibbard Inshore.
 contributed imagery and request the source credit. Reference only.
 Assume no right to redistribute the contributed image. Observed the
 roughness of encrusted edges. No pixels, maps or traced geometry used.
+
+Surface deterioration, examined 2026-12-16.
+[Amit Kenny, Reinforcement corrosion](https://commons.wikimedia.org/wiki/File:Reinforcement_corrosion.JPG)
+is dedicated to the public domain by the photographer.
+[US Federal Highway Administration, Delaminated Column UT](https://commons.wikimedia.org/wiki/File:Delaminated_Column_UT_(8496273060).jpg)
+is identified on Commons as a US government work in the public
+domain in the United States. Studied the scale of exposed seams,
+staining and fine debris. Observation only. No imagery, textures or
+traced geometry redistributed.
