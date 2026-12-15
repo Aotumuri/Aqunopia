@@ -141,6 +141,11 @@ test('only visible mapped copies request detail, including during fallback after
   assert.deepEqual(uses,[[3],[4]])
   place(0)
   assert.deepEqual(uses,[[3,9],[4]])
+  root.add(surface('m70',55))
+  record.group.dispose()
+  record.group=undefined
+  place(-55)
+  assert.deepEqual(uses,[[3,9],[4,10]])
   record.group.dispose()
 })
 

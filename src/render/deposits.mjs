@@ -1,7 +1,8 @@
+import { delaminate } from './delaminate.mjs'
 import { volumeSampling } from './volume.ts'
 
 export const oxidizes=kind=>kind==='m20' || kind==='m27'
-export const solidFinish=kind=>oxidizes(kind) || ['m21','m24','m26','m28','m29'].includes(kind)
+export const solidFinish=kind=>oxidizes(kind) || ['m21','m24','m26','m28','m29','m70'].includes(kind)
 
 // Water leaves material on upward-facing surfaces. The larger stains
 // are evaluated in world space so repeated meshes have different histories.
@@ -164,7 +165,8 @@ export function weather(shader,kind) {
     uniform float uWear;
     uniform sampler2D uWearColor,uWearNormal,uWearRough;
   `+shader.fragmentShader
-  if(masonry) shader.fragmentShader=`
+  if(kind==='m70') delaminate(shader)
+  if(masonry || kind==='m70') shader.fragmentShader=`
     uniform float uStone;
     uniform sampler2D uStoneColor,uStoneNormal,uStoneRough;
   `+shader.fragmentShader

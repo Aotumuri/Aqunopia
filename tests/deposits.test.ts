@@ -4,6 +4,7 @@ import { oxidizes, solidFinish, weather } from '../src/render/deposits.mjs'
 
 function prepare(name:string) {
   const shader={vertexShader:'#include <begin_vertex>',fragmentShader:[
+    '#include <map_fragment>','#include <roughnessmap_fragment>','#include <normal_fragment_maps>',
     '#include <lights_physical_fragment>','#include <lights_fragment_begin>','#include <opaque_fragment>',
   ].join('\n')}
   weather(shader,name)
@@ -19,7 +20,7 @@ test('rigid finishes retain a metric rest frame without rebasing the lighting',(
     assert.match(s.fragmentShader,/vec3 site=vRest.xyz;/)
     assert.match(s.fragmentShader,/sampleVolume\(relativePosition\+/)
   }
-  for(const kind of ['m20','m21','m24','m26','m29']) {
+  for(const kind of ['m20','m21','m24','m26','m29','m70']) {
     const s=prepare(kind)
     assert(solidFinish(kind))
     assert(!s.vertexShader.includes('vRest'))
@@ -27,8 +28,21 @@ test('rigid finishes retain a metric rest frame without rebasing the lighting',(
   }
 })
 
+test('a single mesh mask drives all three layers of exposed aggregate',()=>{
+  const {vertexShader:v,fragmentShader:f}=prepare('m70')
+  assert(v.includes('vLoss=_loss;'))
+  assert(f.includes('varying float vLoss;') && f.includes('vLoss+'))
+  for(const slot of ['Color','Normal','Rough']) assert(f.includes('uStone'+slot))
+  for(const token of ['mix(castColor','mix(pores,worn,loss)','mix(skin,layerColor']) assert(f.includes(token))
+  for(const id of ['m26','m21']) {
+    const other=prepare(id)
+    assert(!other.vertexShader.includes('_loss') && !other.fragmentShader.includes('vLoss'))
+    assert(other.fragmentShader.includes('#include <normal_fragment_maps>'))
+  }
+})
+
 test('only the two weathered alloys request the iron maps',()=>{
-  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28','m29']) {
+  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28','m29','m70']) {
     assert.equal(oxidizes(kind),kind==='m20' || kind==='m27')
     assert.equal(prepare(kind).fragmentShader.includes('uniform float uWear;'),oxidizes(kind))
   }
@@ -36,7 +50,7 @@ test('only the two weathered alloys request the iron maps',()=>{
 })
 
 test('exposure is local to the substrate, never inferred from deposited silt',()=>{
-  for(const kind of ['m20','m27','m21','m24','m26','m28','m29']) {
+  for(const kind of ['m20','m27','m21','m24','m26','m28','m29','m70']) {
     const f=prepare(kind).fragmentShader
     const base=f.indexOf('vec3 alloyBase=diffuseColor.rgb;')
     if(!oxidizes(kind)) {

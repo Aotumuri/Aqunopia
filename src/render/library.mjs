@@ -12,7 +12,7 @@ import { Finder, hasFronds } from './finder.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
-const castSurface=name=>name==='m26'
+const castSurface=name=>name==='m26' || name==='m70'
 
 function contributes(parts,test) {
   return !parts || parts.some(({obj,source:{material:m}})=>obj?.userData.detail && m.normalMap && test(m.name))
