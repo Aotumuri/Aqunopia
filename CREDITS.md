@@ -517,3 +517,16 @@ and [Kevin Myers, Randima Fernando and Louis Bavoil, Integrating Realistic Soft 
 describe depth comparisons and changes of penumbra with separation.
 Technical reading only. Copyright remains with the respective owners.
 No text, figures, assets or sample code copied or redistributed.
+
+Submerged surfaces and ceramic profiles, consulted 2026-12-16.
+[Oshima site survey](https://sanctuaries.noaa.gov/maritime/expeditions/oshima.html),
+ironwork photograph credited to NOAA NMSP.
+[Office of National Marine Sanctuaries media terms](https://sanctuaries.noaa.gov/news/media/)
+distinguish official work from third-party images and request
+credit. Reference only, no redistribution rights assumed.
+[Tea Jar, The Metropolitan Museum of Art](https://www.metmuseum.org/art/collection/search/62770)
+is marked Public Domain. The museum describes its
+[Open Access image terms](https://www.metmuseum.org/policies/frequently-asked-questions-image-and-data-resources)
+under CC0. Studied edge deposits, shadow inside openings and
+reflections across a rolled rim. No pixels, maps or scanned
+geometry from either source are included.
