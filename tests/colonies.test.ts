@@ -20,6 +20,7 @@ const { advance, nocturne, ocean }=await import('../src/render/ocean.mjs')
 const { Rig,immerse }=await import('../src/render/physical.mjs')
 const { Shadows }=await import('../src/render/shadows.mjs')
 const { localSignature,overlaps }=await import('../src/render/occlusion.mjs')
+const { SkinPrograms }=await import('../src/render/programs.mjs')
 hooks.deregister()
 
 test('a reused glTF group keeps its local transform and plain vector offsets across growth',()=>{
@@ -486,4 +487,45 @@ test('a frozen reflection sees a replacement and a changed batch even with equal
   a.material.dispose()
   b.material.dispose()
   u.uAtlas.value.dispose()
+})
+
+test('retired skin owners release local textures and never pin a per-animal fade',()=>{
+  const cache=new SkinPrograms()
+  const u=ocean()
+  const atlas=u.uAtlas.value,tex=new T.Texture(),other=new T.Texture()
+  const maps=new Set([tex,other])
+  function skin(){
+    const m=new T.MeshStandardMaterial({map:tex,normalMap:other})
+    m.name='m01'
+    immerse(m,u,false,true)
+    return m
+  }
+  const shader=()=>({uniforms:{map:{value:tex},normalMap:{value:other}},
+    vertexShader:'void main() {}',fragmentShader:'void main() {}'})
+  const a=skin(),b=skin(),c=skin(),copy=skin()
+  let disposed=0
+  a.addEventListener('dispose',()=>disposed++)
+  const local=shader()
+  // The fade material invokes the original hook as a method of the copy.
+  copy.onBeforeCompile=c.onBeforeCompile
+  copy.onBeforeCompile(shader())
+  assert(!cache.hold(copy,maps))
+  assert(!cache.hold(c,maps))
+  a.onBeforeCompile(local)
+  b.onBeforeCompile(shader())
+  assert(cache.hold(a,maps))
+  assert.equal(disposed,0)
+  assert(!cache.hold(b,maps))
+  assert.equal(cache.owners.size,1)
+  assert.equal(a.map,null)
+  assert.equal(a.normalMap,null)
+  assert.equal(local.uniforms.map.value,null)
+  assert.equal(local.uniforms.normalMap.value,null)
+  assert.equal(u.uAtlas.value,atlas)
+  assert.equal(b.map,tex)
+  cache.clear()
+  cache.clear()
+  assert.equal(cache.owners.size,0)
+  assert.equal(disposed,1)
+  for(const item of [tex,other,b,c,copy,atlas]) item.dispose()
 })

@@ -15,6 +15,7 @@ import { gelatin } from './gel.mjs'
 import { illuminateBlade } from './blades.mjs'
 import { photocytes } from './feather.mjs'
 import { focusLight } from './surface.ts'
+import { linkedSkin } from './programs.mjs'
 
 // Import the same finite sightline, red attenuation, local scattering and
 // moving concentration of sunlight as the procedural parts of the scene.
@@ -216,8 +217,9 @@ export function immerse(m,u,soft=false,swimming=false) {
   m.onBeforeRender=(renderer,scene,camera,geometry,obj)=>{
     obj.receiveShadow=u.uShade.value!==0 || !!u.uFrame.value.y
   }
-  m.onBeforeCompile=shader=>{
+  m.onBeforeCompile=function(shader){
     Object.assign(shader.uniforms,u)
+    if(swimming && this===m) linkedSkin(m,shader.uniforms)
     fixtures(shader,solid)
     if(ledge) rind(shader)
     else if(solid) weather(shader,m.name)

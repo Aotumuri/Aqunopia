@@ -4,6 +4,7 @@ import { oxidizes } from './deposits.mjs'
 import { immerse } from './physical.mjs'
 import { silhouette } from './occlusion.mjs'
 import { swimmer } from './skeleton.mjs'
+import { SkinPrograms } from './programs.mjs'
 import { Volume } from './volume.mjs'
 import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
@@ -78,9 +79,9 @@ function inventory(root,u,soft,lease) {
     root,meshBytes,textureBytes,
     alloy:[...materials].some(m=>oxidizes(m.name)),
     masonry:[...materials].some(m=>castSurface(m.name)),
-    dispose(){
+    dispose(programs){
       for(const g of geometries) g.dispose()
-      for(const m of materials) m.dispose()
+      for(const m of materials) if(!programs?.hold(m,textures)) m.dispose()
       for(const tex of textures) tex.dispose()
       for(const image of images) image.close?.()
     },
@@ -123,6 +124,7 @@ export class Library {
   textureBytes=0
   instances=[]
   school=[]
+  programs=new SkinPrograms()
   populations=new Map()
   frame=0
 
@@ -381,7 +383,7 @@ export class Library {
     return item
   }
 
-  drop(rec) {
+  drop(rec,retire=true) {
     this.records.delete(rec.id)
     rec.controller.abort()
     rec.group?.dispose()
@@ -392,7 +394,7 @@ export class Library {
     if(rec.assets) {
       this.meshBytes-=rec.assets.meshBytes
       this.textureBytes-=rec.assets.textureBytes
-      rec.assets.dispose()
+      rec.assets.dispose(retire?this.programs:null)
     }
     rec.lease?.release()
   }
@@ -403,7 +405,8 @@ export class Library {
       this.textureBytes-=this.finder.bytes
       this.finder=null
     }
-    for(const rec of this.records.values()) this.drop(rec)
+    for(const rec of this.records.values()) this.drop(rec,false)
+    this.programs.clear()
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
