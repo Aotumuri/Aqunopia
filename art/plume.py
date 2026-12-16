@@ -89,13 +89,13 @@ def grow(g,seed=1109):
     main=[(-1.162,.393,.69,.021),(-.284,-.491,.838,.022),
           (-.084,-.085,.95,.024),(.069,.438,.902,.022),
           (.271,1.09,.712,.021),(1.13,-.426,.59,.016)]
-    stems,sprigs=[],[]
+    branches=[[],[],[],[]]
     order=[arc(0,.035,a,b,length,r,0,rng) for a,b,length,r in main]
     core,shoots=[],[]
     for rank in range(4):
         next_order=[]
         total=0.
-        for path,radii in order:
+        for parent,(path,radii) in enumerate(order):
             g.tube(path,radii,0,n=10 if rank==0 else 7)
             total+=sum((p-q).length for p,q in zip(path,path[1:]))
             if rank<2:
@@ -103,24 +103,33 @@ def grow(g,seed=1109):
             if rank:
                 shoots.append((path,radii,rank))
             if rank==0:
-                tips=[path[round((len(path)-1)*j/7)] for j in range(1,8)]
-                stems.append([round(v*100) for pt in tips for v in pt])
+                branches[0].append(reduce_axis(path,radii,14))
             if rank<3:
                 for f,child in laterals(path,radii,rank,rng):
                     next_order.append(child)
-                    if rank==0:
-                        axis=child[0]
-                        points=[axis[(len(axis)-1)//2],axis[-1]]
-                        sprigs.append([len(stems)-1,round(f*255)]+[round(v*100) for pt in points for v in pt])
+                    points=reduce_axis(*child,(4,2,1)[rank])
+                    branches[rank+1].append([parent,round(f*255)]+points)
         print('LOD branches',rank,len(order),round(total,2),flush=True)
         order=next_order
-    return coordinates(core),shoots,stems,sprigs
+    return coordinates(core),shoots,branches
 
 
-def record(path,stems,sprigs):
+def reduce_axis(path,radii,count):
+    # Keep a common parameter for the parent junctions at every tier.
+    row=[round(10000*radii[0])]
+    for j in range(1,count+1):
+        t=j*(len(path)-1)/count
+        i=min(len(path)-2,int(t))
+        p=path[i].lerp(path[i+1],t-i)
+        row.extend(round(v*1000) for v in p)
+    return row
+
+
+def record(path,*branches):
     with path.open('w') as file:
-        file.write('// From art/plume.py. Branch coordinates in centimetres.\n')
-        for key,group in [('stems',stems),('sprigs',sprigs)]:
+        file.write('// From art/plume.py. Each row has an optional parent and station,\n')
+        file.write('// a root radius in tenths of mm and successive positions in mm.\n')
+        for key,group in zip(('stems','sprigs','twigs','buds'),branches):
             file.write('export const '+key+'=[\n')
             for values in group:
                 file.write('  '+','.join(map(str,values))+',\n')

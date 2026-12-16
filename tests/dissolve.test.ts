@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
+import { fanCurrent } from '../src/render/gorgonian.ts'
+import { surfaceVS } from '../src/render/surface.ts'
 import { vec } from '../src/core/math.ts'
 import { colony } from '../src/world/colonies.ts'
 import type { Renderer } from '../src/render/renderer.ts'
@@ -290,9 +292,13 @@ test('both fan tiers bend in phase and cast one moving shadow',()=>{
     const surface=probe(obj.material)
     const depth=probe(obj.customDepthMaterial)
     assert.match(surface,/tierCut/)
-    assert.match(surface,/transformed.z\+=bend/)
-    assert.match(depth,/transformed.z\+=bend/)
-    assert.equal(surface.match(/float phase=.+/)?.[0],depth.match(/float phase=.+/)?.[0])
+    for(const program of [surface,depth,surfaceVS]) assert(program.includes(fanCurrent))
+    for(const program of [surface,depth]){
+      assert.match(program,/warp=fanWarp\(position,instanceMatrix/)
+      assert.match(program,/transformed.z\+=warp.x/)
+    }
+    assert.match(surfaceVS,/warp=fanWarp\(p\*\.8,center.xz/)
+    assert.match(surfaceVS,/p.z\+=1.25\*warp.x/)
     assert(!depth.includes('tierCut'))
   }
   for(const {group:g} of library.records.values()) g.dispose()

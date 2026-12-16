@@ -42,7 +42,8 @@ if __name__=='__main__':
     begin()
     args=sys.argv[sys.argv.index('--')+1:]
     form=Form()
-    axis,shoots,stems,sprigs=grow(form)
-    record(Path(args[0])/'sprigs.ts',stems,sprigs)
-    obj=fuse(form,.00198)
-    publish(obj,args[0],'lacewing',tissue,pigments(axis),[89700,28400,9350],6.34,decorate=polyps(shoots))
+    axis,shoots,branches=grow(form)
+    record(Path(args[0])/'sprigs.ts',*branches)
+    if '--axes-only' not in args:
+        obj=fuse(form,.00198)
+        publish(obj,args[0],'lacewing',tissue,pigments(axis),[89700,28400,9350],6.34,decorate=polyps(shoots))

@@ -1,3 +1,4 @@
+import { fanCurrent } from './gorgonian.ts'
 import { sway, blade } from './grass.ts'
 import { substrate } from './substrate.ts'
 import { receiveShade } from './shade.ts'
@@ -23,6 +24,7 @@ uniform bool uInstanced;
 out vec3 vPoint, vNormal, vColor, vHaze;
 out vec3 vUv;
 flat out int vMat;
+${fanCurrent}
 
 vec3 place(vec3 p, vec2 a, vec2 b) {
   vec3 q = vec3(b.x*p.x-b.y*p.y,b.y*p.x+b.x*p.y,p.z);
@@ -120,6 +122,12 @@ void main() {
       p.xz *= 1.-.16*pulse;
       p.y *= 1.+.13*pulse;
       p.x += flex.x*sin(t*2.1+point.y*5.+pose.z);
+    }
+    if(mat==23) {
+      vec3 warp=fanWarp(p*.8,center.xz+uEye.xz,t);
+      p.z+=1.25*warp.x;
+      n.xy-=n.z*warp.yz;
+      vColor.yz*=vec2(1.+.28*sin(pose.z),1.+.31*cos(pose.z));
     }
     vec2 a = vec2(cos(pose.x),sin(pose.x));
     vec2 b = vec2(cos(pose.y),sin(pose.y));
@@ -265,6 +273,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     return grit(p,n,gloss);
   } else if (vMat==21) {
     return carbonate(p,n,gloss);
+  } else if (vMat==23) {
+    gloss=.068;
   } else if (vMat==2 || vMat==4) {
     vec4 a = texture(uAtlas,q*cycles(1.77));
     float pore = length(fract(q*46.+a.rg*.82)-.5);
@@ -340,6 +350,7 @@ void main() {
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
+  if(vMat==23) light+=day*falloff*vec3(.184,.163,.154);
   if(vMat==21) light+=day*falloff*vec3(.096,.097,.089);
   if(vMat==1) {
     // Diffuse return from the pale bed under overhangs.

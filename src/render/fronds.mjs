@@ -2,6 +2,7 @@ import { solitaryWake, branchingWake, bladeTurn } from '../geometry/wake.ts'
 import * as T from 'three'
 import { bendAttributes, curl, curledNormal, swivel, swivelNormal } from './curl.mjs'
 import { palmCurrent } from './palm.mjs'
+import { fanCurrent } from './gorgonian.ts'
 import { flexAxis } from './feather.mjs'
 
 // Apply the same lateral deflection to both faces and their cast shadow.
@@ -10,22 +11,19 @@ import { flexAxis } from './feather.mjs'
 function modify(shader,u) {
   shader.uniforms.uFrame=u.uFrame
   shader.uniforms.uEye=u.uEye
-  shader.vertexShader='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+shader.vertexShader
+  shader.vertexShader='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+fanCurrent+'\n'+shader.vertexShader
   shader.vertexShader=shader.vertexShader.replace('void main() {',`
     void main() {
-      vec2 root=(instanceMatrix[3].xz+uEye.xz)*.001533980788;
-      float clock=uFrame.x;
-      float h=max(0.,position.y);
-      float phase=dot(root,vec2(323.,119.))+.827*clock+position.x*1.9;
-      float angle=.061*sin(phase+1.98*h)+.028*sin(1.37*clock+dot(root,vec2(-98.,261.)));
-      float bend=h*h*angle;
+      vec3 warp=fanWarp(position,instanceMatrix[3].xz+uEye.xz,uFrame.x);
   `).replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    transformed.z+=bend;
+    transformed.z+=warp.x;
   `).replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
-    objectNormal.xy-=objectNormal.z*vec2(.1159*h*h*cos(phase+1.98*h),
-      h*(2.*angle+.12078*h*cos(phase+1.98*h)));
+    objectNormal.xy-=objectNormal.z*warp.yz;
+    #ifdef USE_TANGENT
+      objectTangent.z+=dot(objectTangent.xy,warp.yz);
+    #endif
   `)
 }
 

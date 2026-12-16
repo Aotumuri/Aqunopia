@@ -57,6 +57,12 @@ test('pending and distant shoots fit the same solid as their streamed host',()=>
       for(let i=0;i<a.length;i+=STRIDE) {
         const p=vec(a[i],a[i+1],a[i+2])
         assert(separation(solid,p)<=0,model+' proxy escapes at '+level)
+        if(model==='fan') {
+          assert.equal(a[i+9],Mat.plume)
+          const reach=.089/1.25*Math.max(0,p.y)**2
+          for(const sign of [-1,1])
+            assert(separation(solid,{...p,z:p.z+sign*reach})<=0,'moving fan escapes at '+level)
+        }
       }
     }
   }
