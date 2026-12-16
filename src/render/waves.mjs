@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { waterIndex } from './interface.ts'
 import { upper,lower } from './projection.ts'
 import { backgroundVS } from './water.ts'
 
@@ -55,7 +56,7 @@ vec2 project(vec2 uv,float h,float level) {
   // short-wave slope breaks up otherwise continuous arcs.
   if(level>0.) wave=mix(wave,textureLod(uWaves,uv,.89).xyz-.5,.165);
   vec3 normal=normalize(vec3(-wave.x,1.,-wave.y));
-  vec3 ray=refract(-uIncident,normal,1./1.333);
+  vec3 ray=refract(-uIncident,normal,1./${waterIndex});
   vec2 slope=ray.xz/max(.24,-ray.y);
   // Horizontal offset from the ray through a perfectly flat sea.
   return uv+((slope+uSun.xz/uSun.y)*h+wave.z*slope/1.4)/16.;

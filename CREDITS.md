@@ -751,3 +751,20 @@ Screen-space shading study, consulted 2026-12-16.
 for the discussion of spatial filtering, sample distribution and
 comparison with a dense reference. Independent implementation.
 No code, samples or media from the repository are distributed.
+
+Sky seen from underwater, consulted 2026-12-17.
+[Curtis D. Mobley, The Oceanic Optics Book, §13.1](https://ioccg.org/wp-content/uploads/2022/01/mobley-oceanicopticsbook.pdf#page=519)
+(CC BY-NC-ND 4.0) for the relationship between radiance and
+refractive index at an interface. [DAN World, Photography in the
+Plimsoll Interface](https://world.dan.org/alert-diver/article/photography-in-the-plimsoll-interface/)
+(treated as rights reserved) for the distinction between an upward
+view and an oblique reflection in a wave. Both are reading references
+only. No excerpts, figures, photographs or third-party implementations
+are included.
+
+For visual comparison, inspected the small Raja Ampat lagoon
+photograph by Renee Grinnell Capozzola in the DAN article and the
+underwater view on slide 36 of [Patrick Gray, Light and Water,
+University of Maine Ocean Optics Class 2025](https://misclab.umeoce.maine.edu/OceanOpticsClass2025/assets/pdfs/light_in_water_gray_oo2025.pdf#page=36).
+Treat images and slides as rights reserved. No trace, sample or
+redistribution. The waves, sky and light field are generated in code.

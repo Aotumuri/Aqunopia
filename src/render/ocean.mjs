@@ -3,6 +3,7 @@ import { aim } from './inspection.mjs'
 import { seaLevel, sky } from '../world/ocean.ts'
 import { smooth, unit, vec } from '../core/math.ts'
 import { collect, cone, darkGain, defaultHalfAngle, fixture, localWeight, peakIntensity, reachScale } from './lights.ts'
+import { waterIndex } from './interface.ts'
 import { beamWeight } from './sunbeams.ts'
 import { waterTexture } from './atlas.ts'
 
@@ -43,7 +44,7 @@ export function nocturne(phase) {
   const altitude=-Math.sin(phase)
   const w=smooth(-.04,.36,altitude)
   const above=unit(vec(-.82*Math.cos(phase),Math.max(0,altitude)*.89,.74))
-  const x=above.x/1.333,z=above.z/1.333
+  const x=above.x/waterIndex,z=above.z/waterIndex
   return {above,below:vec(x,Math.sqrt(1-x*x-z*z),z),w}
 }
 
@@ -53,7 +54,7 @@ export function advance(u,view,f) {
   // Refraction at the mean surface constrains the direct beam to the
   // visible sky window even at sunrise. Small waves modulate its irradiance.
   const incident=unit(vec(Math.cos(phase)*.73,.19+.57*Math.max(0,Math.sin(phase)),-.92))
-  const x=incident.x/1.333, z=incident.z/1.333
+  const x=incident.x/waterIndex, z=incident.z/waterIndex
   const sun=vec(x,Math.sqrt(1-x*x-z*z),z)
   const near=x=>x-Math.round(x/4096)*4096
   u.uEye.value.set(near(f.eye.x),f.eye.y,near(f.eye.z))
