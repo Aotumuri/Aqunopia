@@ -836,3 +836,9 @@ orientation of repairs see the Canadian Conservation Institute
 [Notes 13/10](https://www.canada.ca/en/conservation-institute/services/conservation-preservation-publications/canadian-conservation-institute-notes/stitches-textile-conservation.html).
 Technical reading on 2026-12-17. Treat these sources as rights reserved.
 No text, plans, images, dimensions or digital assets were imported.
+
+For assembly and attachment details see the New Zealand Transport
+Accident Investigation Commission [report MO-2021-205, paragraphs 2.2–2.3](https://www.taic.org.nz/sites/default/files/inquiry/documents/Updated%20MO-2021-205%20Final%20Report.pdf#page=10)
+and Ports Victoria's [Port Information Guide for Melbourne, p. 62](https://ports.vic.gov.au/wp-content/uploads/mel-port-info-guide-6.pdf#page=62).
+Technical references consulted on 2026-12-17. Treat the documents as
+rights reserved. No text, images, plans, dimensions or assets were imported.
