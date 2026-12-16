@@ -5,6 +5,7 @@ import { surfaceFS, surfaceVS } from './surface.ts'
 import { DriftField, suspension } from './advection.ts'
 import { dustFS, dustVS } from './particles.ts'
 import { scatterFS } from './inscatter.ts'
+import { contactFS } from './contact.ts'
 import { resolveFS } from './resolve.ts'
 import { coverage, sampleCount } from './sampling.ts'
 import { buffer } from './buffers.mjs'
@@ -126,7 +127,7 @@ export class Stage {
     })
     this.post=primitive(shader(backgroundVS,resolveFS,{
       ...u,...this.shadows.values,uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
-      uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
+      uContact:{value:null},uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
     },{depthTest:false,depthWrite:false}))
   }
 
@@ -155,6 +156,9 @@ export class Stage {
     } else if(this.target) {
       this.target.dispose()
       this.target=null
+      this.contact?.dispose()
+      this.contact=null
+      this.post.material.uniforms.uContact.value=null
     }
     camera.near=.052
     camera.far=view.reach*2.2
@@ -225,7 +229,8 @@ export class Stage {
   get raster() {
     const samples=this.target?.samples??0
     const resolved=this.target?8*this.target.width*this.target.height:0
-    return {samples,resolved,multisample:resolved*samples}
+    const contact=this.contact?4*this.contact.width*this.contact.height:0
+    return {samples,resolved,multisample:resolved*samples,contact}
   }
 
   inBeam(x,y,z,r) {
@@ -257,6 +262,18 @@ export class Stage {
 
   swim(id,offset,yaw,pitch,scale,motion) {
     return this.library.swim(this.scene,id,offset,yaw,pitch,scale,motion)
+  }
+
+  shade(target) {
+    const {uDepth,uPixel,uScale,uFar,uContact}=this.post.material.uniforms
+    this.ambient??=primitive(shader(backgroundVS,contactFS,{uDepth,uPixel,uScale,uFar},
+      {depthTest:false,depthWrite:false}))
+    this.contact??=new T.WebGLRenderTarget(1,1,{depthBuffer:false,
+      minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+    this.contact.setSize(Math.ceil(target.width/2),Math.ceil(target.height/2))
+    this.r.setRenderTarget(this.contact)
+    this.r.render(this.ambient,this.camera)
+    uContact.value=this.contact.texture
   }
 
   scatter(target) {
@@ -318,6 +335,7 @@ export class Stage {
       u.uDepth.value=target.depthTexture
       u.uPixel.value.set(1/target.width,1/target.height)
       u.uFar.value=camera.far
+      this.shade(target)
       this.scatter(target)
       r.setRenderTarget(null)
       r.render(this.post,camera)
@@ -335,6 +353,9 @@ export class Stage {
     this.mirror?.dispose()
     this.target?.dispose()
     this.screen?.dispose()
+    this.contact?.dispose()
+    this.ambient?.geometry.dispose()
+    this.ambient?.material.dispose()
     this.haze?.geometry.dispose()
     this.haze?.material.dispose()
     this.uniforms.uAtlas.value.dispose()

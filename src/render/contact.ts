@@ -1,17 +1,28 @@
-// Narrow pairs protect fine silhouettes in the foreground and at a
-// distance. At intermediate range, estimate local hemispherical visibility.
-export const localShade = `
-float fold(vec2 p, vec2 r, float z, float range){
-  vec2 d = (z-vec2(eye(p+r),eye(p-r)))/range;
-  float fade = 1.-smoothstep(.65,1.42,max(abs(d.x),abs(d.y)));
-  return fade*smoothstep(.012,.55,d.x+d.y);
+// Keep the sampling and reconstruction programs on the same depth convention.
+export const eyeDepth=`
+float eye(vec2 p){
+  float z = textureLod(uDepth,p,0.).r;
+  return .052*uFar / max(.052,uFar-z*(uFar-.052));
 }
-float localShade(vec2 p,float z) {
-  vec2 s=uPixel*clamp(.026/(z*uPixel.y),1.51,10.);
-  float range=.202+.0036*z;
-  return fold(p,s*vec2(1.,.19),z,range)+fold(p,s*vec2(-.19,1.),z,range)
-    +fold(p,s*vec2(.32,.47),z,range*.63)+fold(p,s*vec2(.47,-.32),z,range*.63);
+`
+
+const receiver=`
+// Select an actual full-resolution texel in each 2 x 2 block. The
+// same formula positions a tap relative to the reconstruction point.
+vec2 tapCentre(vec2 cell) {
+  vec2 axis=mod(cell+floor(cell.yx*.5),2.);
+  return 2.*cell+.5+axis;
 }
+`
+
+export const contactFS=`#version 300 es
+precision highp float;
+uniform highp sampler2D uDepth;
+uniform vec2 uPixel,uScale;
+uniform float uFar;
+out vec4 pixel;
+${receiver}
+${eyeDepth}
 // Reconstruct the local tangent plane from the more continuous
 // neighbour. Reproject using the actual texel centre even at silhouettes.
 vec3 toSample(vec2 p,float z,vec3 view,vec2 steps) {
@@ -80,15 +91,70 @@ float contact(vec2 p,float z) {
   // as the face fit. Reprojection still uses the original eye ray.
   float metric=1./max(.088,mix(.451*z,1.,smoothstep(.37,1.25,z)));
   float texel=2.*uPixel.y*uScale.y*z*metric;
-  float radius=max(.422/texel,5.);
+  // Stratify the hemisphere in screen space. The sequence does not
+  // depend on time, so a stationary scene has no sampling motion.
+  vec2 cell=floor(gl_FragCoord.xy);
+  vec2 phase=fract(mat2(.618034,.245122,-.314159,.56984)*cell);
+  float angle=phase.x*.448798951;
+  float radius=max(.422/texel,5.)*(1.+.181*(phase.y-.5));
   float bias=.00058+.049*texel;
   float total=0.;
-  vec2 dir=vec2(.97993,.19937);
-  for(int i=0;i<6;i++) {
+  vec2 dir=vec2(cos(angle),sin(angle));
+  for(int i=0;i<14;i++) {
     total+=sector(p,z,view,n,dir,radius,bias,metric);
-    dir=dir*.5+vec2(-dir.y,dir.x)*.8660254;
+    dir=dir*.9009689+vec2(-dir.y,dir.x)*.4338837;
   }
-  float edge=smoothstep(1.5,7.81,max(left,down)*metric/texel);
-  return total*(1.-.662*edge)/6.;
+  return total/14.;
+}
+void main() {
+  vec2 p=min(1.-.5*uPixel,tapCentre(floor(gl_FragCoord.xy))*uPixel);
+  float z=eye(p);
+  if(z>=15. || .026/(z*uPixel.y)<=.51){
+    pixel=vec4(0.,1.,1.,1.);
+    return;
+  }
+  // Metres in two bytes with a quarter-millimetre step.
+  float code=round(4096.*z);
+  pixel=vec4(contact(p,z),floor(code/256.)/255.,mod(code,256.)/255.,1.);
+}
+`
+
+// Narrow pairs protect fine silhouettes at a distance.
+export const localShade = `
+float fold(vec2 p, vec2 r, float z, float range){
+  vec2 d = (z-vec2(eye(p+r),eye(p-r)))/range;
+  float fade = 1.-smoothstep(.65,1.42,max(abs(d.x),abs(d.y)));
+  return fade*smoothstep(.012,.55,d.x+d.y);
+}
+float localShade(vec2 p,float z) {
+  vec2 s=uPixel*clamp(.026/(z*uPixel.y),1.51,10.);
+  float range=.202+.0036*z;
+  return fold(p,s*vec2(1.,.19),z,range)+fold(p,s*vec2(-.19,1.),z,range)
+    +fold(p,s*vec2(.32,.47),z,range*.63)+fold(p,s*vec2(.47,-.32),z,range*.63);
+}
+${receiver}
+uniform highp sampler2D uContact;
+float gatherShade(vec2 p,float z) {
+  vec2 where=p/uPixel;
+  vec2 tile=floor(.5*where);
+  vec2 border=round(1./uPixel)-.5;
+  ivec2 end=textureSize(uContact,0)-1;
+  float weighted=0.,total=0.;
+  float band=.001+z*(.008+uPixel.y*5.);
+  for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++) {
+    ivec2 cell=clamp(ivec2(tile)+ivec2(x,y),ivec2(0),end);
+    vec3 sampleValue=texelFetch(uContact,cell,0).rgb;
+    float depth=dot(sampleValue.gb,vec2(256.,1.))*(255./4096.);
+    vec2 d=min(tapCentre(vec2(cell)),border)-where;
+    float dz=(depth-z)/band;
+    float w=exp2(-.061*dot(d,d)-dz*dz);
+    weighted+=sampleValue.r*w;
+    total+=w;
+  }
+  vec2 dx=vec2(uPixel.x,0.),dy=vec2(0.,uPixel.y);
+  float x=abs(eye(p+dx)+eye(p-dx)-2.*z);
+  float y=abs(eye(p+dy)+eye(p-dy)-2.*z);
+  float edge=smoothstep(1.5,7.81,max(x,y)/(2.*uPixel.y*uScale.y*z));
+  return (1.-.612*edge)*weighted/max(.06,total);
 }
 `

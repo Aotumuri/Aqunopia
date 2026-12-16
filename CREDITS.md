@@ -745,3 +745,9 @@ at Royal Museums Greenwich for the loss of fine detail exposed to seawater.
 Rights to that description remain with the museum.
 Only original designs and textures are used. No image, inscription,
 religious motif or extract is included.
+
+Screen-space shading study, consulted 2026-12-16.
+[GameTechDev XeGTAO](https://github.com/GameTechDev/XeGTAO) (MIT)
+for the discussion of spatial filtering, sample distribution and
+comparison with a dense reference. Independent implementation.
+No code, samples or media from the repository are distributed.

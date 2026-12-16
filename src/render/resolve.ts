@@ -1,4 +1,4 @@
-import { localShade } from './contact.ts'
+import { eyeDepth, localShade } from './contact.ts'
 import { integrate } from './inscatter.ts'
 
 // Reconstruct view depth using the same projection as the surface pass.
@@ -12,10 +12,7 @@ uniform float uFilter;
 ${integrate}
 in vec2 uv;
 out vec4 pixel;
-float eye(vec2 p){
-  float z = textureLod(uDepth,p,0.).r;
-  return .052*uFar / max(.052,uFar-z*(uFar-.052));
-}
+${eyeDepth}
 ${localShade}
 float brightness(vec3 c){return dot(c,vec3(.25,.6,.15));}
 
@@ -45,7 +42,7 @@ void main() {
   if(z<44. && diameter>.51) {
     float reach=(1.-smoothstep(8.,15.,z))*smoothstep(.51,.91,diameter);
     float narrow=reach<1.?localShade(p,z):0.;
-    float broad=reach>0.?contact(p,z):0.;
+    float broad=reach>0.?gatherShade(p,z):0.;
     float fog=exp(-z*mix(.019,.119,uZone.w))*(1.-smoothstep(11.,44.,z));
     vec3 detailShade=vec3(.12,.101,.076)*narrow*smoothstep(.51,1.71,diameter);
     vec3 tint=vec3(.879,.776,.653)*mix(.562,1.,smoothstep(.37,1.14,z));
