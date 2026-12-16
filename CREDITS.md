@@ -808,3 +808,8 @@ and the National Park Service's [Old Point Loma lantern room](https://www.nps.go
 informed studies of independent instrument supports and maintenance
 access. Treat the sources as rights reserved. No text, plan or image
 was imported.
+
+For historic metal construction and subsequent repair see the National
+Park Service [Thomas Point Shoal Light Station record, pp. 4 and 19](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/75000864_text#page=19).
+Reference reading only. Treat the record as rights reserved. No text,
+drawing, photograph or measured geometry is distributed.
