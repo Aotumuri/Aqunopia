@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { frondProfile } from '../geometry/wake.ts'
 import { silhouette, visibleFirst } from './occlusion.mjs'
 import { dissolve } from './dissolve.mjs'
 import { radials } from './radials.mjs'
@@ -22,7 +23,8 @@ export class Colonies {
   color=new T.Color()
   size=new T.Vector3()
 
-  constructor(root,account,sway,paired=false,layered=false) {
+  constructor(root,account,sway,paired=false,layered=false,id=0) {
+    this.profile=frondProfile[id-id%10]
     this.layered=layered
     this.paired=paired
     this.account=account
@@ -102,7 +104,10 @@ export class Colonies {
       obj.onAfterShadow=()=>{obj.count=part.visible}
       obj.customDepthMaterial=this.depth.get(material)
       if(part.shadowBounds) obj.userData.shadowBounds=part.shadowBounds
-      if(obj.customDepthMaterial?.userData.stipe) obj.userData.stipe=true
+      if(obj.customDepthMaterial?.userData.stipe) {
+        obj.userData.stipe=true
+        obj.userData.profile=this.profile
+      }
       obj.frustumCulled=false
       obj.matrixAutoUpdate=false
       obj.instanceMatrix.setUsage(T.DynamicDrawUsage)

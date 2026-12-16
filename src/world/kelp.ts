@@ -1,5 +1,5 @@
 import { frondRange } from '../geometry/frond-range.ts'
-import { branchingWake, shootRadius, solitaryWake } from '../geometry/wake.ts'
+import { branchingWake, frondProfile, shootRadius, solitaryWake } from '../geometry/wake.ts'
 import { clamp, dist2, mix, offset, smooth, sub, type Vec } from '../core/math.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Plant } from './garden.ts'
@@ -93,16 +93,12 @@ function surfaceRunners(a:Plant,root:Vec) {
 export function frondVisible(r:Renderer,p:Vec,h:number,yaw:number,family:70|80|90|300,shadow=false) {
   const c=Math.cos(yaw),s=Math.sin(yaw)
   const near=Math.sqrt((family===300?solitaryWake:branchingWake).radius2)
-  const covers=(x:number,y:number,z:number,radius:number)=>{
+  for(const [x,y,z,radius] of frondProfile[family]) {
     const center=offset(p,h*(c*x+s*z),y*h,h*(c*z-s*x))
-    if(shadow) return r.casts(center,radius*h)
-    return r.visible(center,radius*h) || dist2(center,r.eye)<(radius*h+near)**2
+    if(shadow?r.casts(center,radius*h):
+      r.visible(center,radius*h) || dist2(center,r.eye)<(radius*h+near)**2) return true
   }
-  if(covers(0,.137,0,.169) || covers(.021,.387,0,.187) || covers(.021,.637,0,.226)) return true
-  if(family===300) return covers(.118,.917,-.022,.337)
-  if(family===90) return covers(.094,.862,0,.297) || covers(.323,.97,.012,.365)
-  if(family===80) return covers(.136,.885,.029,.248)
-  return covers(.088,.852,-.014,.224) || covers(.328,.956,.01,.316)
+  return false
 }
 
 // A canopy behind the eye can cut the sunlight at the feet. Send a

@@ -235,7 +235,7 @@ export class Library {
       try {
         if(this.prepare) {
           if(rec.kind!=='single') group=new Colonies(assets.root,b=>{this.meshBytes+=b},
-            rec.kind==='flow'?this.uniforms:null,rec.paired,rec.layered)
+            rec.kind==='flow'?this.uniforms:null,rec.paired,rec.layered,rec.id)
           await this.prepare(assets.root,group)
           if(signal.aborted) return
         }
@@ -321,7 +321,7 @@ export class Library {
   }
 
   group(rec,sway) {
-    return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null,rec.paired,rec.layered)
+    return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null,rec.paired,rec.layered,rec.id)
   }
 
   // Each side requests its tier once. Draw a complete resident model

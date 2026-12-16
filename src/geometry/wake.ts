@@ -12,6 +12,17 @@ export const solitaryWake={
   support:.162, span:2.46,
 }
 
+// Spheres in shoot heights, enclosing the moving blades at every
+// resolution before local displacement. The long horizontal crowns need
+// their own stations. Both camera and light use these same bounds.
+const base=[[0,.137,0,.169],[.021,.387,0,.187],[.021,.637,0,.226]] as const
+export const frondProfile={
+  70:[...base,[.088,.852,-.014,.224],[.328,.956,.01,.316]],
+  80:[...base,[.136,.885,.029,.248]],
+  90:[...base,[.094,.862,0,.297],[.323,.97,.012,.365]],
+  300:[...base,[.118,.917,-.022,.337]],
+} as const
+
 // Maximum motion of the support in metres. The swept extent of each
 // blade around its moving attachment is included in the shoot radius.
 export const shootRadius=.845

@@ -74,20 +74,40 @@ function describe(entries,id,m,origin) {
     metric(a[12]-origin.x),metric(a[13]-origin.y),metric(a[14]-origin.z)].join(','))
 }
 
+// Test the convex hull of the stations. Reject only when a single
+// plane separates *all* of them, including the sweep of the visitor.
+// A triangle can join vertices protected by different spheres.
+function outside(profile,a,i,height,v,d) {
+  const x=v.x*a[i]+v.y*a[i+1]+v.z*a[i+2]
+  const y=v.x*a[i+4]+v.y*a[i+5]+v.z*a[i+6]
+  const z=v.x*a[i+8]+v.y*a[i+9]+v.z*a[i+10]
+  for(const s of profile) {
+    if(d+x*s[0]+y*s[1]+z*s[2]+height*s[3]>=0) return false
+  }
+  return true
+}
+
 // The moving blades and stipe stay inside a sphere in shoot heights
 // about mid-stalk. Add the largest wake displacement in world metres.
 // Work backwards so an early visible copy can keep casting without
 // sending any trailing distant forest to the light.
-export function stipeLimit(obj,frustum) {
+export function stipeLimit(obj,frustum,source,range) {
+  const {profile}=obj.userData
   const a=obj.instanceMatrix.array
   for(let n=obj.userData.casters;n;n--) {
     const i=(n-1)*16
     const height=Math.hypot(a[i+4],a[i+5],a[i+6])
     const x=a[i+12]+.5*a[i+4],y=a[i+13]+.5*a[i+5],z=a[i+14]+.5*a[i+6]
     const radius=height*shootRadius+displacement
+    if(source && (x-source.x)**2+(y-source.y)**2+(z-source.z)**2>(range+radius)**2) continue
     let hit=true
     for(const {normal:v,constant} of frustum.planes) {
-      if(v.x*x+v.y*y+v.z*z+constant < -radius) {hit=false;break}
+      const d=v.x*x+v.y*y+v.z*z+constant
+      if(d < -radius || profile && d<radius && outside(profile,a,i,height,v,
+        v.x*a[i+12]+v.y*a[i+13]+v.z*a[i+14]+constant+displacement)) {
+        hit=false
+        break
+      }
     }
     if(hit) return n
   }
@@ -169,7 +189,7 @@ export function localSignature(scene,light,eye,sample,keepTorch=false) {
     if(!object.castShadow || object.isLight) continue
     if(object.isInstancedMesh) {
       const data=object.userData,moving=object.customDepthMaterial
-      const count=data.stipe?stipeLimit(object,volume):moving && !data.shadowBounds?data.casters:
+      const count=data.stipe?stipeLimit(object,volume,p,range):moving && !data.shadowBounds?data.casters:
         castInstances(object,volume,p,moving?null:entries,range)
       if(moving && count) dynamic=true
       // The lamp and fixture share the matrix stream. Preserve a separate
