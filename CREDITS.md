@@ -700,3 +700,19 @@ wave scale and depth, [the 2010 open ocean study](https://jeos.edpsciences.org/a
 and [the 2011 study of irradiance distributions](https://doi.org/10.1029/2011JC007156).
 These are research references only. No images, code, fitted
 coefficients or measured time series are imported.
+
+The reef ray study used [Guy Stevens' gill photograph for Manta Trust](https://www.mantatrust.org/world-manta-day-2024),
+[Paul Young's underside view](https://www.underwater.org/mermaid/Maldives/fish/cartilaginous/index.html),
+[Guy Stevens on cephalic fins](https://saveourseas.com/worldofsharks/manta-rays)
+and [Thomas Peschak's feeding photographs](https://www.nationalgeographic.com/magazine/article/manta-rays).
+The [reef manta guide](https://www.mantatrust.org/mobula-alfredi) and
+[MantaBase](https://www.mantatrust.org/mantabase) inform the distribution
+of markings. Consulted 2026-12-16 for observation only. The photographs
+remain copyright their owners. No redistribution license is assumed.
+All geometry, pigment fields, movements and textures are original.
+No photographs, individual spot maps or survey data are included.
+
+The orientation of the wing ridges draws on [Schaefer and Summers
+on batoid wing structure](https://doi.org/10.1002/jmor.10331).
+Consulted 2026-12-16 for anatomical principles. No figures, specimens
+or measurements are packaged.

@@ -8,6 +8,7 @@ export interface Stroke {
   effort: number
   bank: number
   breath: number
+  mark?: number
   detail?: number
   presence?: number
 }

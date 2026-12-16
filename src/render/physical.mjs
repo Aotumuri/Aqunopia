@@ -17,6 +17,7 @@ import { illuminateBlade } from './blades.mjs'
 import { fanTissue, polypTissue } from './gorgonian.ts'
 import { photocytes } from './feather.mjs'
 import { focusLight } from './surface.ts'
+import { underwing } from './markings.mjs'
 import { linkedSkin } from './programs.mjs'
 
 // Import the same finite sightline, red attenuation, local scattering and
@@ -206,6 +207,7 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
   if(webbed) {m.transparent=true;m.depthWrite=false;m.forceSinglePass=true}
   const mirror=swimming && m.name==='m43'
   const hide=swimming && /^m(3[5-9]|44)$/.test(m.name)
+  const disc=swimming && m.name==='m78'
   const eye=swimming && m.name==='m02'
   const fin=swimming && m.name==='m03'
   if(fin) m.defines={...m.defines,USE_UV:1}
@@ -227,6 +229,7 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
     else if(guided) shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',channel)
     else if(gel) gelatin(m,shader)
     else if(reef) reefskin(shader,m.name)
+    else if(disc) underwing(shader,this)
     else if(mirror) silver(shader)
     else if(hide) pigment(shader,m.name)
     else if(pen) photocytes(shader)
@@ -242,7 +245,7 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
         'float waterLength; gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+',waterLength);'+
         '\n#ifdef OPAQUE\ngl_FragColor.a=waterLength;\n#endif\n')
   }
-  m.customProgramCacheKey=()=>carbonate?'carbonate01':ledge?'rind01':reef?'reef-'+(m.name==='m73'?'m72':m.name):mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':polyp?'polyp01':fan?'fan01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>carbonate?'carbonate01':ledge?'rind01':reef?'reef-'+(m.name==='m73'?'m72':m.name):disc?'ray01':mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':polyp?'polyp01':fan?'fan01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

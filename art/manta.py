@@ -5,10 +5,12 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from form import begin
+from finish import surface
 from anatomy import Anatomy, BODY, EDGE, Vector, blend, finishes, smooth, spline
 from hide import hide, detail
-from finish import surface
 from lobes import head
+from spiracle import mould, groove
+from branchial import band, hinges
 from pectoral import disc_weights,RIBS
 
 # Distance from midline, leading and trailing edges, half thickness, camber.
@@ -28,7 +30,8 @@ TAU=math.tau
 
 
 def gap(z):
-    return .038*smooth(.149,.074,abs(z))*(1.-.26*(z/.149)**2)
+    d=abs(z)/.154
+    return .0511*max(0.,1.-d**3.27)**.619*(.975+.014*math.cos(14.*d))
 
 
 def measure(z,v,side):
@@ -40,46 +43,85 @@ def measure(z,v,side):
     span=math.exp(-a*a*11.)
     mid=arch*bell+.018*span*(v-.46)+.031*a*a*a-.013*a
     h=height*bell**.514*(1.21-.467*v)
-    h+=gap(z)*max(0.,1.-v*4.)**2
+    mouth=gap(z)
+    # Bring the front of the head around a wide, gently bowed opening.
+    x+=mouth*(.163*math.cos(a*27.)-.043)*max(0.,1.-v*3.)**2
+    mid+=.066*mouth*math.cos(a*13.)*max(0.,1.-v*4.)**2
+    h+=mouth*max(0.,1.-v*4.)**2
     # The shoulder contains the eye and the proximal edge of the head fin.
     ridge=math.exp(-((a-.169)/.031)**2-((v-.19)/.23)**2)
     h+=.0125*ridge*bell**.29
     h+=.021*math.exp(-((a-.19)/.017)**2-((x-.395)/.039)**2)*bell**.19
     ripples=math.sin(v*11.+a*7.)*.003*smooth(.62,.96,v)*smooth(.17,.58,a)
-    return Vector((x,mid+side*h+keel(v,a,side,span)+ripples,z))
+    return mould(Vector((x,mid+side*h+keel(v,a,side,span)+ripples,z)))
 
 
 def keel(v,a,side,span):
     if side<0: return -.005*span*math.sin(math.pi*v)
-    return .01*span*math.sin(math.pi*v)*math.exp(-a*32)
+    return .0086*span*math.sin(math.pi*v)*math.exp(-a*a*433)
 
 
-def project(x,z,side):
-    front,back,_,_=spline(PLAN,abs(z))
-    v=min(1.,max(0.,(x-front)/(back-front)))
-    return measure(z,v,side)
+def stations(level,fine):
+    half=(86,53,32)[level]
+    values=[]
+    for i in range(half):
+        a=i/half
+        b=(i+1)/half
+        count=1
+        start=a*(.312+.688*a**2.62)
+        end=b*(.312+.688*b**2.62)
+        if fine and .159<end and start<.224:
+            count=(6,4,3)[level]
+        values.extend(start+(end-start)*k/count for k in range(count))
+    values.append(1.)
+    return [-v for v in values[:0:-1]]+values
 
 
-def atlas(p,side):
-    front,back,_,_=spline(PLAN,abs(p.z))
-    v=(p.x-front)/(back-front)
-    return .5+.5*p.z,.5*v if side>0 else 1.-.5*v
+class Sheet:
+    """Join the crowded orbital grid back into the ordinary disc."""
+    def __init__(self,g,side):
+        self.g=g
+        self.side=side
+        self.span=[stations(g.lod,fine) for fine in (False,True)]
+        self.last=None
+
+    def start(self,t):
+        return self.span[t<(.231 if self.side>0 else .054)]
+
+    def finish(self,row):
+        if self.side>0:
+            row.reverse()
+        if self.last:
+            if len(self.last)==len(row):
+                self.g.stitch(self.last,row,BODY,True,False)
+            else:
+                self.reduce(row)
+        self.last=row
+
+    def reduce(self,row):
+        indices={d:i for i,d in enumerate(self.span[1])}
+        for k,(a,b) in enumerate(zip(row,row[1:])):
+            i,j=indices[self.span[0][k]],indices[self.span[0][k+1]]
+            mid=(i+j)//2
+            for p in range(i,j):
+                self.g.face((self.last[p],self.last[p+1],a if p<mid else b),BODY,True)
+            self.g.face((self.last[mid],b,a),BODY,True)
 
 
 def disc(g):
     g.layer(disc_weights)
-    # Concentrate span stations at the mouth corners and leading edge.
-    def z(u):
-        d=2*u-1
-        return d*(.49+.51*d*d)
-    def chord(v):
-        return .5-.5*math.cos(math.pi*v)
-    for side in [1,-1]:
-        def uv(u,v):
-            a=.5*chord(v)
-            return .5+.5*z(u),a if side>0 else 1.-a
-        g.patch((130,88,52)[g.lod],(66,37,21)[g.lod],BODY,
-                lambda u,v:measure(z(u),chord(v),side),reverse=side>0,uv=uv)
+    back=Sheet(g,1)
+    m=(72,42,26)[g.lod]
+    for i in range(m+1):
+        v=.5-.5*math.cos(math.pi*(i/m)**1.19)
+        row=[]
+        for z in back.start(v):
+            p=measure(z,v,1)
+            row.extend(g.points([p]))
+            g.uv[-1]=(.5+.5*z,.5*v)
+            g.tint[-1]=groove(p)
+        back.finish(row)
+    band(g,Sheet(g,-1),disc_weights,measure)
 
 
 def skeleton():
@@ -100,6 +142,7 @@ def skeleton():
     for j,start in enumerate(STEM):
         end=STEM[j+1] if j<5 else -1.367
         joints.append((21+j,20+j if j else 0,(start,0.,0.),(end,0.,0.)))
+    joints.extend(hinges(measure))
     return joints
 
 
@@ -138,7 +181,7 @@ def filament(g):
         return Vector((-.292-v*1.076,.006+.016*math.sin(v*7.)+.96*r*math.cos(a),
                        .037*v*v+.011*v*math.sin(v*10.)+r*math.sin(a)))
     g.layer(influence)
-    g.patch((16,10,7)[g.lod],(51,31,16)[g.lod],EDGE,tail,
+    g.patch((16,10,7)[g.lod],(51,31,16)[g.lod],4,tail,
         lambda u,v:blend(SLATE,(.477,.468,.412),smooth(-.28,-.71,math.cos(u*TAU))*.71),
         reverse=True,seal=True)
 
@@ -147,10 +190,10 @@ def build(folder,lod):
     begin()
     g=Anatomy(lod)
     disc(g)
-    head(g,measure,project,disc_weights,atlas)
+    head(g,measure,disc_weights)
     filament(g)
     fins(g)
-    materials=finishes(hide(lod))[:3]+[detail(lod),surface('m05',(.127,.138,.136),0.,.918)]
+    materials=finishes(hide(lod))[:3]+[detail(lod,reef=True),surface('m79',(1.,1.,1.),.03,.479)]
     g.bind(materials,skeleton(),folder/('ray-'+str(lod)+'.glb'),occlusion=.126)
 
 

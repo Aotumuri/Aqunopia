@@ -220,7 +220,7 @@ export class Pelagic {
         if(pixels>=rig.range && r.visible(a.p,a.size*rig.radius)) {
           const width=pixels*rig.span
           const tier=width>256 ? 0 : width>115 ? 1 : 2
-          const motion={beat:a.beat,bank:a.bank,effort,
+          const motion={beat:a.beat,bank:a.bank,effort,mark:a.phase,
             breath:a.phase+time*rig.breathe}
           if(r.swim(rig.base+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
         }

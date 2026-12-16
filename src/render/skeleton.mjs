@@ -1,3 +1,4 @@
+import { markings } from './markings.mjs'
 import { sweepTail } from '../life/sleeper.ts'
 import { paddling } from '../life/paddling.ts'
 import { flap } from '../life/pectoral.ts'
@@ -47,6 +48,7 @@ function cloneSkin(root,account) {
 export function swimmer(root,id,account) {
   const {obj,dispose}=cloneSkin(root,account)
   const bell=id>=120 && id<=122
+  const identity=id>=110 && id<=112?markings(obj):null
   const large=id>=150 && id<=152
   const shark=id>=200 && id<=202
   const fade=bell || large || shark?visibility(obj,bell):null
@@ -65,14 +67,17 @@ export function swimmer(root,id,account) {
     bone.quaternion.copy(rest).multiply(delta).multiply(basis)
   }
   return {
-    id,obj,dispose(){fade?.dispose();dispose()},
+    id,obj,dispose(){fade?.dispose();identity?.dispose();dispose()},
     pose(offset,yaw,pitch,scale,motion){
       obj.position.copy(offset)
       obj.rotation.set(motion.bank,yaw,pitch,'YZX')
       obj.scale.setScalar(scale)
       fade?.set(bell?motion.detail:motion.presence)
       if(bell) undulate(turn,motion)
-      else if(id>=110 && id<=112) glide(turn,motion,pitch)
+      else if(identity) {
+        identity.set(motion.mark)
+        glide(turn,motion,pitch)
+      }
       else if(shark) sweepTail(turn,motion,pitch)
       else if(large) sail(turn,motion,pitch)
       else if(id>=260 && id<=262) paddling(turn,motion,pitch)
@@ -147,8 +152,13 @@ function glide(turn,{beat,effort,bank,breath},pitch) {
       const twist=.054*Math.cos(phase-.24)*thrust
       turn(1+i*10+j,-side*fold,0,twist)
     }
-    turn(31+2*i,side*.091*Math.sin(breath),-.039*side,.096*Math.cos(breath))
-    turn(32+2*i,side*.119*Math.cos(breath-.62),0,.11*Math.cos(breath-.89))
+    // Pressure reaches the last vent after the front pair.
+    for(let k=0;k<5;k++) {
+      const open=.5+.5*Math.cos(breath-1.18-.188*k)
+      turn(40+i*5+k,0,0,.009+.148*open)
+    }
+    turn(31+2*i,side*.141*Math.sin(breath),.016*side*Math.cos(breath),.083*Math.cos(breath))
+    turn(32+2*i,side*.193*Math.cos(breath-.62),side*.065*Math.cos(breath-.641),.094*Math.cos(breath-.89))
   }
   // A supple filament streams behind, with much less pitch than the disc.
   // Spread that response across the first three caudal joints.
