@@ -52,6 +52,14 @@ async function read(url,signal) {
   return response.arrayBuffer()
 }
 
+// Let the models picked in this draw enter the network queue before
+// the paired ground detail. No timer, extra request or extra frame.
+async function groundMap(url,signal) {
+  await Promise.resolve()
+  signal.throwIfAborted()
+  return read(url,signal)
+}
+
 function inventory(root,u,soft,lease) {
   const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set()
   let meshBytes=0,textureBytes=0
@@ -136,8 +144,8 @@ export class Library {
     this.minerals=new Surfaces(uniforms,urls.minerals,read,this,undefined,'uStone')
     this.coast=new Surfaces(uniforms,urls.coast,read,this,undefined,'uCoast',['Color','Relief'])
     this.platelets=new Surfaces(uniforms,urls.platelets,read,this,undefined,'uFrazil',['Data'])
-    this.sediment=new Surfaces(uniforms,urls.sediment,read,this,undefined,'uSediment',['Color','Relief'])
-    this.shore=new Surfaces(uniforms,urls.shore,read,this,undefined,'uShore',['Color','Relief'])
+    this.sediment=new Surfaces(uniforms,urls.sediment,groundMap,this,undefined,'uSediment',['Color','Relief'])
+    this.shore=new Surfaces(uniforms,urls.shore,groundMap,this,undefined,'uShore',['Color','Relief'])
     this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
@@ -182,6 +190,13 @@ export class Library {
     this.requests++
     const {id,controller:{signal}}=rec
     try {
+      // Small silhouettes already selected by the view can cover
+      // nearby instances too. Submit them and their shared maps before
+      // the larger models without waiting for any network responses.
+      if(!rec.soft || id%10!==2) {
+        await Promise.resolve()
+        if(signal.aborted) return
+      }
       const slots=urls.bindings?.[id]
       const lease=rec.lease=slots && this.images.acquire(slots)
       const [bytes]=await Promise.all([read(urls[id],signal),lease?.ready])

@@ -15,7 +15,7 @@ const hooks=registerHooks({
 })
 const T=await import('three')
 const { Colonies }=await import('../src/render/colonies.mjs')
-Reflect.set(globalThis,'MODEL_JSON','{"10":"a","11":"b","12":"c"}')
+Reflect.set(globalThis,'MODEL_JSON','{"10":"a","11":"b","12":"c","shore":["s1","s2"]}')
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
 hooks.deregister()
@@ -315,4 +315,32 @@ test('the projected fan changes thickness continuously without eager near reques
   for(const [pixels,id,cut] of [[27,22,0],[61,22,0],[66,21,.5],[71,21,0],
     [242,21,0],[304,21,0],[337,20,.5],[370,20,0],[634,20,0]])
     assert.deepEqual(project(pixels),{id,cut,sway:true})
+})
+
+test('the lightest requested soft tier enters the network before detail in the same draw',async t=>{
+  const requests:string[]=[]
+  t.mock.method(globalThis,'fetch',(url:string,{signal}:{signal:AbortSignal})=>{
+    requests.push(url)
+    return new Promise((_,fail)=>signal.addEventListener('abort',()=>fail(signal.reason),{once:true}))
+  })
+  const lib=new Library({})
+  lib.shore.use(0)
+  lib.request(10,'budding')
+  lib.request(12,'budding')
+  assert.equal(lib.pending,3)
+  await Promise.resolve()
+  assert.deepEqual(requests.slice(0,1),['c'])
+  assert.deepEqual(requests.slice(1).sort(),['a','s1','s2'])
+  lib.reset()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(lib.pending,0)
+  assert.equal(lib.failures,0)
+  // Reset before the microtask cannot issue work for the old world.
+  lib.request(11,'budding')
+  lib.shore.use(1)
+  lib.reset()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(requests.length,4)
+  assert.equal(lib.pending,0)
+  assert.equal(lib.failures,0)
 })
