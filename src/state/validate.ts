@@ -102,3 +102,19 @@ export function readArchive(raw:string,edition:number) {
   for(const [id,key] of copies) photos[key]=checkImage(source[id])
   return {world,photos}
 }
+
+// Only the contents of one exported observation. The journal,
+// visited cells and simulation state of a recipient stay private.
+export async function sharedObservation(file:Blob) {
+  // The exported form contains one 8 MiB data URL at most. An 8000
+  // character note still fits when each character is JSON escaped.
+  if(file.size>8*1024*1024+64*1024) fail()
+  const data=record(JSON.parse(await file.text()))
+  if(data.version!==GENERATION) throw new Error('version')
+  const seed=text(data.seed,96)
+  if(!seed || seed.trim()!==seed || seed.normalize('NFC')!==seed || /[\x00-\x1f]/.test(seed)) fail()
+  const entry=note(data.entry)
+  const photo=entry.photo?checkImage(data.photo):undefined
+  if(!entry.photo && data.photo!==undefined) fail()
+  return {seed,entry,photo}
+}

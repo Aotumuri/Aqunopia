@@ -18,10 +18,14 @@ The interface supports Japanese and English. Saves live in this browser.
 Use **B** to export a copy before switching browsers or clearing site data.
 
 Use **B** to share a seed or a position. Open a link in your browser
-or paste it into **Open a shared link**. This also works with a link
+or paste it into **Open a shared link or observation**. This also works with a link
 beginning with `#` from an offline copy. Coordinates set a destination.
 Swim there by hand or select a course with **R**. Your own observations
 and starting position stay with your dive.
+
+Export one observation from your journal to share a note or a photo.
+Read a received observation from **B** and choose whether to follow
+its bearing. Only your own discoveries enter your journal and chart.
 
 ## Run locally
 

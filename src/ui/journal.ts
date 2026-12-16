@@ -91,7 +91,8 @@ export function journal(host: Host, current?: Entry) {
     name.oninput=memo.oninput=update
     const exportNote=button(tr('data'),async()=>{
       try {
-        const note={seed:w.seed,version:w.version,entry:e,photo:e.photo?await host.shelf.photo(e.photo):undefined}
+        const entry={...e}
+        const note={seed:w.seed,version:w.version,entry,photo:entry.photo?await host.shelf.photo(entry.photo):undefined}
         download('Aqunopia-observation.json',new Blob([JSON.stringify(note)],{type:'application/json'}))
       } catch { host.tell('error') }
     })

@@ -2,6 +2,7 @@ import { resolveWorld } from '../state/open.ts'
 import { invitation, type Link } from '../state/share.ts'
 import { at, button, el, field } from './dom.ts'
 import type { Host } from './actions.ts'
+import { correspondence } from './correspondence.ts'
 
 export function invitationPanel(host:Host) {
   const {tr,dive,shelf}=host
@@ -17,21 +18,29 @@ export function invitationPanel(host:Host) {
   accept.type='submit'
   accept.disabled=true
   let link:Link|undefined
+  function update(next?:Link) {
+    link=next
+    accept.disabled=!next
+    const p=next?.target
+    preview.textContent=next?next.seed+(p?'  ·  '+[p.x,p.y,p.z].map(n=>+n.toFixed(2)).join(' / ')+' m':''):''
+  }
+  const letter=correspondence(host,next=>{
+    input.value=''
+    update(next)
+    if(next) preview.scrollIntoView({block:'start'})
+  })
   input.oninput=()=>{
-    link=undefined
-    try {
-      link=invitation(input.value)
-      const {seed,target:p}=link
-      preview.textContent=seed+(p?'  ·  '+[p.x,p.y,p.z].join(' / ')+' m':'')
-    } catch(e) {
-      preview.textContent=input.value.trim()?tr(e instanceof Error && e.message==='version'?'version':'invalid'):''
+    letter.clear()
+    try { update(invitation(input.value)) }
+    catch(e) {
+      update()
+      if(input.value.trim()) preview.textContent=tr(e instanceof Error && e.message==='version'?'version':'invalid')
     }
-    accept.disabled=!link
   }
   form.onsubmit=async event=>{
     event.preventDefault()
     if(!link || accept.disabled) return
-    accept.disabled=input.disabled=true
+    accept.disabled=input.disabled=letter.choose.disabled=true
     try {
       const world=await resolveWorld(shelf,link,dive.world)
       if(!form.isConnected || host.dive!==dive) return
@@ -40,12 +49,12 @@ export function invitationPanel(host:Host) {
         at<HTMLDialogElement>('#panel').close()
       } else await host.switchWorld(world)
     } catch(e) { host.tell(e instanceof Error && e.message==='version'?'version':'error') }
-    finally { accept.disabled=input.disabled=false }
+    finally { accept.disabled=input.disabled=letter.choose.disabled=false }
   }
   const hint=el('p','hint',tr('linkHint'))
   hint.id='link-hint'
   input.setAttribute('aria-describedby',hint.id)
-  form.append(field(tr('clipboard'),input),hint,preview,accept)
+  form.append(field(tr('clipboard'),input),hint,letter.choose,preview,letter.result,accept)
   panel.append(el('summary','',tr('pasteLink')),form)
   return panel
 }

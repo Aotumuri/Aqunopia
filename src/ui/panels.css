@@ -63,8 +63,11 @@ details .field { margin:14px 0 }
 details button { margin-top:9px }
 .invitation .field { margin-bottom:0 }
 .invitation button { margin:0;justify-self:start }
+.correspondence { border-top:1px solid var(--line) }
+.correspondence .long { white-space:pre-wrap }
+.correspondence .preview { max-height:min(32dvh,320px) }
 .invitation output:empty { display:none }
-.invitation output { color:var(--mint);font-variant-numeric:tabular-nums }
+.invitation output { scroll-margin-top:5rem;color:var(--mint);font-variant-numeric:tabular-nums }
 .gallery { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:13px }
 .entry { flex-direction:column;align-items:start;justify-content:end;overflow:hidden;text-align:left;padding:13px;gap:6px }
 .entry img { width:100%;height:auto;aspect-ratio:1.88;object-fit:cover;border-radius:7px;margin-bottom:7px }
