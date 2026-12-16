@@ -39,28 +39,43 @@ vec3 film;
   float globe=.136+.864*centre;
   film=vec3(1.67,1.031,.51)*globe*(.231+.23*back+1.72*through);
   #if !defined(CHAMBER) && defined(USE_MAP)
-    // The pear and its supporting stipe share a texture. The chamber
-    // occupies the fifth U repeat. The holdfast uses repeats below it.
-    float sac=step(3.5,vMapUv.x);
-    float hollow=sac*smoothstep(.177,.587,1.-vMapUv.y);
-    float pigment=clamp(.476+.836*diffuseColor.g+.333*diffuseColor.r,.35,.976);
-    float fresh=1.-smoothstep(.5,7.1,column);
-    vec3 ochre=mix(vec3(.369,.218,.039),vec3(.55,.433,.146),fresh)*pigment;
-    diffuseColor.rgb=mix(diffuseColor.rgb,ochre,sac*(.36+.423*hollow)*(.596+.404*fresh));
-    vec3 wax=vec3(1.237,1.136,.491)*(.081+.931*pow(skin,1.81))*(.756+.582*back+1.331*through);
-    // The exposed older floats have thicker, darker walls than
-    // a young chamber at the water table.
-    wax*=1.-.462*smoothstep(2.,16.,column);
-    film=mix(film,wax,hollow);
-    // The sac also catches the diffuse Snell window on its far wall.
-    // Keep its rim dark. A young branchlet receives the same return.
-    float glow=(.098+centre)*(.071+.929*fresh);
-    float shoulder=.41+.58*smoothstep(-.778,.369,up);
-    ambient+=sunlight*glow*mix(vec3(1.49,1.832,.96),vec3(1.34,1.778,1.232)*shoulder,hollow);
-    float band=smoothstep(.619,.824,sky)*hollow*(.2+rim);
-    ambient+=band*vec3(.284,.62,1.59)*sunlight;
-    float joint=smoothstep(.873,.993,1.-vMapUv.y);
-    diffuseColor.rgb*=1.-.541*joint*hollow;
+    float fresh=1.-smoothstep(.76,8.41,column);
+    #ifdef KELP_SHOOT
+      // A lateral bud and its stipe occupy different U repeats.
+      // Map the normal of the membrane to the incident hemisphere.
+      // The transmitted lobe slides across the cavity as the diver
+      // circles it. The optical thickness increases toward the limb.
+      float sac=step(3.5,vMapUv.x);
+      float alongSac=1.-vMapUv.y;
+      float hollow=sac*smoothstep(.206,.581,alongSac);
+      float joint=sac*smoothstep(.871,1.,alongSac);
+      float shoulder=dot(nonPerturbedNormal,sunBeam)+skin*beam;
+      float sideLight=smoothstep(-.592,.703,shoulder+.254*up);
+      float thick=1./(.128+skin)-.886;
+      vec3 path=exp(-thick*vec3(.694,1.067,1.472));
+      float grain=.713+.696*diffuseColor.g+.291*diffuseColor.r;
+      vec3 noon=mix(vec3(.773,1.,1.786),vec3(1.),uSea.z);
+      vec3 gold=mix(vec3(.33,.193,.037),vec3(.643,.461,.039)*noon,fresh);
+      vec3 fibre=mix(vec3(.308,.169,.036),vec3(.504,.421,.065),fresh);
+      vec3 ochre=mix(fibre,gold,hollow)*(1.-joint*vec3(.49,.274,.361));
+      float soft=mix(.312,.852,fresh);
+      diffuseColor.rgb=mix(diffuseColor.rgb,ochre*grain,mix(soft*(.448+.384*sac),.931,hollow));
+      vec3 wax=vec3(2.131,1.683,.728)*(.019+.981*path)*(.172+.556*sideLight+1.054*through);
+      wax*=1.-.443*smoothstep(2.,16.,column);
+      film=mix(film*.742,wax,hollow);
+      float young=(.076+.924*fresh)*sunlight*(.557+.443*visibility);
+      vec3 diffuseSky=vec3(.837,1.174,.917)*(.117+1.991*sideLight);
+      ambient*=1.-.496*hollow;
+      vec3 transmitted=mix(vec3(.231+.847*centre),path,hollow);
+      ambient+=young*diffuseSky*transmitted;
+      ambient+=vec3(.724,1.261,1.943)*(.076+.418*rim)*smoothstep(.643,.821,sky)*young*hollow;
+      light*=1.-.817*hollow;
+      light*=mix(1.,.87,sac);
+    #else
+      // Old stumps at the holdfast see a dimmer, diffuse sky.
+      fresh=1.-smoothstep(.5,7.1,column);
+      ambient+=sunlight*(.098+centre)*(.071+.929*fresh)*vec3(1.49,1.832,.96);
+    #endif
   #endif
   light*=.743;
   ambient*=.68;
@@ -72,6 +87,21 @@ vec3 film;
   float wrinkle=clamp(.74+1.04*(dot(normal,sunBeam)-dot(nonPerturbedNormal,sunBeam)),.28,1.32);
   film=tint*vec3(1.591,1.248,.623)*(.126+.774*back+.52*through+.27*through*through);
   film*=1.244-.316*wrinkle;
+  #if defined(KELP_SHOOT) && defined(USE_MAP)
+    float margin=smoothstep(.494,.537,abs(vMapUv.x-.5));
+    float papilla=smoothstep(.503,.543,abs(vMapUv.x-.5));
+    float membrane=1.-smoothstep(.93,7.38,column);
+    // The clear extremities have very little pigment left. Towards
+    // the stem the growing blade is thicker and absorbs more blue.
+    vec3 green=vec3(.632,1.167,1.194);
+    film*=mix(vec3(1.),green,membrane*(1.-through)*.413);
+    // Shorter wavelengths from the open water reach upturned
+    // ridges through the opposite face of a young sheet.
+    float reveal=membrane*(.117+.883*max(-up,0.))*(.23+.77*visibility);
+    ambient+=sunlight*vec3(.108,.467,1.426)*reveal;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.643,.703,.515),papilla*.846);
+    ambient+=sunlight*margin*vec3(.519,1.139,1.367)*(.079+.713*membrane*(.17+.83*visibility));
+  #endif
   #ifndef STRAP
     // Thin new tissue also transmits the wide blue-green skylight.
     float young=(1.-smoothstep(.6,6.,column))*max(.0,-up);
@@ -136,6 +166,15 @@ vec3 glint=vec3(.278,.314,.257)*spec*(.613+.383*detail);
 float window=smoothstep(.53,.864,sky);
 float wrinkleGlint=.367+.633*max(0.,dot(normal,viewDir));
 glaze+=vec3(.081,.161,.174)*window*(.043+.876*rim)*wrinkleGlint;
+#if defined(KELP_SHOOT) && defined(STIPE) && defined(USE_MAP)
+  // Oblique rays pick up a cool return from open water and a
+  // narrow reflection of the broad sky, outside the pigmented wall.
+  float sheen=.037+.527*rim;
+  vec3 water=vec3(.074,.389,.571)*(.096+.54*sky);
+  vec3 air=vec3(.508,.928,1.184)*window;
+  glaze+=hollow*sheen*(water+air)*(.36+.64*fresh);
+  glint*=1.+.791*hollow;
+#endif
 outgoingLight+=sunlight*glaze+sunlit*glint;
 if(uFrame.y>0.) {
   vec3 point=-vViewPosition*mat3(viewMatrix);

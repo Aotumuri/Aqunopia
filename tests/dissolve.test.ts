@@ -406,6 +406,8 @@ test('the arriving forest casts through the same moving complementary silhouette
       mat.onBeforeCompile(shader)
       assert(shader.vertexShader.includes('tierCut') && shader.vertexShader.includes('kelpSample'))
       assert(shader.fragmentShader.includes('discard'))
+      assert.equal(shader.fragmentShader.includes('#define KELP_SHOOT'),
+        mat===obj.material && (name==='m06' || name==='m07'))
       assert.equal(shader.uniforms.uFrame,u.uFrame)
     }
     c.dispose()

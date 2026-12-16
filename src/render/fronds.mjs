@@ -194,6 +194,9 @@ export function flexible(material,u) {
   material.onBeforeCompile=(shader,r)=>{
     apply.call(material,shader,r)
     deform(shader,u)
+    // The fixed holdfast shares names and maps, but lacks the
+    // terminal tissues of the articulated giant kelp.
+    if(stipe && !solitary) shader.fragmentShader='#define KELP_SHOOT\n'+shader.fragmentShader
   }
   material.customProgramCacheKey=()=>program+key
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
