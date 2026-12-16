@@ -98,7 +98,7 @@ export async function shape(id,proxy,scale=1,side=16,radius=.624) {
 export async function bake(side=16,radius=.624) {
   const lines=['// Vertical limits in millimetres from node art/canopies.mjs.',
     "import { canopy } from './canopy.ts'",'']
-  for(const [name,id,proxy,scale] of [['whorl',40,'duskScroll',1/.986],['table',230,'table',1]]) {
+  for(const [name,id,proxy,scale] of [['whorl',40,'duskScroll',1/.986],['plate',4130,'duskPlate',1/.986],['table',230,'table',1]]) {
     const rows=await shape(id,proxy,scale,side,radius)
     lines.push('export const '+name+'=canopy('+radius+',[')
     for(const row of rows) lines.push('  ['+row.join(',')+'],')

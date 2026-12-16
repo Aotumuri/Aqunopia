@@ -1,4 +1,4 @@
-import { table,whorl } from './sections.ts'
+import { table,whorl,plate } from './sections.ts'
 import { inStand } from './kelp.ts'
 import type { Bed } from './ocean.ts'
 import { frozenBoundary } from './frost.ts'
@@ -13,9 +13,9 @@ type Tint = readonly [number,number,number]
 const morphs: Readonly<Record<string,readonly [number,Tint]>>={
   basket:[140,[1.06,1.029,1.08]],
   lobe:[50,[1.01,1.13,.98]],
-  peony:[40,[1.11,.98,1.06]],
-  indigo:[40,[.39,1.16,3.78]],
-  gold:[40,[1.19,2.09,.63]],
+  peony:[40,[1.021,.91,1.19]],
+  indigo:[40,[.532,1.049,2.64]],
+  gold:[40,[1.036,1.662,.82]],
   sponge:[30,[1.,.878,.831]],
   fan:[20,[1.09,1.27,.83]],
   ember:[230,[1.037,.974,1.064]],
@@ -28,13 +28,18 @@ const proxies:Readonly<Record<string,string>>={
   indigo:'duskScroll',peony:'roseScroll',gold:'ochreScroll',
 }
 
+const shelves:Readonly<Record<string,string>>={
+  indigo:'duskPlate',peony:'rosePlate',gold:'ochrePlate',
+}
+const foliose=(id:number)=>id===40 || id===4130
+
 export function smallGrowth(item:Instance):Instance {
   const {model,p,phase}=item
   const id=family(model,phase)
   if(id===210) return {...item,model:'ochre'}
   if(!proxies[model]) return item
-  const size=id===40?item.size*(expansion(40,p)/.986):item.size
-  return {...item,model:proxies[model],size}
+  const size=foliose(id)?item.size*(expansion(id,p)/.986):item.size
+  return {...item,model:id===4130?shelves[model]:proxies[model],size}
 }
 
 export function outcrop(p:Vec,phase:number) {
@@ -43,9 +48,9 @@ export function outcrop(p:Vec,phase:number) {
 }
 
 const fields:Record<number,keyof typeof profiles>={
-  10:'branch',230:'table',240:'digits',20:'fan',30:'sponge',210:'ochre',40:'whorl',50:'lobe',140:'basket',
+  10:'branch',230:'table',240:'digits',20:'fan',30:'sponge',210:'ochre',40:'whorl',4130:'plate',50:'lobe',140:'basket',
 }
-const expansion=(base:number,p:Vec)=>base===40 ? (inStand(p)?.986:1.27) : 1
+const expansion=(base:number,p:Vec)=>foliose(base) ? (inStand(p)?.986:1.27) : 1
 
 // The exposed part of the scroll grows toward the light, so turn its
 // axis part way to the local surface normal. Keep survey positions fixed.
@@ -62,7 +67,9 @@ export function rooted(plant:Plant) {
 
 function family(model:string,phase:number) {
   if(model==='sponge' && ((phase>1.71 && phase<3.59) || phase>5.48)) return 210
-  return morphs[model]?.[0]
+  const base=morphs[model]?.[0]
+  if(base===40 && Math.cos(phase*2+.72)>.5) return 4130
+  return base
 }
 
 export function boundary(plant:Plant) {
@@ -75,7 +82,7 @@ export function boundary(plant:Plant) {
   const base=family(model,phase)
   if(!base || (!plant.fixed && plant.size<.74)) return
   const variation=plant.fixed?1:1.085
-  const field=base===40?whorl:base===230?table:undefined
+  const field=base===40?whorl:base===4130?plate:base===230?table:undefined
   return envelope(p,profiles[fields[base]],size*expansion(base,p)*variation,yaw,plant.pitch,field)
 }
 
@@ -108,8 +115,8 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
   const extent=size*scale*expansion(base,p)
   const pixels=extent*r.canvas.height/(2*r.sy*Math.sqrt(Math.max(.01,distanceSq)))
   if(pixels<27 || !r.visible(p,extent*1.35)) return false
-  const cool=base===40 && inStand(p)
-  const palette=cool && model==='indigo'?[.223,.819,3.527]:
+  const cool=foliose(base) && inStand(p)
+  const palette=cool && model==='indigo'?[.366,.811,2.327]:
     cool && model==='peony'?[.826,.638,.723]:variant[1]
   // Less exposed satellite growth includes russet and ochre morphs.
   const tint=model==='sponge' && !plant.fixed ?

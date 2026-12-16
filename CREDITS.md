@@ -674,3 +674,15 @@ Also consulted the [Smithsonian coral catalogue](https://3d.si.edu/corals/)
 for related digitized specimens. Used for visual study only. No third
 party pixels, geometry or other source data were incorporated. All
 branches and surface fields were generated from original code.
+
+The foliose colonies are original. For morphology, see
+[Montipora foliosa in Corals of the World](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/montipora-foliosa/),
+the live colony, margin and related growth forms in C.-F. Dai and S. Horng,
+[Scleractinia Fauna of Taiwan I, pp. 18 and 23–24](https://www.vliz.be/imisdocs/publications/ocrd/245731.pdf#page=25)
+(National Taiwan University) and the measured skeletons in Nur-Addawiah
+et al., [Fig. 10A–C](https://journal.nsm.or.th/sites/default/files/2025-12/THNHMJ%2019%282%29-01.pdf#page=18)
+(2025, copyright National Science Museum Thailand). Consulted 2026-12-16.
+The [UNCW yellow tube sponge guide](https://spongeguide.uncw.edu/species-list/fistularis/)
+also informed the earlier sponge study. All these sources are visual
+references only. No redistribution license is assumed. No source images, specimen
+data, models or scans from these works are packaged or traced.

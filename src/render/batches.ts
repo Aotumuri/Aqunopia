@@ -54,7 +54,7 @@ export class Batches {
     // A blade is only about 1% of the shoot length. Tessellate the
     // cross section once a width can occupy several pixels.
     const blades=model==='eelgrass'||model==='ribbon'
-    const scroll=model==='duskScroll'||model==='roseScroll'||model==='ochreScroll'
+    const scroll=model.endsWith('Scroll') || model.endsWith('Plate')
     const ledge=model==='crest'||model==='lip'||model==='knoll'
     const near=blades?213:scroll?197:ledge?171:82
     const middle=blades?47:scroll?48:ledge?37:25

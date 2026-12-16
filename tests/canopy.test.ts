@@ -14,8 +14,8 @@ test('the folded canopy intervals track the three resident and pending meshes',a
 })
 
 test('inclined plates retain their vertices and triangle interiors through seasonal growth',async()=>{
-  for(const [model,id] of [['indigo',40],['ember',230]] as const) {
-    const host={model,p:vec(700,-7,177),priority:0,size:1.93,yaw:1.311,phase:3.34,
+  for(const [model,id] of [['indigo',40],['peony',4130],['ember',230]] as const) {
+    const host={model,p:vec(700,-7,177),priority:0,size:1.93,yaw:1.311,phase:id===4130?2.657:3.34,
       tone:1,pitch:.527,fixed:false}
     const proxy=smallGrowth(host)
     const obstacle=boundary(host)!
@@ -34,7 +34,7 @@ test('inclined plates retain their vertices and triangle interiors through seaso
     }
     for(let lod=0;lod<3;lod++) {
       const root=await load(id+lod)
-      const size=host.size*(id===40?1.27:1)
+      const size=host.size*(id===230?1:1.27)
       root.traverse(o=>{
         if(!o.isMesh) return
         const s=size*o.scale.x
