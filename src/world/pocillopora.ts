@@ -15,6 +15,7 @@ export interface Bush {
   size:number
   color:Color
   support:Support
+  open?:boolean
 }
 
 function rotate(p:Vec,c:number,s:number) {
@@ -70,7 +71,10 @@ export function footholds(rock:Plant,bed:Bed) {
       if(!room(seed,skin,direction,size/rock.size)) continue
       const color:Color=pink?[1.117*tone,.838*tone,1.554*tone]:
         ochre?[.872*tone,1.213*tone,.722*tone]:[1.076*tone,.831*tone,.712*tone]
-      list.push({p:base,center,size,color,support,yaw:Math.atan2(axis.x,axis.z),pitch:Math.acos(clamp(axis.y,-1,1))})
+      // Young growth and sheltered crossings between older branches
+      // leave more water between the secondary fans.
+      const open=age+.167*normal.y+.126*Math.sin(band*TAU)<.46
+      list.push({p:base,center,size,color,support,open,yaw:Math.atan2(axis.x,axis.z),pitch:Math.acos(clamp(axis.y,-1,1))})
     }
   }
   return refit(list,c,s,bed)
@@ -150,11 +154,21 @@ export function bushes(r:Renderer,list:Bush[],fade:number,cones:Screens,seen:Bus
     const d2=dist2(r.eye,b.center)
     const width=2*extent*focal/Math.sqrt(Math.max(.01,d2))
     if(width<7) continue
-    const lod=width>209?0:width>88?1:2
     const scale=fade*b.size*smooth(7,15,width)
     const blocked=hidden(cones,b.center,extent)
     if(blocked && !r.casts(b.center,extent)) continue
-    const drawn=r.assets.instance(220+lod,sub(b.p,r.eye),b.yaw,scale,b.color,'tissue',b.pitch,blocked)
-    if(drawn && !blocked && d2<144) seen.push(b)
+    const base=b.open?4120:220
+    const offset=sub(b.p,r.eye)
+    if(blocked) {
+      r.assets.instance(base+2,offset,b.yaw,scale,b.color,'budding',b.pitch,true)
+      continue
+    }
+    // Let the coarse silhouette meet the full branch over an interval
+    // of projected diameter. Both skins keep the same inclined axis.
+    const near=width>190
+    const amount=near?smooth(190,232,width):smooth(77,99,width)
+    const id=base+(near?0:1)+(amount===0?1:0)
+    const drawn=r.assets.budding(id,amount===1?0:amount,offset,b.yaw,scale,b.color,false,b.pitch)
+    if(drawn && d2<144) seen.push(b)
   }
 }

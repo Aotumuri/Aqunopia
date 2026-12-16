@@ -69,7 +69,7 @@ test('short grazing and reversed attachment rays retain a known hit at the segme
 
 test('a tilted colony sits on its axis and every detail fits the same sphere',async()=>{
   await MeshoptDecoder.ready
-  for(const id of [220,221,222]) {
+  for(const id of [220,221,222,4120,4121,4122]) {
     let count=0
     sculpture(id,(x:number,y:number,z:number)=>{
       assert(Math.hypot(x,y-.096,z)<.219)
@@ -91,7 +91,10 @@ test('a tilted colony sits on its axis and every detail fits the same sphere',as
 test('a hidden bush still casts but does not enter the observer list',()=>{
   const eye=vec(0,0,4),records:boolean[]=[]
   const r={eye,canvas:{height:810},sy:.77,visible:()=>true,casts:()=>true,
-    assets:{instance:(...args:unknown[])=>{records.push(Boolean(args.at(-1)));return true}}} as unknown as Renderer
+    assets:{
+      instance:(...args:unknown[])=>{records.push(Boolean(args.at(-1)));return true},
+      budding:()=>{records.push(false);return true},
+    }} as unknown as Renderer
   const cones=screens([{p:vec(),radius:1}],r)
   assert(hidden(cones,vec(0,0,-1),.17))
   assert(!hidden(cones,vec(0,0,.5),.07))
@@ -101,8 +104,41 @@ test('a hidden bush still casts but does not enter the observer list',()=>{
   bushes(r,list,1,cones,seen)
   assert.deepEqual(records,[true,false])
   assert.deepEqual(seen,[list[1]])
-  r.assets.instance=()=>false
+  r.assets.budding=()=>false
   seen.length=0
   bushes(r,list,1,cones,seen)
   assert.equal(seen.length,0,'no observation of a pending asset')
+})
+
+test('both coral growth forms keep their anchor and pose across tier transitions',()=>{
+  const trace:{id:number,cut:number}[]=[]
+  for(const open of [true,false]) {
+    const base=open?4120:220
+    const host=ledge(1),support={...host,seed:946}
+    const b={support,p:vec(0,-.096,0),center:vec(),yaw:1.39,pitch:.56,size:1,open,color:[1,.93,.84] as const}
+    const eye=vec(0,0,1)
+    const r={eye,canvas:{height:810},sy:.77,visible:()=>true,
+      assets:{budding:(id:number,cut:number,p:ReturnType<typeof vec>,yaw:number,
+        size:number,tint:number[],flow:boolean,pitch:number)=>{
+        assert.equal(p.y,b.p.y)
+        assert.equal(yaw,b.yaw)
+        assert.equal(pitch,b.pitch)
+        assert.equal(size,1)
+        assert.equal(tint,b.color)
+        assert.equal(flow,false)
+        assert(cut>=0 && cut<1)
+        trace.push({id,cut})
+        return true
+      }},
+    } as unknown as Renderer
+    for(const width of [35,88,149,211,260]) {
+      eye.z=.219*810/(.77*width)
+      const seen:typeof b[]=[]
+      bushes(r,[b],1,[],seen)
+      assert.equal(seen[0],b)
+    }
+    assert.deepEqual(trace.map(a=>a.id),[base+2,base+1,base+1,base,base])
+    for(const [i,t] of trace.entries()) assert(Math.abs(t.cut-(i%2?.5:0))<1e-7)
+    trace.length=0
+  }
 })
