@@ -20,7 +20,7 @@ test('rigid finishes retain a metric rest frame without rebasing the lighting',(
     assert.match(s.fragmentShader,/vec3 site=vRest.xyz;/)
     assert.match(s.fragmentShader,/sampleVolume\(relativePosition\+/)
   }
-  for(const kind of ['m20','m21','m24','m26','m29','m70','m80']) {
+  for(const kind of ['m20','m21','m24','m26','m29','m70','m80','m81']) {
     const s=prepare(kind)
     assert(solidFinish(kind))
     assert(!s.vertexShader.includes('vRest'))
@@ -42,7 +42,7 @@ test('a single mesh mask drives all three layers of exposed aggregate',()=>{
 })
 
 test('only the two weathered alloys request the iron maps',()=>{
-  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28','m29','m70','m80']) {
+  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28','m29','m70','m80','m81']) {
     assert.equal(oxidizes(kind),kind==='m20' || kind==='m27')
     assert.equal(prepare(kind).fragmentShader.includes('uniform float uWear;'),oxidizes(kind))
   }
@@ -50,7 +50,7 @@ test('only the two weathered alloys request the iron maps',()=>{
 })
 
 test('exposure is local to the substrate, never inferred from deposited silt',()=>{
-  for(const kind of ['m20','m27','m21','m24','m26','m28','m29','m70','m80']) {
+  for(const kind of ['m20','m27','m21','m24','m26','m28','m29','m70','m80','m81']) {
     const f=prepare(kind).fragmentShader
     const base=f.indexOf('vec3 alloyBase=diffuseColor.rgb;')
     if(!oxidizes(kind)) {
@@ -84,4 +84,14 @@ test('opal recovers wall depth from transformed UVs and scatters in the shared l
     if(id!=='m70') assert(other.fragmentShader.includes('#include <map_fragment>'))
     assert(!other.vertexShader.includes('probeX') && !other.fragmentShader.includes('RE_Opal'))
   }
+})
+
+test('the woven scattering term stays local to the thin substrate',()=>{
+  const f=prepare('m81').fragmentShader
+  assert(f.includes('float rear=max(0.,-dot(n,source.direction))'))
+  assert(f.includes('RE_Direct_Physical(source') && f.includes('result.directDiffuse+=source.color*tint'))
+  assert(f.indexOf('#define RE_Direct RE_Woven')<f.indexOf('#include <lights_fragment_begin>'))
+  assert(!f.includes('totalEmissiveRadiance'))
+  for(const kind of ['m20','m21','m70','m80'])
+    assert(!prepare(kind).fragmentShader.includes('RE_Woven'))
 })

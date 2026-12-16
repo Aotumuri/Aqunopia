@@ -176,8 +176,8 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
   const fan=soft && /^m5[4-6]$/.test(m.name)
   const leaf=soft && /^m(0[67]|6[125])$/.test(m.name)
   const solid=!soft && !swimming && solidFinish(m.name)
-  // Closed parts have no cutout or membrane to see from the inside.
-  if(solid) m.side=T.FrontSide
+  // Closed stock faces out. The woven surface is one thin layer.
+  if(solid) m.side=m.name==='m81'?T.DoubleSide:T.FrontSide
   const ice=!soft && !swimming && /^m4[0-2]$/.test(m.name)
   if(ice) {
     const sheet=m.name==='m42'
