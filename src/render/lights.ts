@@ -8,6 +8,8 @@ export interface Light {
   // half angle defines a projector even when its shadow is out of range.
   aim?: Vec
   halfAngle?: number
+  // Brief beams can keep their cone without taking the shared shadow map.
+  castShadow?: boolean
   indirect?: boolean
 }
 // Spot light cone from axis to rim, in radians. The same key is reused
@@ -34,7 +36,7 @@ export function collect(lights: Light[],eye: Vec) {
   const cutoff=ranked[limit]?.weight??3.6
   return ranked.slice(0,limit).map(({source,weight})=>({
     point:sub(source.p,eye),color:source.color,
-    target:source.aim && sub(source.aim,eye),halfAngle:source.halfAngle,
+    target:source.aim && sub(source.aim,eye),halfAngle:source.halfAngle,castShadow:source.castShadow,
     invRadius:1/source.reach,fade:Math.min(1,(cutoff-weight)*3.8),
   }))
 }
@@ -58,7 +60,7 @@ export function cone(light:ReturnType<typeof collect>[number]) {
 // distance field is independent of illumination rank and aim ties.
 export function localWeight(sources: Light[],eye: Vec,shadows=true) {
   let nearest=Infinity
-  for(const s of sources) if(s.aim && !s.indirect && (shadows || s.halfAngle!==undefined))
+  for(const s of sources) if(s.aim && s.castShadow!==false && !s.indirect && (shadows || s.halfAngle!==undefined))
     nearest=Math.min(nearest,distance(eye,s.p))
   return smooth(18,30,nearest)
 }
@@ -89,7 +91,7 @@ export function darkGain(depth:number,moon:number,lamp:boolean,sources:readonly 
 export function fixture(points: ReturnType<typeof collect>) {
   let best=Infinity,next=Infinity,index=-1
   for(const [i,p] of points.entries()) {
-    if(!p.target || p.fade===0) continue
+    if(!p.target || p.castShadow===false || p.fade===0) continue
     const d=length(p.point)
     if(d<best) {
       next=best

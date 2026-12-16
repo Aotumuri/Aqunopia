@@ -124,3 +124,20 @@ test('deep adaptation keeps black water separate from a steady light field',()=>
   assert(darkGain(100,1,true,[],eye(0))<.3)
   for(let i=0;i<100;i++) assert(Math.abs(gain(i)-gain(i+.001))<.0001)
 })
+
+test('a short projector keeps its cone without replacing the current shadow',()=>{
+  const head:Light={p:vec(0,1,0),aim:vec(0,-1,0),reach:2,color:[.9,.8,.6],halfAngle:.78,castShadow:false}
+  const far:Light={p:vec(0,12,0),aim:vec(0,5,0),reach:15,color:[.9,.8,.6]}
+  const eye=vec()
+  for(const v of [.05,.4,1]) {
+    const blink:Light={...head,color:[v,v,v]}
+    const one=collect([blink],eye)
+    assert(cone(one[0]))
+    assert(!fixture(one))
+    for(const detail of [true,false]) assert.equal(localWeight([blink],eye,detail),1)
+    const pair=collect([blink,far],eye)
+    const current=fixture(pair)!
+    assert.deepEqual(current.target,far.aim)
+    assert.equal(current.fade,fixture(collect([far],eye))!.fade)
+  }
+})
