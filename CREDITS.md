@@ -639,3 +639,10 @@ were consulted on 2026-12-16 for branch growth, lateral openings and
 polyp anatomy. Spacing, pigmentation and life stages are an original
 interpretation. Reference only. No text, photographs or other assets
 from these sources are distributed.
+
+The [NOAA guide, crustose coralline algae on hard bottom and rubble,
+printed page 124](https://repository.library.noaa.gov/view/noaa/14205/noaa_14205_DS1.pdf#page=130)
+was consulted on 2026-12-16 for crust margins and the variation of
+pigment on exposed skeletons. Reference only. No images, text or
+samples from the guide are redistributed. The rock forms, fields of
+pigment and pits are original.
