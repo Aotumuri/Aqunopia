@@ -842,3 +842,9 @@ Accident Investigation Commission [report MO-2021-205, paragraphs 2.2–2.3](htt
 and Ports Victoria's [Port Information Guide for Melbourne, p. 62](https://ports.vic.gov.au/wp-content/uploads/mel-port-info-guide-6.pdf#page=62).
 Technical references consulted on 2026-12-17. Treat the documents as
 rights reserved. No text, images, plans, dimensions or assets were imported.
+
+For daylight through service openings in weathered structures see the
+National Park Service [condition survey record](https://npgallery.nps.gov/AssetDetail/9047c696-b3f3-4512-97eb-da425adcc8cf)
+and its [collection context](https://www.nps.gov/safr/learn/historyculture/balclutha.htm).
+Consulted on 2026-12-17. Research only. Retain all rights with the
+original owners. No image, text, plan or geometry was imported.
