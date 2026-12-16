@@ -54,7 +54,8 @@ vec3 canopyVeil(vec3 shade,vec3 dir,float d) {
 }
 
 vec3 visibility(vec3 signal,vec3 dir,float range,float dim,float radiance,float presence) {
-  float limit=1.-smoothstep(.53,1.,range/uFrame.z);
+  float deep=smoothstep(81.,216.,depth);
+  float limit=1.-smoothstep(.53+.286*deep,1.,range/uFrame.z);
   float coverage=limit*presence;
   float farPath=min(depth/max(.0001,dir.y),uFrame.z*1.35);
   float segment=mix(farPath,range,coverage);
@@ -63,6 +64,12 @@ vec3 visibility(vec3 signal,vec3 dir,float range,float dim,float radiance,float 
   float distanceInWater=range*(1.+.463*layers.x);
   vec3 base=exp(-extinction(dim)*distanceInWater*radiance);
   vec3 lit=waterPath(signal,veil,range,base);
+  // The two paths are already display encoded. Absorb the radiance
+  // from a bright source once, before returning to display space.
+  if(deep>0.) {
+    vec3 glow=sqrt(max(mix(veil*veil,signal*signal,base),vec3(0.)));
+    lit=mix(lit,glow,deep);
+  }
   return mix(veil,lit,coverage);
 }
 `

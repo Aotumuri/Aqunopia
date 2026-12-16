@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { vec } from '../src/core/math.ts'
 import { collect, type Light } from '../src/render/lights.ts'
 import { beamWeight } from '../src/render/sunbeams.ts'
-import { lattice } from '../src/render/volume.ts'
+import { lattice, pathLimit, withinRange } from '../src/render/volume.ts'
 
 function field(x:number):Light[] {
   return [
@@ -64,4 +64,37 @@ test('solar integration fades within the lit, unfrozen wave field',()=>{
       previous=w
     }
   }
+})
+
+test('a finite aperture keeps its shape when reversed or translated',()=>{
+  function cone(direction:number,x=0) {
+    const [source]=field(x)
+    return lattice([{...source,aim:vec(x+direction*10,11,7),halfAngle:.32}])!
+  }
+  const grid=cone(1)
+  assert.deepEqual(grid.data,cone(1,2**34).data)
+  const reverse=cone(-1)
+  const {data,width:w,height:h}=grid
+  const at=(x:number,y:number,z:number)=>4*((z*h+y)*w+x)+2
+  assert(data[at(12,9,9)]>0)
+  assert(data[at(12,9,9)]>data[at(12,10,9)])
+  assert.equal(data[at(12,12,9)],0)
+  for(let i=0;i<w;i++) {
+    if(i<9) assert.equal(data[at(i,9,9)],0)
+    assert.equal(data[at(i,9,9)],reverse.data[at(w-1-i,9,9)])
+  }
+})
+
+test('approach activates a complete grid and departure allows a short return',()=>{
+  const sources=field(0)
+  const reach=124
+  const x=reach*pathLimit+20
+  const sees=(d:number,active=false)=>withinRange(sources,vec(x+d,11,7),reach,active)
+  assert(!withinRange([],vec(),reach,true))
+  assert(sees(5))
+  assert(!sees(10))
+  assert(sees(10,true))
+  assert(!sees(20,true))
+  assert(withinRange([...field(1000),...sources],vec(),reach,false))
+  assert(!withinRange(sources,vec(0,228,0),reach,true))
 })

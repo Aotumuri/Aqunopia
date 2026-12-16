@@ -1,5 +1,5 @@
 import { sunLimit, sunbeams } from './sunbeams.ts'
-import { volumeSampling } from './volume.ts'
+import { pathLimit, volumeSampling } from './volume.ts'
 
 // A low-frequency lobe from suspended particles supplements the tightly
 // localized analytic lights. Integrate only as far as the first opaque
@@ -19,23 +19,35 @@ vec3 indirectLight(vec3 dir, float distanceToHit){
   vec3 stride=stepRay*uGridScale;
   vec3 total=vec3(0.);
   vec3 trans=vec3(1.);
+  // Let the edge of a luminous pool become visible just ahead of
+  // its source. Taper individual samples at the visibility horizon.
+  float fraction=length(stepRay)/uFrame.z;
   vec3 falloff=exp(-vec3(.0157,.00861,.00771)*(.84+.74*uSea.w)*length(stepRay));
+  // The red and green octave fields drift through one another on
+  // different oblique planes. The solar focus channel stays above.
+  float lod=clamp(log2(.89*length(stepRay)+1.),1.41,4.32);
   for(int i=0;i<20;i++) {
     vec3 p=start+stride*float(i);
     vec3 samplePosition=uEye+stepRay*(float(i)+.5);
-    vec2 basin=samplePosition.xz+samplePosition.y*vec2(.75,-.25);
-    vec4 tide=textureLod(uAtlas,basin*(41./4096.)+vec2(uFrame.x*.00036,0.),1.74);
-    float density=.43+.72*tide.b+.419*tide.g;
-    total+=textureLod(uGrid,p,0.).rgb*trans*density;
+    vec2 drift=vec2(.00029,.00019)*uFrame.x;
+    vec2 basin=vec2(dot(samplePosition,vec3(21.,8.,2.)),dot(samplePosition,vec3(4.,6.,-23.)));
+    vec2 plane=vec2(dot(samplePosition,vec3(-4.,37.,-9.)),dot(samplePosition,vec3(33.,12.,21.)));
+    vec2 tide=textureLod(uAtlas,basin/4096.+drift,lod).rg;
+    float plume=textureLod(uAtlas,plane/4096.-drift*.63,lod+.57).r;
+    float density=max(.13,.001+.739*tide.r+.352*tide.g+.701*plume);
+    float cutoff=1.-smoothstep(.903,${pathLimit},(float(i)+.5)*fraction);
+    total+=textureLod(uGrid,p,0.).rgb*trans*(density*cutoff);
     trans*=falloff;
   }
-  float gather=1.-exp(-.086*distanceToHit);
+  float gather=1.-exp(-.037*distanceToHit);
   vec3 scatter=total*length(stepRay)*(.046+.019*uSea.w)*gather;
-  return 1.21*scatter/(1.21+scatter);
+  return scatter/(1.+2.313*scatter);
 }
 vec3 alongSightline(vec3 view,vec3 dir,float eye) {
-  float distanceToHit=min(eye*length(view),uFrame.z*1.21);
-  vec3 scatter=indirectLight(dir,distanceToHit);
+  float distanceToHit=min(eye*length(view),uFrame.z*${pathLimit});
+  float fade=smoothstep(.53+.337*smoothstep(81.,216.,uSea.x),1.,distanceToHit/uFrame.z);
+  float path=mix(distanceToHit,uFrame.z*${pathLimit},fade);
+  vec3 scatter=indirectLight(dir,path);
   if(uSkylight>0.) scatter+=shaftTint(dir)*shaftsThroughWater(dir,distanceToHit).w;
   return scatter;
 }
