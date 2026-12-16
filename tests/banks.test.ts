@@ -7,7 +7,8 @@ import { habitat, naturalBed, seedKey } from '../src/world/ocean.ts'
 import { envelope } from '../src/world/envelope.ts'
 import { profiles } from '../src/world/profiles.ts'
 import { separation } from '../src/world/solids.ts'
-import { vec } from '../src/core/math.ts'
+import { outermost } from '../src/world/limestone.ts'
+import { dist2, scale, sub, vec } from '../src/core/math.ts'
 import { sculpture } from '../art/bounds.mjs'
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
 import { deposits } from '../src/geometry/deposits.ts'
@@ -24,6 +25,7 @@ test('generation one retains offshore and opening survey stations across settlem
   // Capture from ed77a94, including a shoot owned by the tile to the
   // north of the channel and a mature scroll on a steep outer bank.
   const digest=createHash('sha256')
+  const recruits=createHash('sha256')
   let count=0
   for(const [name,x,z] of banks) {
     const seed=seedKey(name),pool=nursery(seed,ground(naturalBed(seed)))
@@ -32,12 +34,60 @@ test('generation one retains offshore and opening survey stations across settlem
         const {model,p,size,yaw,phase}=item
         const field=[p.x,p.y,p.z,size,yaw,phase].map(v=>Math.round(v*10000))
         digest.update([name,a,b,model,...field].join(',')+'\n')
+        for(const bush of item.bushes??[]) {
+          const {size,yaw,pitch,color}=bush
+          recruits.update([name,a,b,phase,size,yaw,pitch,...color].map(x=>
+            typeof x==='number'?Math.round(x*1e6):x).join(',')+'\n')
+        }
         count++
       }
     }
   }
   assert.equal(count,42610)
+  // Retain the identity, size and bearing of every small colony
+  // observed on these ledges at 25db7a5. The root follows the relief.
+  assert.equal(recruits.digest('hex'),'6d24ea9b9b0c4a154f17f3fe1f158365bd3cc94a05c6ccd7b677f5f4efd573b9')
   assert.equal(digest.digest('hex'),'d5a4e7420937d2012cd9b40a3e522311b8416a89b031a6880726fd1e1fb7108a')
+})
+
+test('the visible rock reaches every stalk and leaves the crown exposed',()=>{
+  let total=0
+  for(const [name,x,z] of banks) {
+    const seed=seedKey(name),pool=nursery(seed,ground(naturalBed(seed)))
+    for(let a=x-1;a<=x+1;a++) for(let b=z-1;b<=z+1;b++) {
+      for(const item of pool.tile(a,b).items) {
+        const all=item.bushes
+        if(!all?.length) continue
+        const c=Math.cos(item.yaw),s=Math.sin(item.yaw)
+        for(const [i,g] of all.entries()) {
+          const {size,p,center,yaw,pitch,support}=g
+          const d=sub(p,item.p),turn=yaw-item.yaw
+          const axis=vec(Math.sin(pitch)*Math.sin(turn),Math.cos(pitch),Math.sin(pitch)*Math.cos(turn))
+          const base=scale(vec(c*d.x-s*d.z,d.y,s*d.x+c*d.z),1/item.size)
+          const ratio=size/item.size
+          const contact=outermost(support.seed,base,axis,.29*ratio)/ratio
+          assert(contact>.022 && contact<.083,'unseated stem or hidden crown')
+          assert(all.slice(0,i).every(other=>dist2(other.center,center)>=(.137*(other.size+size))**2))
+          total++
+        }
+      }
+    }
+  }
+  assert(total>1000)
+})
+
+test('a solitary seat survives crowding by more adaptable neighbours',()=>{
+  for(const [name,x,z,id,count,size] of [
+    ['Shoal55',1,-1,1.0692237144194687,8,.6871636845455147],
+    ['Shoal69',-2,-2,.8376914150841384,16,1.4757029147372023],
+  ] as const) {
+    const seed=seedKey(name),pool=nursery(seed,ground(naturalBed(seed)))
+    const hosts=pool.tile(x,z).items.find(item=>item.phase===id)?.bushes
+    assert.equal(hosts?.length,count)
+    assert(hosts?.some(b=>b.size===size))
+    for(const a of hosts) for(const b of hosts)
+      if(a!==b) assert(dist2(a.center,b.center)>=(.137*(a.size+b.size))**2)
+  }
 })
 
 test('inclined extensions share immutable planes containing every drawing tier',async()=>{
@@ -83,11 +133,13 @@ test('an outer bank supports living tissue and excludes occupied sites in both d
         sheltered+=bushes.length
       }
       if(!tissue) continue
-      assert.equal(tissue.p.x,p.x)
-      assert.equal(tissue.p.z,p.z)
+      assert(!mask(tissue.p))
+      assert.equal(tissue.p.x,item.foot?.p.x)
+      assert.equal(tissue.p.z,item.foot?.p.z)
+      assert(Math.hypot(tissue.p.x-p.x,tissue.p.z-p.z)<=.241001)
       assert.equal(tissue.model,item.model)
       const shot=gardenSubjects(vec(),[item],[])
-      assert.equal(shot[0].p.y,tissue.p.y+.35*tissue.size)
+      assert.deepEqual(shot[0].p,{...tissue.p,y:tissue.p.y+.35*tissue.size})
       if(item.fixed) {
         assert(plot.solids.some(a=>a.p===tissue.p))
         assert(!plot.solids.some(a=>a.p===p))

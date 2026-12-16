@@ -646,3 +646,18 @@ was consulted on 2026-12-16 for crust margins and the variation of
 pigment on exposed skeletons. Reference only. No images, text or
 samples from the guide are redistributed. The rock forms, fields of
 pigment and pits are original.
+
+For the relationship between exposed ridges and the living cover,
+consulted the US Geological Survey's [Florida Keys benthic habitat
+overview](https://pubs.usgs.gov/pp/2007/1751/professional-paper/benthic-ecosystems.html)
+and [Sombrero Key, Figure 15](https://pubs.usgs.gov/pp/2007/1751/professional-paper/figures/fig15.html)
+on 2026-12-16. The photograph gives the broad plan from above.
+The smaller-scale comparison uses the NOAA hard bottom study listed
+above. Reference only. No photograph or surveyed geometry is included.
+
+Also assessed the catalog and license for Nakoa III, J. W. P. and
+Burns, J. H. R. (2026), [3D reconstructions of three reef sites at
+Honoliʻi, Hawaiʻi](https://doi.org/10.5066/P13GFBFS), USGS data release,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archives
+were not downloaded, processed or distributed. The shapes here are
+original and the maps are the existing credited materials.

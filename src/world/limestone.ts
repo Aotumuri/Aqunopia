@@ -2,12 +2,12 @@ import { clamp, cross, dot, madd, PI, sub, TAU, unit, vec, type Vec } from '../c
 import { noise, random } from '../core/random.ts'
 
 export const stoneSeeds={crest:946,lip:226,knoll:708}
-export const rings=[46,22,9]
-export const sectors=[80,34,14]
+export const rings=[68,31,11]
+export const sectors=[128,54,18]
 
-// Undercut bedding planes and cross joints cut across one another. Sample
-// the same displaced surface at every resolution and for all attachments.
-export function surface(seed:number) {
+// Generation one used this surface to accept and locate stations
+// inside the original channel. It no longer supports visible growth.
+function surveyed(seed:number) {
   const rng=random(seed)
   const strike=.46*rng()-.23, inclination=.27*rng()-.16, band=rng()*TAU
   return (u:number,v:number)=>{
@@ -30,10 +30,9 @@ export function surface(seed:number) {
   }
 }
 
-export function* nodules(rock:(u:number,v:number)=>Vec,seed:number,lod:number) {
-  if(lod===2) return
+function* stationGrowth(rock:(u:number,v:number)=>Vec,seed:number) {
   const rng=random(seed+63)
-  for(let j=0;j<(lod?11:32);j++) {
+  for(let j=0;j<32;j++) {
     const u=rng(), v=.42+rng()*.439
     const p=rock(u,v)
     const n=unit(p)
@@ -46,7 +45,64 @@ export function* nodules(rock:(u:number,v:number)=>Vec,seed:number,lod:number) {
       const face=madd(madd(p,x,rim*Math.cos(t)),y,rim*.67*Math.sin(t))
       return madd(face,n,r*(.59*Math.sin(pitch)-.19+.117*Math.cos(t*4+phase)*Math.cos(pitch)))
     }
-    yield {shape,cols:lod?7:13,rows:lod?4:7,light:.68+.43*rng()}
+    rng() // Preserve the survey sequence after the original colour draw.
+    yield {shape,cols:13,rows:7}
+  }
+}
+
+// Closely set mineral lobes sit across the exposed face of a bed.
+// The rim recedes into the ledge and lifts where soft layers erode.
+// Independent radial coordinates keep the steep cross fractures
+// from overturning as they run into the crown of a bedding plane.
+export function surface(seed:number) {
+  const rng=random(seed)
+  const strike=.46*rng()-.23, inclination=.27*rng()-.16, band=rng()*TAU
+  return (u:number,v:number)=>{
+    const a=u*TAU,b=(v-.5)*PI
+    const c=Math.cos(a),s=-Math.sin(a),d=Math.cos(b)
+    const x=c*d, y=Math.sin(b), z=s*d
+    const run=x+.39*z,depth=z-.43*x
+    const block=noise(seed,run+y*.46,depth-y*.37,.48)
+    const seam=noise(seed+7,run+y*.21,depth+.11*y,.217)
+    const pits=noise(seed+77,x-.48*y,z+y*.64,.091)
+    const tooth=noise(seed+111,x+.731*y,z-.217*y,.056)
+    const vein=noise(seed+4,depth-.823*y,run+y*.811,.134)
+    const bed=y+strike*x+inclination*z+.061*block+.024*seam+.009*pits
+    const roll=Math.sin(13.74*bed+band+.24*seam)
+    const ledge=Math.tanh(roll*2.34)
+    const joint=Math.sin(8.22*run+band+1.73*y+.74*seam+.213*pits)
+    const cut=Math.exp(-9*joint*joint)*clamp(.47+.76*block+.226*vein)
+    const weather=.117*block+.097*seam+.033*pits+.014*tooth+.019*vein
+    const shelf=.049*ledge+.027*Math.sin(28*bed+band+.64*pits)
+    // Abrasion clips projecting beds near the crown.
+    const cap=1.-.87*y*y
+    const groove=noise(seed+81,x-.5*y,z+.542*y,.069)
+    const worn=groove*(.011+.009*pits)
+    const radial=1.+(.37+.63*cap)*weather+cap*shelf-.115*cut+worn
+    const reach=.941*Math.pow(Math.max(0,d),.812)
+    return vec((c*reach+.074*y)*radial,.672*y*radial,(s*reach*.933+.043*y)*radial)
+  }
+}
+
+export function* nodules(rock:(u:number,v:number)=>Vec,seed:number,lod:number) {
+  if(lod===2) return
+  const rng=random(seed+63)
+  for(let j=0;j<(lod?14:36);j++) {
+    const u=rng(), v=.42+rng()*.439
+    const p=rock(u,v),n=unit(p)
+    const x=unit(cross(n,vec(0,1,0))),y=cross(n,x)
+    const radius=.032+.153*rng(),phase=rng()*TAU
+    const shape=(a:number,b:number)=>{
+      const t=TAU*a, pitch=(b-.5)*PI,d=Math.cos(pitch)
+      const lip=.154*Math.sin(3*t+phase)+.103*Math.sin(5*t+1.83*phase+b*2)
+      const ledge=.058*Math.cos(7*t-b*2.13+phase)+.078*Math.cos(2*t+phase)
+      const rim=radius*Math.pow(d,.78)*(1+lip+ledge)
+      const h=.655*Math.sin(pitch)-.216+.154*d*Math.cos(t*2+phase)
+        +.074*d*Math.sin(t*5+phase*3.1+7.32*b)
+      const foot=madd(madd(p,x,rim*Math.cos(t)),y,rim*.642*Math.sin(t))
+      return madd(foot,n,radius*h)
+    }
+    yield {shape,cols:lod?9:19,rows:lod?5:9,light:.736+.371*rng()}
   }
 }
 
@@ -60,8 +116,8 @@ const heightBin=(y:number)=>clamp(Math.floor((y+1.5)*4096),0,65535)
 const stride=5 // Three point indices and a conservative interval on Y.
 const sections=new Map<number,ReturnType<typeof index>>()
 
-function index(seed:number) {
-  const n=sectors[0],m=rings[0],rock=surface(seed)
+function index(seed:number,legacy:boolean) {
+  const n=legacy?80:sectors[0],m=legacy?46:rings[0],rock=legacy?surveyed(seed):surface(seed)
   const cells=Array.from({length:bins*bins},()=>[] as number[])
   const points:Vec[]=[]
   function triangle(a:number,b:number,c:number) {
@@ -82,25 +138,28 @@ function index(seed:number) {
     }
   }
   patch(n,m,rock)
-  for(const {cols,rows,shape} of nodules(rock,seed,0)) patch(cols,rows,shape)
+  const forms=legacy?stationGrowth:nodules
+  for(const {cols,rows,shape} of forms(rock,seed,0)) patch(cols,rows,shape)
   const Entry=points.length<=65536?Uint16Array:Uint32Array
-  return {points,cells:cells.map(list=>new Entry(list))}
+  return {points,n,m,cells:cells.map(list=>new Entry(list))}
 }
 
-function indexed(seed:number) {
-  let shape=sections.get(seed)
+const stations=new Map<number,ReturnType<typeof index>>()
+function indexed(seed:number,legacy=false) {
+  const map=legacy?stations:sections
+  let shape=map.get(seed)
   if(!shape) {
-    shape=index(seed)
-    sections.set(seed,shape)
+    shape=index(seed,legacy)
+    map.set(seed,shape)
   }
   return shape
 }
 
 // Interpolate on the exact diagonal of the drawn grid. A vertical
 // projection cannot reach the shaded front of an undercut.
-export function faceAt(seed:number,u:number,v:number) {
-  const {points}=indexed(seed)
-  const n=sectors[0],m=rings[0],x=(u-Math.floor(u))*n,y=clamp(v)*m
+export function faceAt(seed:number,u:number,v:number,legacy=false) {
+  const {points,n,m}=indexed(seed,legacy)
+  const x=(u-Math.floor(u))*n,y=clamp(v)*m
   const i=Math.min(n-1,Math.floor(x)),j=Math.min(m-1,Math.floor(y))
   const a=i+(n+1)*j
   const dx=x-i,dy=y-j,base=points[a]
@@ -110,8 +169,8 @@ export function faceAt(seed:number,u:number,v:number) {
   return {p,n:unit(cross(r,l))}
 }
 
-export function crown(seed:number,x:number,z:number) {
-  const {cells,points}=indexed(seed)
+export function crown(seed:number,x:number,z:number,legacy=false) {
+  const {cells,points}=indexed(seed,legacy)
   const list=cells[band(x)+bins*band(z)]
   let y=-Infinity
   for(let i=0;i<list.length;i+=stride) {
@@ -130,8 +189,8 @@ export function crown(seed:number,x:number,z:number) {
 
 // The farthest hit along an attachment axis, in rock-local metres.
 // Restrict the triangle search to the footprint of the short segment.
-export function outermost(seed:number,p:Vec,d:Vec,reach:number) {
-  const {cells,points}=indexed(seed)
+export function outermost(seed:number,p:Vec,d:Vec,reach:number,legacy=false) {
+  const {cells,points}=indexed(seed,legacy)
   const q=madd(p,d,reach)
   const bottom=heightBin(Math.min(p.y,q.y)),top=heightBin(Math.max(p.y,q.y))
   const x0=band(Math.min(p.x,q.x)),x1=band(Math.max(p.x,q.x))

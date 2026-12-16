@@ -8,7 +8,7 @@ import { growTile } from '../src/world/garden.ts'
 import { ground } from '../src/world/ground.ts'
 import { recessed } from '../src/world/limestone.ts'
 import { naturalBed, seedKey } from '../src/world/ocean.ts'
-import { ellipsoid, Obstacles, unobstructed } from '../src/world/solids.ts'
+import { ellipsoid, free, Obstacles, unobstructed } from '../src/world/solids.ts'
 
 test('photograph a coral in a concavity without seeing through stone or a neighbour',()=>{
   const seed=seedKey('Aqunopia'),floor=ground(naturalBed(seed))
@@ -25,16 +25,24 @@ test('photograph a coral in a concavity without seeing through stone or a neighb
     const pose={p:eye,yaw:heading(d),pitch:inclination(d)} as Pose
     return viewSubject(pose,[shot],sea)
   }
-  const ray=madd(center,unit(sub(p,center)),.64*shot.size)
-  assert(!unobstructed(sea,p,ray,.04))
+  // Check the original photograph and a view that grazes the
+  // tighter collision envelope of the eroded ledge.
+  assert(free(sea,p,.29))
   assert.equal(aim(p),shot)
+  const angle=vec(4.003,-6.8,-9.469)
+  assert(free(sea,angle,.29))
+  const ray=madd(center,unit(sub(angle,center)),.64*shot.size)
+  assert(!unobstructed(sea,angle,ray,.04))
+  assert.equal(aim(angle),shot)
   const beyond=madd(support.p,unit(sub(support.p,center)),3.6)
   assert(recessed(support,beyond,center,shot.size))
   assert.equal(aim(beyond),undefined)
-  const release=sea.obstacles.include([ellipsoid(lerp(p,center,.31),vec(.064,.064,.064))])
-  assert.equal(aim(p),undefined)
-  release()
-  assert.equal(aim(p),shot)
+  for(const eye of [p,angle]) {
+    const release=sea.obstacles.include([ellipsoid(lerp(eye,center,.31),vec(.064,.064,.064))])
+    assert.equal(aim(eye),undefined)
+    release()
+    assert.equal(aim(eye),shot)
+  }
   assert.equal(nameOf(shot.subject,{language:'ja'}),'ハナヤサイサンゴの仲間')
   assert.equal(nameOf(shot.subject,{language:'en'}),'Cauliflower coral')
 })

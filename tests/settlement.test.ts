@@ -73,10 +73,18 @@ test('opposite tile visits agree on foundations, loose fragments and solid ancho
         anchors++
         const {foot,tissue}=a
         assert(foot && tissue)
-        assert.equal(tissue.p.x,a.p.x)
-        assert.equal(tissue.p.z,a.p.z)
-        const y=substrate(bed,rocks,a.p.x,a.p.z)
-        if(y-bed(a.p.x,a.p.z)>.075) elevated++
+        const {x,z}=tissue.p
+        assert.equal(foot.p.x,x)
+        assert.equal(foot.p.z,z)
+        const y=substrate(bed,rocks,x,z)
+        const stride=Math.hypot(x-a.p.x,z-a.p.z)
+        if(stride>0) {
+          assert(stride<=.241001)
+          const layer=substrate(bed,rocks,a.p.x,a.p.z,true)
+          const original=substrate(bed,rocks,a.p.x,a.p.z)
+          assert(Math.abs(y-layer)+.72*stride<Math.abs(original-layer))
+        }
+        if(y-bed(x,z)>.075) elevated++
         const height=(foot.p.y-y)/foot.size
         assert(height>=-.014 && height<.19)
         assert(Math.abs(foot.p.y-tissue.p.y)<.09*foot.size)
@@ -103,4 +111,25 @@ test('a ledge that cuts through a proposed anchor leaves no invisible blocker',(
   assert.equal(g.solids.length,0)
   assert.equal(proposal.solids[0],solid)
   assert.equal(proposal.items[0],plant)
+})
+
+test('the exposed shelf supports the original colonies across a steep break',()=>{
+  for(const [title,u,v,old] of [
+    ['Bora',248.29422,-118.28483,-14.34223],
+    ['Aqunopia',78.75265,51.20021,-19.19254],
+    ['Aqunopia',-5.27665,-29.82647,-9.21885],
+    ['Kuroshio',-405.94866,103.18966,-24.60331],
+  ] as const) {
+    const seed=seedKey(title),bed=ground(naturalBed(seed)),pool=nursery(seed,bed)
+    const x=Math.floor(u/32),z=Math.floor(v/32)
+    const plant=pool.tile(x,z).items.find(a=>Math.hypot(a.p.x-u,a.p.z-v)<1e-5)
+    assert(plant?.tissue && plant.foot)
+    const {foot,tissue,p}=plant
+    const rocks=ledges(Array.from({length:9},(_,i)=>pool.tile(x+i%3-1,z+Math.floor(i/3)-1)))
+    const support=substrate(bed,rocks,foot.p.x,foot.p.z)
+    assert(Math.hypot(foot.p.x-p.x,foot.p.z-p.z)<=.33*foot.size)
+    assert(Math.abs(foot.p.y-support)<.193*foot.size)
+    assert(Math.abs(tissue.p.y-old)<.29)
+    assert(Math.abs(tissue.p.y-foot.p.y)<.09*foot.size)
+  }
 })

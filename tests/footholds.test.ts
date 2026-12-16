@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
 import { sculpture } from '../art/bounds.mjs'
-import { vec, distance, dot, madd, unit } from '../src/core/math.ts'
+import { vec, cross, distance, dot, madd, sub, unit } from '../src/core/math.ts'
 import { garden } from '../src/geometry/garden.ts'
 import { STRIDE } from '../src/geometry/mesh.ts'
 import { core, hidden, screens, upright } from '../src/world/umbra.ts'
@@ -27,7 +27,12 @@ test('each occluder fits inside every rendered layer of the continuous rock',()=
         return vec(v[k],v[k+1]/upright,v[k+2])
       }
       for(let i=0;i<rings[lod]*sectors[lod]*6;i+=3) {
-        const triangle=facet(point(i),point(i+1),point(i+2))
+        const a=point(i),b=point(i+1),c=point(i+2)
+        const axis=cross(sub(b,a),sub(c,a))
+        // The continuous face is radial. A reversed triangle here
+        // folds the relief back onto itself at a fracture.
+        if(dot(axis,axis)>1e-18) assert(dot(axis,a)>0,name+' overturned at '+i)
+        const triangle=facet(a,b,c)
         assert(separation(triangle,vec())>radius,name+' core escaped its surface')
       }
     }

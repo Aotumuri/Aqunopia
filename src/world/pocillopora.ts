@@ -1,4 +1,4 @@
-import { clamp, cross, dist2, dot, lerp, madd, smooth, sub, TAU, unit, UP, vec, type Color, type Vec } from '../core/math.ts'
+import { clamp, cross, dist2, dot, lerp, madd, scale, smooth, sub, TAU, unit, UP, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import type { Renderer } from '../render/renderer.ts'
 import { hidden, type Screens } from './umbra.ts'
@@ -30,7 +30,7 @@ function room(seed:number,p:Vec,d:Vec,size:number) {
   for(let j=0;j<6;j++) {
     const a=j*TAU/6
     const at=madd(madd(p,right,Math.cos(a)*size*.119),up,Math.sin(a)*size*.119)
-    if(outermost(seed,at,d,.216*size)>.088*size) return false
+    if(outermost(seed,at,d,.216*size,true)>.088*size) return false
   }
   return true
 }
@@ -54,13 +54,13 @@ export function footholds(rock:Plant,bed:Bed) {
     for(let j=0;j<n;j++) {
       const reach=j**.61*.031/rock.size
       const a=rng()*TAU
-      const {p,n:normal}=faceAt(seed,band+Math.cos(a)*reach,ledge+2*Math.sin(a)*reach)
+      const {p,n:normal}=faceAt(seed,band+Math.cos(a)*reach,ledge+2*Math.sin(a)*reach,true)
       const size=(.451+.538*age+.493*rng())*(j?.942:1.02)
       const lift=rng()*.36+.318,tone=.76+.519*rng()
       if(dot(p,normal)<.348 || normal.y<-.213) continue
       const direction=unit(lerp(lerp(normal,unit(p),.384),UP,lift*.74))
       const axis=rotate(direction,c,s)
-      const dist=outermost(seed,p,direction,.318*size/rock.size)
+      const dist=outermost(seed,p,direction,.318*size/rock.size,true)
       const skin=madd(p,direction,dist)
       const foot=madd(rock.p,rotate(skin,c,s),rock.size)
       const base=madd(foot,axis,-.061*size)
@@ -73,7 +73,73 @@ export function footholds(rock:Plant,bed:Bed) {
       list.push({p:base,center,size,color,support,yaw:Math.atan2(axis.x,axis.z),pitch:Math.acos(clamp(axis.y,-1,1))})
     }
   }
-  return list
+  return refit(list,c,s,bed)
+}
+
+// Refit each accepted colony on the visible stone. Start with the same
+// crown and inclination, then look for a seat across the newly exposed
+// ledge. Never feed a rejected mount back into the settlement sequence.
+function refit(list:Bush[],c:number,s:number,bed:Bed,retry=true):Bush[] {
+  const placed:Bush[]=[]
+  for(let j=0;j<list.length;j++) {
+    const original=list[j]
+    const {center,pitch,yaw,size,support}=original
+    const {p,seed,size:width}=support
+    const normal=vec(Math.sin(pitch)*Math.sin(yaw),Math.cos(pitch),Math.sin(pitch)*Math.cos(yaw))
+    const local=scale(rotate(sub(center,p),c,-s),1/width)
+    const radial=unit(local)
+    const right=unit(cross(radial,UP)),side=cross(right,radial)
+    const axis=rotate(normal,c,-s)
+    const ratio=size/width
+    for(let i=0;i<64;i++) {
+      const d=(.031*Math.sqrt(i)+.009*i)*ratio
+      const target=madd(madd(local,right,d*Math.cos(2.39996323*i)),side,d*Math.sin(2.39996323*i))
+      const stem=trySeat(target,axis,seed,ratio,i===0)
+      if(!stem) continue
+      const root=madd(p,rotate(stem,c,s),width)
+      const head=madd(root,normal,.096*size)
+      if(head.y+.22*size>-.53 || head.y<bed(head.x,head.z)+.107*size) continue
+      if(placed.some(b=>dist2(head,b.center)<(.137*(size+b.size))**2)) continue
+      placed.push({...original,center:head,p:root})
+      break
+    }
+    if(retry && placed.length===j) {
+      // A neighbour has claimed the last suitable seat. Give the
+      // constrained stalk first choice once, then restore survey order.
+      const reordered=[original,...list.slice(0,j),...list.slice(j+1)]
+      const again=refit(reordered,c,s,bed,false)
+      if(again.length===list.length) {
+        const first=again.shift()!
+        again.splice(j,0,first)
+        return again
+      }
+      retry=false
+    }
+  }
+  return placed
+}
+
+function trySeat(target:Vec,axis:Vec,seed:number,size:number,preserve:boolean) {
+  const from=madd(target,axis,-.096*size)
+  const reach=.303*size+.066
+  const hit=outermost(seed,from,axis,reach)
+  let base
+  if(hit>0) {
+    if(preserve && hit>=.024*size && hit<=.082*size) return from
+    base=madd(from,axis,hit-.061*size)
+    // The last hit already establishes contact. Only test again if
+    // moving the stem exposes an unexamined part of the growth axis.
+    if(hit+(.29-.061)*size<=reach) return base
+  } else {
+    // The original line misses. Approach from inside the rock.
+    const radial=unit(target)
+    const low=scale(radial,.56)
+    const distance=outermost(seed,low,radial,.883)
+    if(!distance) return
+    base=madd(madd(low,radial,distance),axis,-.061*size)
+  }
+  const exit=outermost(seed,base,axis,.29*size)
+  if(exit>=.023*size && exit<=.082*size) return base
 }
 
 export function bushes(r:Renderer,list:Bush[],fade:number,cones:Screens,seen:Bush[]) {

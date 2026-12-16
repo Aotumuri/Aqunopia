@@ -17,7 +17,7 @@ export function karst(lod:number,seed:number) {
     const mean=add(add(point(i-1,j),point(i+1,j)),add(point(i,j-1),point(i,j+1)))
     const delta=sub(scale(mean,.25),p)
     const cavity=delta.x*p.x+delta.y*p.y+delta.z*p.z
-    const tone=clamp(.675+.435*j/rows-clamp(cavity*rows*.337,-.093,.52),.39,1.16)
+    const tone=clamp(.689+.417*j/rows-clamp(cavity*rows*.205,-.096,.406),.43,1.127)
     a[(i+j*(cols+1))*STRIDE+13]=tone
   }
   for(const {cols,rows,shape,light} of nodules(rock,seed,lod))

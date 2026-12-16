@@ -31,12 +31,12 @@ export function ledges(gardens:Garden[]) {
   return stones
 }
 
-export function substrate(bed:Bed,stones:Ledge[],x:number,z:number) {
+export function substrate(bed:Bed,stones:Ledge[],x:number,z:number,legacy=false) {
   let y=bed(x,z)
   for(const a of stones) {
     const dx=(x-a.x)/a.size,dz=(z-a.z)/a.size
     if(dx*dx+dz*dz>2.25 || y>a.y+a.size) continue
-    const top=crown(a.seed,dx*a.c-dz*a.s,dx*a.s+dz*a.c)
+    const top=crown(a.seed,dx*a.c-dz*a.s,dx*a.s+dz*a.c,legacy)
     y=Math.max(y,a.y+top*a.size)
   }
   return y
@@ -47,44 +47,84 @@ export function substrate(bed:Bed,stones:Ledge[],x:number,z:number) {
 // proposal itself is the survey station, including on steep flanks.
 const channel=(p:{x:number,z:number})=>p.x*p.x+p.z*p.z<32*32
 
-function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean) {
+function ledgeHeight(bed:Bed,stones:Ledge[],x:number,z:number,width:number,probe:boolean,legacy=false) {
+  const h=substrate(bed,stones,x,z,legacy)
+  let rim=h,cliff=false
+  if(probe) for(let i=0;i<8;i++) {
+    const angle=i*TAU/8
+    const top=substrate(bed,stones,x+.241*width*Math.cos(angle),z+.241*width*Math.sin(angle),legacy)
+    if(top<h-.409*width || top>h+.235*width) cliff=true
+    rim=Math.max(rim,top)
+  }
+  return {h,rim,cliff}
+}
+
+// A small change in radius can displace a colony several metres
+// down a cliff. When a base straddles that break, look for
+// the previous stratum within the width of the foot. Keep the survey
+// station in place and move the solid, skeleton and tissue together.
+function grip(bed:Bed,near:Ledge[],x:number,z:number,base:number,high:boolean,exclude?:PlantFilter) {
+  const centre=ledgeHeight(bed,near,x,z,base,!high)
+  const home={x,z,...centre}
+  if(!near.length || (!high && !centre.cliff)) return home
+  const layer=substrate(bed,near,x,z,true)
+  const delta=layer-centre.h
+  if(Math.abs(delta)<.317*base) return home
+  let best=home,cost=Math.abs(delta)
+  const reach=Math.min(.234*base,.241)
+  for(const a of near) {
+    const dx=a.x-x,dz=a.z-z
+    const d=Math.hypot(dx,dz)
+    if(d<.364*a.size || d>1.5*a.size+reach) continue
+    for(let i=1;i<=6;i++) {
+      const shift=reach*i/6,k=Math.sign(delta)*shift/d
+      const u=x+dx*k,v=z+dz*k
+      const h=substrate(bed,near,u,v)
+      const loss=Math.abs(layer-h)+.72*shift
+      if(loss>=cost || exclude?.(vec(u,h,v))) continue
+      best={x:u,z:v,...ledgeHeight(bed,near,u,v,base,!high)}
+      cost=loss
+    }
+  }
+  return best
+}
+
+function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:PlantFilter) {
   const {p:{x,y,z},size,model,phase}=source
   const high=y>bed(x,z)+.2*size
   const broad=model==='antler' || model==='violet' || model==='ember'
   const width=model==='fan'?.64:model==='sponge'?1.09:model==='lobe'?1.18:1.
   const base=size*width*(.95+.171*Math.sin(3.185*phase))
   const near=stones.filter(a=>(a.x-x)**2+(a.z-z)**2<(a.size*1.5+.25*base)**2)
-  const old=surveyed?near.filter(channel):near
-  if(surveyed && !high && old.some(a=>(a.x-x)**2+(a.z-z)**2<(a.size*.416+size*.17)**2)) return
-  const h=substrate(bed,old,x,z)
-  let rim=h,cliff=false
-  if(!high) for(let i=0;i<8;i++) {
-    const angle=i*TAU/8
-    const top=substrate(bed,old,x+.241*base*Math.cos(angle),z+.241*base*Math.sin(angle))
-    if(top<h-.409*base || top>h+.235*base) {
-      if(surveyed) return
-      cliff=true
-    }
-    rim=Math.max(rim,top)
-  }
   const tube=model==='sponge'
   const buried=(model==='fan'?.008:tube?.032:.051)*size
-  const stock=h+Math.max(0,rim-h-(tube?.034:.133)*base)
-  if(surveyed && stock-buried+size*1.09>-.52) return
-  const station=surveyed?vec(x,stock-buried,z):source.p
-  // A narrow foot can grip a steep lip. Broad open beds expose more of
-  // the older skeleton. Keep the visible colony and solid on one axis.
-  const top=surveyed && near.length!==old.length?substrate(bed,near,x,z):h
+  const shoulder=(tube?.034:.133)*base
+  let station=source.p
+  if(surveyed) {
+    const old=near.filter(channel)
+    if(!high && old.some(a=>(a.x-x)**2+(a.z-z)**2<(a.size*.416+size*.17)**2)) return
+    const {h,rim,cliff}=ledgeHeight(bed,old,x,z,base,!high,true)
+    const stock=h+Math.max(0,rim-h-shoulder)
+    if(cliff || stock-buried+size*1.09>-.52) return
+    station=vec(x,stock-buried,z)
+  }
+  // Refit the living tissue and its mineral foot to the visible stone.
+  const {x:u,z:v,h:top,rim,cliff}=grip(bed,near,x,z,base,high,exclude)
+  const stock=Math.max(top,rim-shoulder)
   const widthAtBed=base*(cliff?.723:broad?1.362:1)
   const rise=high || top>y+.184*size ? 0 : widthAtBed*(.143+.042*Math.sin(phase*2.077)+(broad?.013:0))
-  const cap=Math.max(top+rise,cliff?h+.047*base:stock)
-  const root=vec(x,cap-buried,z)
+  const cap=Math.max(top+rise,cliff?top+.047*base:stock)
+  const root=vec(u,cap-buried,v)
   const extent=Math.min(size,Math.max(.01,(-.52-root.y)/1.11))
   const pad=Math.min(widthAtBed,extent*1.68)
   const foot={
-    p:vec(x,cap-.013*pad,z),size:pad,yaw:source.yaw+phase,pitch:0,phase,tone:source.tone,
+    p:vec(u,cap-.013*pad,v),size:pad,yaw:source.yaw+phase,pitch:0,phase,tone:source.tone,
     model:phase<2.38?'rubble':phase<4.17?'spur':'talus',
   } as const
+  // Where the new skin runs higher, a little more of the buried
+  // stem can stay inside the mineral foot without moving the crown.
+  if(surveyed && top>y+.184*size && station.y<root.y)
+    root.y=Math.min(root.y,Math.max(station.y,foot.p.y-.081*pad))
   const tissue={...source,p:root,size:extent}
   return {...source,p:station,foot,tissue}
 }
@@ -94,7 +134,8 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean) {
 // water, steep edges and areas already occupied by a high ledge.
 function skirting(a:Plant,bed:Bed,near:Ledge[],pieces:Instance[],solids:Solid[],exclude?:PlantFilter) {
   if(!a.foot || a.size<.81) return
-  const {p:{x,z},phase}=a
+  const {x,z}=a.foot.p
+  const {phase}=a
   const rng=random(419+phase*1e7)
   const width=a.foot.size
   // Adjacent colonies share a bedding direction. Most fragments
@@ -129,7 +170,8 @@ function skirting(a:Plant,bed:Bed,near:Ledge[],pieces:Instance[],solids:Solid[],
 // seam. Breakage is independent of the population's random stream.
 function debris(source:Plant,bed:Bed,stones:Ledge[],solids:Solid[],exclude?:PlantFilter):Instance[]|undefined {
   const rock=source.model==='boulder'
-  const {size,p,phase}=source
+  const {size,phase}=source
+  const p=source.tissue?.p??source.p
   if(size<.61 || (!rock && !source.foot)) return
   const rng=random(phase*1e8)
   const n=Math.floor((rock?13:2)+size*(rock?9:5)*rng())
@@ -176,7 +218,7 @@ export function settle(input:Garden,bed:Bed,stones:Ledge[],exclude?:PlantFilter,
       }
       continue
     }
-    const a=footing(raw,bed,stones,opening && channel(raw.p))
+    const a=footing(raw,bed,stones,opening && channel(raw.p),exclude)
     if(!a) continue
     items.push({...a,debris:debris(a,bed,stones,solids,exclude)})
     hi=Math.max(hi,a.tissue.p.y+1.6*a.tissue.size)

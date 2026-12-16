@@ -55,8 +55,9 @@ export class Batches {
     // cross section once a width can occupy several pixels.
     const blades=model==='eelgrass'||model==='ribbon'
     const scroll=model==='duskScroll'||model==='roseScroll'||model==='ochreScroll'
-    const near=blades?213:scroll?197:82
-    const middle=blades?47:scroll?48:25
+    const ledge=model==='crest'||model==='lip'||model==='knoll'
+    const near=blades?213:scroll?197:ledge?171:82
+    const middle=blades?47:scroll?48:ledge?37:25
     const lod = !inView ? 2 : pixels>near ? 0 : pixels>middle ? 1 : 2
     const id = model+lod
     let group = this.groups.get(id)
