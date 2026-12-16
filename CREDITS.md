@@ -797,3 +797,8 @@ and [volume attenuation](https://github.com/KhronosGroup/glTF/tree/main/extensio
 and the Three.js [physical material documentation](https://threejs.org/docs/pages/MeshPhysicalMaterial.html).
 Technical reading only. No specification text, example models, images
 or sample shader code are distributed from these references.
+
+The Corning Museum of Glass [lehr entry](https://allaboutglass.cmog.org/definition/lehr)
+and the City of Alexandria's [Virginia Glass Company site report, volume 1](https://media.alexandriava.gov/docs-archives/historic/info/archaeology/sitereportpfanstiehlvirginiaglasscoax181.pdf)
+informed the distinction between controlled heat treatment and later
+inspection. Treat both as rights reserved. No text, plan or image was imported.
