@@ -4,6 +4,7 @@ import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { seagrass } from './seagrass.ts'
 import { breccia } from './breccia.ts'
+import { pavement } from './pavement.ts'
 import { carbonate } from './carbonate.ts'
 import { stoneSeeds } from '../world/limestone.ts'
 import { karst } from './karst.ts'
@@ -138,6 +139,9 @@ function bells(lod: number) {
 
 export const garden = {
   ...grains,
+  marl: (lod:number)=>pavement(lod,491),
+  spar: (lod:number)=>pavement(lod,812),
+  ledge: (lod:number)=>pavement(lod,237),
   hash: (lod:number)=>breccia(lod,238),
   chip: (lod:number)=>breccia(lod,685),
   gravel: (lod:number)=>breccia(lod,633),

@@ -23,7 +23,10 @@ export function gardenSubjects(eye:Vec,plants:Plant[],samples:Sample[]) {
   const items:Subject[]=[],roots:Plant[]=[]
   for(const a of plants) {
     if(forestPlant(a)) roots.push(a)
-    else items.push({p:offset(a.p,0,a.size*.35,0),subject:a.model,size:a.size})
+    else {
+      const host=a.tissue??a
+      items.push({p:offset(host.p,0,host.size*.35,0),subject:host.model,size:host.size})
+    }
   }
   for(const hit of samples) {
     const p=add(eye,hit.offset)

@@ -6,12 +6,16 @@ import { crowdedSites, ledgePatch } from './understory.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
 import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
-import { boundary, scrollSlope } from './colonies.ts'
+import { boundary, rooted, scrollSlope } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
 
 export interface Plant extends Instance {
   priority: number
   fixed: boolean
+  // The survey point is stable. Tissue and its bound can sit higher
+  // where the supporting crest reaches through the loose bed.
+  tissue?: Instance & {fixed:boolean}
+  recruits?: boolean
   understory?: ReturnType<typeof ledgePatch>
   foot?: Instance
   debris?: Instance[]
@@ -53,6 +57,10 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       size*=1.-.79*water.stress
     }
     const plant:Plant={model,p,size,yaw,phase,tone,priority,pitch:0,fixed}
+    if(model==='boulder' && p.y> -35 && size>=.63) {
+      const h=habitat(seed,p.x,p.z,p.y)
+      plant.recruits=h.reef>.29 && h.stress<.5
+    }
     const tilt=scrollSlope(plant,bed)
     if(tilt!==undefined) {
       plant.pitch=tilt
@@ -197,12 +205,15 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
     drafts.set(key,candidate)
     return candidate
   }
-  let stones:ReturnType<typeof ledges>|undefined
   function tile(x:number,z:number) {
     let garden=lookup(x,z)
-    if((x===-1 || x===0) && (z===-1 || z===0)) {
-      stones??=ledges([lookup(-1,-1),lookup(-1,0),lookup(0,-1),lookup(0,0)])
-      garden=settle(garden,bed,stones)
+    if(garden.items.some(a=>a.recruits || rooted(a))) {
+      const plots:Garden[]=[]
+      for(let a=x-1;a<=x+1;a++) for(let b=z-1;b<=z+1;b++) plots.push(lookup(a,b))
+      // A tuft can cross a tile boundary. Its owner determined whether the
+      // original survey adjusted it, even if the shoot now lies inside.
+      const opening=(x===-1 || x===0) && (z===-1 || z===0)
+      garden=settle(garden,bed,ledges(plots),excluded,opening)
     }
     if(garden.items.some(a=>a.understory)) garden={...garden,crowded:crowdedSites(garden,lookup)}
     const hidden=new Set<Vec>()
@@ -214,7 +225,7 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
     return {...garden,items:garden.items.filter(o=>!hidden.has(o.p)),
       solids:garden.solids.filter(o=>!hidden.has(o.p))}
   }
-  return {tile,clear:()=>{drafts.clear();stones=undefined}}
+  return {tile,clear:()=>drafts.clear()}
 }
 
 export function growTile(seed:number,bed:Bed,x:number,z:number,excluded?:PlantFilter) {

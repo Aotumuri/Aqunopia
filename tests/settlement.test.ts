@@ -52,26 +52,34 @@ test('opposite tile visits agree on foundations, loose fragments and solid ancho
     const cells=[[-1,-1],[-1,0],[0,-1],[0,0]]
     const plots=cells.map(([x,z])=>first.tile(x,z))
     const reverse=[...cells].reverse().map(([x,z])=>second.tile(x,z)).reverse()
-    const rocks=ledges(plots)
+    const rocks=ledges(Array.from({length:16},(_,i)=>first.tile(i%4-2,Math.floor(i/4)-2)))
     let anchors=0,fragments=0,elevated=0
     for(const [i,g] of plots.entries()) {
       assert.deepEqual(g,reverse[i])
       for(const a of g.items) {
         for(const chip of a.debris??[]) {
+          if(chip.model==='marl' || chip.model==='spar' || chip.model==='ledge') {
+            assert(Math.abs(chip.p.y-.009*chip.size-bed(chip.p.x,chip.p.z))<1e-7)
+            const plate=g.solids.find(s=>s.p===chip.p)
+            assert(plate && plate.form==='hull')
+            continue
+          }
           const y=substrate(bed,rocks,chip.p.x,chip.p.z)
           assert(Math.abs(chip.p.y+.031*chip.size-y)<1e-7)
           fragments++
         }
         if(!rooted(a)) continue
         anchors++
-        const {foot}=a
-        assert(foot)
+        const {foot,tissue}=a
+        assert(foot && tissue)
+        assert.equal(tissue.p.x,a.p.x)
+        assert.equal(tissue.p.z,a.p.z)
         const y=substrate(bed,rocks,a.p.x,a.p.z)
         if(y-bed(a.p.x,a.p.z)>.075) elevated++
         const height=(foot.p.y-y)/foot.size
         assert(height>=-.014 && height<.19)
-        assert(Math.abs(foot.p.y-a.p.y)<.09*foot.size)
-        const hull=g.solids.filter(s=>s.p===a.p)
+        assert(Math.abs(foot.p.y-tissue.p.y)<.09*foot.size)
+        const hull=g.solids.filter(s=>s.p===tissue.p)
         assert.deepEqual(hull,boundary(a)?[boundary(a)]:[])
       }
     }

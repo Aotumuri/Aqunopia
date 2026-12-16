@@ -47,7 +47,7 @@ export class Grove {
         const stone=core(item)
         if(stone) rocks.push(stone)
       }
-      this.tiles.set(k,{garden,rocks,mid,radius,release:this.obstacles.include(garden.solids)})
+      this.tiles.set(k,{garden,rocks,mid,radius,release:this.obstacles.include(garden.solids,true)})
       if (d>41) break
     }
     for (const [k,cell] of this.tiles) if (Math.hypot(cell.mid.x-eye.x,cell.mid.z-eye.z)>110) {
@@ -66,8 +66,9 @@ export class Grove {
         const garden=this.tiles.get(x+','+z)?.garden??this.grow.tile(x,z)
         for(const a of garden.items) {
           if(a.size<.48 || !['antler','ember','violet'].includes(a.model)) continue
-          const top=boundary(a)?.r.y??a.size*.71
-          const p=vec(a.p.x,a.p.y+top+.77,a.p.z)
+          const host=a.tissue??a
+          const top=boundary(a)?.r.y??host.size*.71
+          const p=vec(host.p.x,host.p.y+top+.77,host.p.z)
           const d=dist2(home,p)
           if(d>range*range || p.y> -1.74 || p.y< -20 || p.y<this.bed(p.x,p.z)+.94) continue
           const cost=d-6*Math.min(a.size,1.8)+(a.model==='violet'?5:0)
@@ -103,7 +104,8 @@ export class Grove {
     for (const {mid,radius,garden} of this.tiles.values()) {
       if (!garden.items.length || !(r.visible(mid,radius) || r.casts(mid,radius))) continue
       for (const plant of garden.items) {
-        const d2 = dist2(r.eye,plant.p)
+        const host=plant.tissue??plant
+        const d2 = dist2(r.eye,host.p)
         if(plant.understory) {
           if(d2<49*49) outgrowth(r,plant.understory,plant.priority>quality.density,garden.crowded)
           continue
@@ -122,9 +124,9 @@ export class Grove {
         }
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
-          fronds(r,plant,fade,growth,sparse) || colony(r,plant,fade*growth,d2)
+          fronds(r,plant,fade,growth,sparse) || colony(r,host,fade*growth,d2)
         if(!drawn) {
-          const item=shallowRock ? {...plant,model:outcrop(plant.p,plant.phase)} : smallGrowth(plant)
+          const item=shallowRock ? {...plant,model:outcrop(plant.p,plant.phase)} : smallGrowth(host)
           batches.add(item,fade*growth)
         }
         if (d2<324) this.nearest.push(plant)

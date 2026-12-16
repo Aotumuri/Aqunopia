@@ -29,7 +29,7 @@ export function contacts() {
 function stone(family,add) {
   for(let i=0;i<3;i++){
     const a=garden[family](i).vertices
-    for(let j=0;j<a.length;j+=STRIDE) if(a[j+9]===Mat.stone)
+    for(let j=0;j<a.length;j+=STRIDE) if(a[j+9]===Mat.stone || a[j+9]===Mat.carbonate)
       add(a[j],a[j+1],a[j+2])
   }
 }
@@ -90,7 +90,7 @@ export function sculpture(id,add) {
 export async function bake() {
   await MeshoptDecoder.ready
   const groups={}
-  for(const name of ['crest','lip','knoll']) {
+  for(const name of ['crest','lip','knoll','marl','spar','ledge']) {
     const shape=contacts()
     stone(name,shape.point)
     groups[name]=shape.extent()

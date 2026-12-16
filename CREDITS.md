@@ -623,3 +623,11 @@ lip and rib structure. The microscopic fragments and the larger
 valves occupy different scales. No third-party files or measured
 population parameters were imported. All deposited forms, erosion
 and pigmentation are generated from original models.
+
+The [Florida Museum's patch reef community](https://www.floridamuseum.ufl.edu/southflorida/habitats/corals/reef-communities/)
+and the USGS [underwater photograph on printed page 45](https://pubs.usgs.gov/pp/1011/report.pdf#page=55)
+informed the relationship between a living colony, older skeletons
+and sand. Consulted on 2026-12-16. The photographs and text are
+reference only. No third-party data from them is redistributed.
+The substrate, its eroded ledges, growth and relief use original geometry
+and the surface materials already credited here.

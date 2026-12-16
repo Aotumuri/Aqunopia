@@ -36,10 +36,8 @@ export function smallGrowth(item:Instance):Instance {
   return {...item,model:proxies[model],size}
 }
 
-function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
-
 export function outcrop(p:Vec,phase:number) {
-  if(!inShelf(p)) return 'limestone'
+  if(p.y<=-35) return 'limestone'
   return phase<2?'crest':phase<4?'lip':'knoll'
 }
 
@@ -58,7 +56,7 @@ export function scrollSlope(a:Plant,bed:Bed) {
 }
 
 export function rooted(plant:Plant) {
-  return inShelf(plant.p) && plant.model!=='basket' && !!morphs[plant.model]
+  return !inStand(plant.p) && plant.model!=='basket' && !!morphs[plant.model]
 }
 
 function family(model:string,phase:number) {
@@ -67,14 +65,14 @@ function family(model:string,phase:number) {
 }
 
 export function boundary(plant:Plant) {
-  const {model,p,size,yaw,phase}=plant
+  const {model,p,size,yaw,phase}=plant.tissue??plant
   if(model==='frost') return frozenBoundary(plant)
   if(model==='boulder') {
     const stone=outcrop(p,phase)
     if(stone!=='limestone') return envelope(p,profiles[stone],size,yaw)
   }
   const base=family(model,phase)
-  if(!base || (!plant.fixed && size<.74)) return
+  if(!base || (!plant.fixed && plant.size<.74)) return
   const variation=plant.fixed?1:1.085
   return envelope(p,profiles[fields[base]],size*expansion(base,p)*variation,yaw,plant.pitch)
 }
