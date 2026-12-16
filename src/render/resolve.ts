@@ -33,18 +33,23 @@ void main() {
   vec2 axis = vec2(-g.y,g.x) / (.0001+length(g)) * uPixel;
   vec3 along = (texture(uColor,p+.88*axis).rgb+texture(uColor,p-.88*axis).rgb)*.5;
   vec3 filtered = mix(c,along,.39*edge*uFilter);
-  float spike = smoothstep(.13,.42,abs(brightness(mid-c)));
-  c = mix(filtered,mid,.15*edge*uFilter+.29*spike);
   float z=eye(p);
+  float spike=abs(brightness(mid-c));
+  float fine=1.-smoothstep(1.25,3.7,z);
+  // Concentrated one-pixel glints change coverage at a small fraction
+  // of a pixel. Limit isolated extrema without blurring a linear ramp.
+  float fleck=smoothstep(.031,.147,spike)*fine;
+  c=mix(filtered,mid,.15*edge*uFilter+.23*smoothstep(.13,.42,spike)+.325*fleck);
   // Apply only to transmitted light, ahead of the water integral.
   float diameter=.026/(z*uPixel.y);
   if(z<44. && diameter>.51) {
-    float reach=smoothstep(.66,1.34,z)*(1.-smoothstep(8.,15.,z))*smoothstep(.51,.91,diameter);
+    float reach=(1.-smoothstep(8.,15.,z))*smoothstep(.51,.91,diameter);
     float narrow=reach<1.?localShade(p,z):0.;
     float broad=reach>0.?contact(p,z):0.;
     float fog=exp(-z*mix(.019,.119,uZone.w))*(1.-smoothstep(11.,44.,z));
     vec3 detailShade=vec3(.12,.101,.076)*narrow*smoothstep(.51,1.71,diameter);
-    c*=1.-mix(detailShade,vec3(.879,.776,.653)*broad,reach)*fog;
+    vec3 tint=vec3(.879,.776,.653)*mix(.562,1.,smoothstep(.37,1.14,z));
+    c*=1.-mix(detailShade,tint*broad,reach)*fog;
   }
   if(uScattering==2) c+=(1.-c)*shaftProfile(p,surface.a);
   else if(uScattering>0) c+=(1.-c)*volumeLight(p,z);

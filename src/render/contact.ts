@@ -19,9 +19,12 @@ vec3 toSample(vec2 p,float z,vec3 view,vec2 steps) {
   float t=eye(q);
   return vec3(2.*uScale*(q-p)*t,0.)+view*(t-z);
 }
-vec3 tangentAt(vec2 p,float z,vec3 view,vec2 stepAxis) {
+vec3 tangentAt(vec2 p,float z,vec3 view,vec2 stepAxis,out float jump) {
   vec3 a=toSample(p,z,view,stepAxis);
   vec3 b=toSample(p,z,view,-stepAxis);
+  // A nearly linear slope has opposite changes in depth. A jump
+  // on one side can also mean partial MSAA coverage by a thin edge.
+  jump=abs(a.z+b.z);
   return abs(a.z)<abs(b.z)?a:-b;
 }
 // Separate the height of a low lip from the evidence that a neighbouring
@@ -46,39 +49,46 @@ vec4 face(vec3 a,vec3 b,vec3 n) {
   float visible=max(0.,1.-dot(foot,foot)*4.42);
   return vec4(foot+delta*(.119/max(.009,rise)),visible*visible*match);
 }
-float sector(vec2 p,float z,vec3 view,vec3 n,vec2 dir,float radius,float bias) {
+float sector(vec2 p,float z,vec3 view,vec3 n,vec2 dir,float radius,float bias,float metric) {
   vec3 y=toSample(p,z,view,round(dir*max(3.,radius*.726)));
   vec3 w=toSample(p,z,view,round(dir*radius));
   // Reproject a point 119 mm up the predicted face. Look for a nearby
   // feature there before trusting the fit across a possible water gap.
-  vec4 fit=face(y,w,n);
+  vec4 fit=face(y*metric,w*metric,n);
   vec2 stepNear=dir*max(2.,radius*.105);
-  if(fit.w>.003) stepNear=(fit.xy-view.xy*fit.z)*.5/(max(.1,z+fit.z)*uScale*uPixel);
-  vec3 x=toSample(p,z,view,round(stepNear));
-  vec2 a=elevation(x,n,bias),b=elevation(y,n,bias),c=elevation(w,n,bias);
+  if(fit.w>.003) stepNear=(fit.xy-view.xy*fit.z)*.5/(max(.1,z*metric+fit.z)*uScale*uPixel);
+  vec3 x=toSample(p,z,view,round(stepNear))*metric;
+  vec2 a=elevation(x,n,bias),b=elevation(y*metric,n,bias),c=elevation(w*metric,n,bias);
+  vec3 middle=toSample(p,z,view,round(dir*max(2.,radius*.346)))*metric;
+  vec2 m=elevation(middle,n,bias);
   float support=max(min(a.y,b.y),min(b.y,c.y));
-  float single=max(max(.186*a.x,.247*b.x),.61*c.x);
-  float low=mix(single,.91*max(a.x,max(b.x,c.x)),support);
+  float single=max(max(.147*a.x,.173*b.x),max(.51*c.x,.222*m.x));
+  float low=mix(single,.91*max(max(a.x,m.x),max(b.x,c.x)),support);
   float anchor=smoothstep(.002,.031,dot(x,n))*(1.-smoothstep(.145,.246,dot(x,x)));
   return max(low,fit.w*anchor);
 }
 float contact(vec2 p,float z) {
   vec3 view=vec3((2.*p-1.)*uScale,1.);
-  vec3 dx=tangentAt(p,z,view,vec2(1.,0.));
-  vec3 dy=tangentAt(p,z,view,vec2(0.,1.));
+  float left,down;
+  vec3 dx=tangentAt(p,z,view,vec2(1.,0.),left);
+  vec3 dy=tangentAt(p,z,view,vec2(0.,1.),down);
   vec3 axis=cross(dy,dx);
   float valid=dot(axis,axis);
   if(valid<1.e-16) return 0.;
   vec3 n=axis*inversesqrt(valid);
-  float texel=2.*uPixel.y*uScale.y*z;
-  float radius=clamp(.422/texel,5.,247.);
+  // Bring the neighbourhood of a close receiver into the same units
+  // as the face fit. Reprojection still uses the original eye ray.
+  float metric=1./max(.088,mix(.451*z,1.,smoothstep(.37,1.25,z)));
+  float texel=2.*uPixel.y*uScale.y*z*metric;
+  float radius=max(.422/texel,5.);
   float bias=.00058+.049*texel;
   float total=0.;
   vec2 dir=vec2(.97993,.19937);
   for(int i=0;i<6;i++) {
-    total+=sector(p,z,view,n,dir,radius,bias);
+    total+=sector(p,z,view,n,dir,radius,bias,metric);
     dir=dir*.5+vec2(-dir.y,dir.x)*.8660254;
   }
-  return total/6.;
+  float edge=smoothstep(1.5,7.81,max(left,down)*metric/texel);
+  return total*(1.-.662*edge)/6.;
 }
 `
