@@ -98,6 +98,7 @@ export function current(shader,u,solitary,blade=false) {
       vec3 delta=(instanceMatrix[3].xyz*rotation)+point*size;
       vec3 bend=vec3(0.);
       vec3 gradient=vec3(0.);
+      float stretch=1.;
       float rr=dot(delta,delta);
       const float reach2=${wake.radius2};
       if(rr<reach2) {
@@ -121,6 +122,13 @@ export function current(shader,u,solitary,blade=false) {
         float localDepth=-uEye.y-sqrt(reach2)-size*${bladeTurn.lever};
         float slack=max(localDepth,max(0.,-uEye.y-instanceMatrix[3].y-size));
         float lift=min(${wake.lift},slack/${wake.release})*spanwise;
+        ${solitary?'':`// Above an overhanging crown, ease the upward motion of a
+        // lower blade. Use one distance per shoot so neighbouring
+        // sockets share a field even on opposite sides of a bend.
+        float runner=smoothstep(${wake.across[0]},${wake.across[1]},length(instanceMatrix[3].xz)/size);
+        float ramp=clamp((delta.y+${wake.below})/${wake.depth},0.,1.);
+        float opening=runner*${wake.release}*lift*6./${wake.depth}*ramp*(1.-ramp);
+        lift*=mix(1.,ramp*ramp*(3.-2.*ramp),runner);`}
         // Pin the basal centimetres even when the observer is above them.
         // Use the same local attenuation in the inverse transpose.
         float level=clamp((h*size-.034)/1.47,0.,1.);
@@ -138,7 +146,7 @@ export function current(shader,u,solitary,blade=false) {
         float give=${support}+${1-support}*arc*arc*(3.-2.*arc);
         gradient*=give;
         gradient.xz+=weight*weight*flexible*(${1-support}*6./${span})*arc*(1.-arc)*separation/span;
-        flexible*=give;`:''}
+        flexible*=give;`:`stretch+=opening*weight*weight*flexible;`}
         point+=bend*(weight*weight*flexible/size);
       }
       ${blade?swivel(solitary):''}
@@ -150,10 +158,17 @@ export function current(shader,u,solitary,blade=false) {
     ${blade?curledNormal+swivelNormal:`
     mat3 cofactor=mat3(cross(tangentY,tangentZ),cross(tangentZ,tangentX),cross(tangentX,tangentY));
     objectNormal=cofactor*objectNormal;
-    objectNormal-=gradient*dot(objectNormal,bend)/(1.+dot(gradient,bend));
+    // Differentiate the height-sensitive lift as well as the radial
+    // falloff. The differential is diagonal plus an outer product.
+    // Apply the inverse transpose to normals and the forward map
+    // to the tangent, in the frame of the underlying current.
+    objectNormal.y/=stretch;
+    vec3 inverseSlope=gradient;
+    inverseSlope.y/=stretch;
+    objectNormal-=inverseSlope*dot(objectNormal,bend)/(1.+dot(inverseSlope,bend));
     #ifdef USE_TANGENT
       objectTangent=mat3(tangentX,tangentY,tangentZ)*objectTangent;
-      objectTangent+=bend*dot(gradient,objectTangent);
+      objectTangent=vec3(1.,stretch,1.)*objectTangent+bend*dot(gradient,objectTangent);
     #endif`}
   `)
 }

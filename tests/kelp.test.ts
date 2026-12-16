@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { load,T } from '../tools/skins.mjs'
-import { vec } from '../src/core/math.ts'
+import { vec,smooth } from '../src/core/math.ts'
 import { seedKey,naturalBed,OFFICIAL } from '../src/world/ocean.ts'
 import { ground } from '../src/world/ground.ts'
 import { Grove } from '../src/world/grove.ts'
@@ -147,8 +147,10 @@ test('offscreen tissue in a shaft of light casts without a colour or journal cop
 })
 
 test('the observer wake preserves local orientation throughout its falloff',()=>{
-  // The differential adds one outer product. Its determinant is
-  // 1 + dot(gradient, bend). Bound the negative part on each closed
+  // The differential adds one outer product to a diagonal stretch D.
+  // The determinant is det(D) * (1 + dot(gradient / D, bend)).
+  // Each diagonal term is at least one, so we can conservatively
+  // omit it from a bound on the negative part on each closed
   // interval, including the extra give with distance from a lone stipe.
   // The basal lift term is nonnegative, as is the vertical impulse.
   const n=64
@@ -166,6 +168,26 @@ test('the observer wake preserves local orientation throughout its falloff',()=>
         extra=w*w*slack*6/span*hi*(1-j/n)
       }
       assert(wake.release*(Math.hypot(1,wake.lift)*gradient+extra)<1)
+    }
+  }
+})
+
+test('the crown lift stays monotone, below its water allowance and differentiable',()=>{
+  const {across:[start,end],below,depth,lift,release}=branchingWake
+  assert(start>=0 && end>start && below>0 && depth>below)
+  for(const overhang of [0,start,(start+end)/2,end,1]) {
+    const runner=smooth(start,end,overhang)
+    for(const slack of [0,.15,.85]) {
+      const rise=Math.min(release*lift,slack)
+      const y=(h:number)=>rise*(1-runner+runner*smooth(-below,depth-below,h))
+      for(const h of [-1,-below,-below+.037,0,depth-below-.03,depth-below,1]) {
+        const r=Math.min(1,Math.max(0,(h+below)/depth))
+        const slope=runner*rise*6*r*(1-r)/depth
+        const step=.000001
+        const observed=(y(h+step)-y(h-step))/(2*step)
+        assert(slope>=0 && Math.abs(observed-slope)<.000003)
+        assert(y(h)>=0 && y(h)<=slack+1e-8)
+      }
     }
   }
 })

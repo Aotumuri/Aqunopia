@@ -59,6 +59,12 @@ export function swivel(strap) {
       vec3 bends=wave;
       bends.y+=bends.x;
       bends.z+=bends.y;
+      // A proximal contact can whip a distant tip. Include the free
+      // length of a blade in the resistance to both turns.
+      float lengthToTip=size*length(_tip.xyz-_hinge.xyz);
+      // A long buoyant crown tows the strap in its own direction
+      // in the swell. A deeper crown gives more to a broadside load.
+      ${strap?'float lee=smoothstep(1.5,3.5,-uEye.y-instanceMatrix[3].y-size*_hinge.y);':''}
       vec3 curr=vec3(0.);
       vec2 level=vec2(0.);
       float weight=0.,torque=0.;
@@ -73,10 +79,11 @@ export function swivel(strap) {
         float bearing=sqrt(${strap?'.082':'.104'}+r2);
         float side=dot(atPin.xz,vec2(lever.z,-lever.x))/bearing;
         // The longer straps trail towards the axis of their stipe.
-        ${strap?'side+=.335*sin(azimuth)+.074*cos(azimuth);':''}
+        ${strap?'side+=(.335*sin(azimuth)+.074*cos(azimuth))*(1.-.54*lee*smoothstep(.86,1.58,bearing));':''}
         float direction=side*inversesqrt(${strap?'.164':'.17'}+side*side+.009*r2);
-        float turn=min(${bladeTurn.angle},${strap?'1.058':'1.086'}/(.37+bearing));
-        float trim=tanh(${strap?'4.24*atPin.y':'2.44*closest.y'})*${strap?'.921':'.93'}/(.33+bearing);
+        float moment=max(${strap?'0.632':'0.774'}*lengthToTip,bearing);
+        float turn=min(${bladeTurn.angle},${strap?'1.058':'1.086'}/(.37+moment));
+        float trim=tanh(${strap?'2.815*atPin.y':'3.165*closest.y'})*${strap?'0.88':'1.082'}/(.33+moment);
         float w=mass*mass;
         level+=trim*w*w*lever.xz/bearing;
         torque+=turn*direction*w*w;
