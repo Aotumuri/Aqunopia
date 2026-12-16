@@ -785,3 +785,8 @@ redistribution. The waves, sky and light field are generated in code.
 All are sources of background knowledge. No photographs, measurements
 of a particular object, mesh extracts, scans or textures from these
 sources are used in the software.
+
+The photograph in [Large mirrors, slide 24, Pitch and polishing
+surfaces, Subaru Telescope teaching archive](https://subarutelescope.org/staff/guyon/15teaching.web/02AstrOptics2013.web/wdir.web/AstrOpt2013_10largemirrors.pdf#page=24)
+was viewed for the separation between working pads. Treat it as
+rights reserved. No photograph, diagram or slide content is included.
