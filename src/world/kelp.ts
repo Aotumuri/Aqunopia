@@ -1,3 +1,4 @@
+import { frondRange } from '../geometry/frond-range.ts'
 import { branchingWake, solitaryWake } from '../geometry/wake.ts'
 import { clamp, dist2, offset, smooth, sub, type Vec } from '../core/math.ts'
 import type { Renderer } from '../render/renderer.ts'
@@ -137,11 +138,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     const length=i===0?1:Math.min(1,.678+.307*maturity+spread)
     const scale=height*(runner?.987+.013*maturity:length)
     const family=runner?90:i%2===0?70:80
-    const h=clamp(-base.y/scale)
-    const arc=runner?.269:family===70?.307:.106
-    const sweep=scale*(.052*h+arc*smooth(.828,1,h))
-    const center=offset(root,Math.cos(yaw)*sweep,h*scale,-Math.sin(yaw)*sweep)
-    const distance=Math.sqrt(dist2(center,r.eye))
+    const distance=frondRange(base,scale,yaw,family)
     if(distance>reach+56 || !exposed(r,root,base,scale*fade,yaw,family)) continue
     // LOD is based on the width of a blade viewed from the nearest
     // point in the column, even when the holdfast lies far below.
@@ -150,7 +147,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     const warmth=Math.sin(a.phase+i*4.1)
     const tint=[a.tone*(1.07+.16*warmth),1.06*a.tone,.77+.23*warmth]
     requested=true
-    const ready=r.assets.plant(family+Math.max(level,limit),base,yaw,scale*fade,tint,true)
+    const ready=r.assets.plant(family+Math.max(level,distance<6?0:limit),base,yaw,scale*fade,tint,true)
     submitted||=ready
   }
   return submitted || !requested
