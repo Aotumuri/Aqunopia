@@ -554,3 +554,28 @@ were consulted on 2026-12-16 for the local order of transformations,
 attribute formats and loader support. Technical references only.
 All new template meshes, placements and code are original. No third-party
 examples, photographs or documentation are included.
+
+Reef wrasse and damselfish observation, 2026-12-16.
+D. J. Bray on [Thalassoma purpureum](https://fishesofaustralia.net.au/Home/species/288)
+and [Chromis viridis](https://fishesofaustralia.net.au/Home/species/329)
+in Fishes of Australia and the FishBase species accounts for
+[damselfish](https://www.fishbase.se/summary/Chromis-viridis.html) and
+[surge wrasse](https://www.fishbase.se/summary/Thalassoma-purpureum.html).
+The [surge wrasse photograph](https://fishesofaustralia.net.au/images/image/ThalassPurpur2JohnTurnbullFlickr..jpg)
+by John Turnbull is listed there as CC BY-NC-SA and is also the view
+in the [iNaturalist study](https://www.inaturalist.org/guide_taxa/1883550).
+The featured damselfish image by Erik Schlogl is listed as CC BY-NC.
+The [side view by Mark Rosenstein](https://fishesofaustralia.net.au/Images/Image/ChromisViridisMarkRosenstein2.jpg)
+is treated as all rights reserved. Photographs viewed for anatomical
+comparison only. A [Hawaiian identification guide in the NOAA repository](https://repository.library.noaa.gov/view/noaa/40569/noaa_40569_DS1.pdf#page=44)
+informed the comparison between adult colour phases. No rights assumed
+to its plates. No pixels, traces, silhouettes, palettes or maps taken
+from any source. All meshes and surface fields are original.
+
+Research on [wave exposure in Thalassoma](https://pmc.ncbi.nlm.nih.gov/articles/PMC5214093/),
+[wrasse fin deformation](https://pubmed.ncbi.nlm.nih.gov/12200403/),
+[rowing and flapping](https://pubmed.ncbi.nlm.nih.gov/21680385/),
+[paired fins in damselfishes](https://pmc.ncbi.nlm.nih.gov/articles/PMC9428928/)
+and [foraging in moving water](https://pmc.ncbi.nlm.nih.gov/articles/PMC12579945/)
+informed the independent motion studies. Reading only. No figures,
+datasets, text or recordings reproduced. Rights remain with the authors.
