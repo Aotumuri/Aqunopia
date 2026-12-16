@@ -16,6 +16,21 @@ export function ground(bed: Bed, reuse = true): Bed {
   }
 }
 
+// Bound the slope of both triangular faces in every cell touched by
+// the footprint. The maximum along any radial segment is no greater.
+export function gentle(bed:Bed,x:number,z:number,r:number,limit:number) {
+  const upper=(limit*STEP)**2
+  const right=Math.floor((x+r)/STEP),back=Math.floor((z+r)/STEP)
+  for(let i=Math.floor((x-r)/STEP);i<=right;i++)
+    for(let j=Math.floor((z-r)/STEP);j<=back;j++){
+      const u=i*STEP,v=j*STEP
+      const a=bed(u,v),b=bed(u+STEP,v+STEP)
+      const c=bed(u+STEP,v),d=bed(u,v+STEP)
+      if((a-c)**2+(b-c)**2>upper || (a-d)**2+(b-d)**2>upper) return false
+    }
+  return true
+}
+
 function cached(bed: Bed) {
   const n = 128, size = n * n
   const keyX = new Float64Array(size).fill(NaN)

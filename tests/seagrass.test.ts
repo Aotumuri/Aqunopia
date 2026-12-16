@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Mat, STRIDE } from '../src/geometry/mesh.ts'
 import { seagrass } from '../src/geometry/seagrass.ts'
-import { ground } from '../src/world/ground.ts'
+import { gentle, ground } from '../src/world/ground.ts'
 import { nursery } from '../src/world/garden.ts'
 import { naturalBed, seedKey } from '../src/world/ocean.ts'
 
@@ -17,6 +17,7 @@ function roots(lod:number,tape:boolean) {
     if(v[k+11]===0 && (v[k+10]===0||v[k+10]===1)) {
       const x=v[k],y=v[k+1],z=v[k+2]
       assert(Math.hypot(x-(pivot%1024/1024-.5),z-(Math.floor(pivot/1024)/1024-.5))<.024)
+      assert(y<-.94 && Math.hypot(x,z)<=.28)
       points.push({x,y,z,pivot,salt})
     }
   }
@@ -33,10 +34,20 @@ test('narrow and broad leaves keep the same packed root and motion phase at dist
   }
 })
 
+test('a drop on either half of an adjacent cell can expose a lower sheath',()=>{
+  const origin=-(2**33)
+  for(const [x,z] of [[.5,0],[0,.5],[.5,.5]]){
+    const floor=ground((a,b)=>a===origin+x && b===origin+z?-32:-30)
+    assert(!gentle(floor,origin-.04,origin-.04,.1,3))
+    assert(gentle(floor,origin-.31,origin-.31,.08,3))
+  }
+})
+
 test('both edges of the sheath reach the sloping bed in different seas',()=>{
   let clumps=0
   const stems=[0,1,2].map(lod=>({eelgrass:roots(lod,false),ribbon:roots(lod,true)}))
-  for(const name of ['Aqunopia','Kuroshio','12345','Bora']) {
+  // Include cliffs on the cold shelves and at the lip of the first basin.
+  for(const name of ['Aqunopia','Kuroshio','12345','Bora','Littoral','Kale','Tide','白波']) {
     const key=seedKey(name), bed=ground(naturalBed(key)), field=nursery(key,bed)
     for(let a=-4;a<=4;a++) for(let b=-4;b<=4;b++) {
       for(const {model,p,understory,size,yaw} of field.tile(a,b).items) {

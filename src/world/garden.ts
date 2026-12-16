@@ -1,6 +1,7 @@
 import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
+import { gentle } from './ground.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
 import { crowdedSites, ledgePatch } from './understory.ts'
 import { anchorSize, forestPlant, frondLength } from './kelp.ts'
@@ -218,6 +219,11 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
     if(garden.items.some(a=>a.understory)) garden={...garden,crowded:crowdedSites(garden,lookup)}
     const hidden=new Set<Vec>()
     for(const p of garden.items) {
+      // Each sheath sinks .941 shoot lengths, at most .28 off axis.
+      // Suppress exposed grass on cliffs even at partial growth. Keep
+      // original candidates and neighbours independent of this check.
+      if(!p.understory && (p.model==='ribbon' || p.model==='eelgrass') &&
+        !gentle(bed,p.p.x,p.p.z,p.size*1.085*.28,3)) hidden.add(p.p)
       if(p.model==='bells' && (escarpment(p,bed) || sheltered(p,lookup))) hidden.add(p.p)
       if(p.model==='basket' && sheltered(p,lookup)) hidden.add(p.p)
     }
