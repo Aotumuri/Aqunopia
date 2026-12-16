@@ -4,8 +4,10 @@ import type { Host } from './actions.ts'
 import { nameOf } from './names.ts'
 import { copyPoint } from './worlds.ts'
 
+export const coordinate=(v:number)=>v.toFixed(1).replace(/^-0\.0$/,'0.0')
+
 export function coordinates(n: {x:number,y:number,z:number}) {
-  return [n.x,n.y,n.z].map(v=>v.toFixed(1)).join('  /  ')
+  return [n.x,n.y,n.z].map(coordinate).join('  /  ')
 }
 
 export function observe(host: Host, picture?: string) {

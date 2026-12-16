@@ -52,6 +52,21 @@ test('a new map contains no cells behind the observer or behind the first wall',
   assert(!survey.visited(vec(0,-6,-110)))
 })
 
+test('a track at a cell boundary has the same visibility before and after a restore',()=>{
+  const survey=new Survey([])
+  const edge=vec(23.98,-24.01,48.001)
+  survey.mark(edge,0)
+  survey.mark(vec(24.02,-24,48),0)
+  survey.mark(edge,2)
+  const restored=new Survey(structuredClone(survey.samples))
+  restored.mark(edge,0)
+  restored.mark(edge,2)
+  assert.deepEqual(survey.samples,[[24,-24,48,0],[24,-24,48,2]])
+  assert.deepEqual(restored.samples,survey.samples)
+  assert.deepEqual(restored.visits,survey.visits)
+  assert.deepEqual(restored.known,survey.known)
+})
+
 test('local path search routes around a wall with navigable segments', () => {
   const sea = flat(), start=vec(0,-6,0), goal=vec(0,-6,-15)
   sea.obstacles.include([block(vec(0,-6,-7),vec(3,17,.12))])

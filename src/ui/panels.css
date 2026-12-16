@@ -72,7 +72,10 @@ details button { margin-top:9px }
 .swatch,.scale { display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ice) }
 .swatch::before { content:"";display:block;width:9px;height:9px;border-radius:50%;background:var(--mint) }
 .swatch+.swatch::before { background:#6dbee5 }
+.swatch:nth-child(3)::before { background:none;border:1.5px solid #f3f7ff }
 .scale { margin-left:auto }
+.readout { color:var(--mint);font-size:13px;font-variant-numeric:tabular-nums;white-space:pre-wrap }
+label.field[hidden] { display:none }
 .coords { flex-wrap:nowrap }
 .coords label { min-width:0;gap:7px }
 .coords label input { width:100% }

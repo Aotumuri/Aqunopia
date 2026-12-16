@@ -30,11 +30,13 @@ export class Survey {
   visited(p: Vec) { return this.visits.has(this.voxel(p)) }
 
   mark(p: Vec,kind: number) {
-    const k = key(p.x,p.y,p.z,kind)
+    // Deduplicate and register visits at the precision that survives a save.
+    const x=Math.round(p.x*10)/10, y=Math.round(p.y*10)/10, z=Math.round(p.z*10)/10
+    const k = key(x,y,z,kind)
     if(this.known.has(k)) return
     this.known.add(k)
-    if(!kind) this.visits.add(this.voxel(p))
-    this.samples.push([Math.round(p.x*10)/10,Math.round(p.y*10)/10,Math.round(p.z*10)/10,kind])
+    if(!kind) this.visits.add(this.voxel(vec(x,y,z)))
+    this.samples.push([x,y,z,kind])
   }
 
   // Only the first observed surface along an in-view ray goes on the chart.
