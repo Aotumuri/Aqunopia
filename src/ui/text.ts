@@ -15,6 +15,8 @@ const copy = {
   restore:['描画を再開','Restore view'], retry:['再試行','Retry'],
   failed:['読み込みに失敗しました。','Could not load this view.'],
   localOnly:['一時保存のみです。閉じる前にファイルへ書き出してください。','Temporary session. Export a file before closing.'],
+  previousPage:['前のページ','Previous page'], nextPage:['次のページ','Next page'],
+  exportFailed:['書き出しに失敗しました。元の記録は残っています。','Export failed. Your observations are still here.'],
   saveFailed:['保存できません。ファイルに書き出してください。','Could not save. Please export a file.'],
   error:['データを読み取れませんでした。','Unable to read the data.'],
   version:['この版では読み込めないデータです。','This version cannot read that data.'],

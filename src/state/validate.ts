@@ -3,6 +3,8 @@ import { PI, vec, type Vec } from '../core/math.ts'
 import { identifier, type Entry, type Reading, type Session } from './session.ts'
 
 export const FILE_LIMIT = 128 * 1024 * 1024
+export const NOTE_LIMIT=30000
+export const SAMPLE_LIMIT=2500000
 const maxTime = 1e10
 const idFormat = /^[a-f0-9]{32}$/
 const word = /^[a-zA-Z0-9_-]{1,48}$/
@@ -60,32 +62,43 @@ export function readSession(value: unknown, edition: number): Session {
   if (w.version!==GENERATION || w.format!==1 || w.edition!==edition) throw new Error('version')
   const seed = text(w.seed,96)
   if (!seed || seed.trim()!==seed || /[\x00-\x1f]/.test(seed)) fail()
-  const observations = list(w.observations,30000,note)
+  const observations = list(w.observations,NOTE_LIMIT,note)
   if (new Set(observations.map(n=>n.id)).size!==observations.length) fail()
   return { id:text(w.id,32,idFormat),format:1,version:GENERATION,edition,seed,time:number(w.time,0,maxTime),
     pose:{ p:location(a.p), yaw:number(a.yaw,-1e8,1e8), pitch:number(a.pitch,-PI/2,PI/2),
       speed:number(a.speed,.35,18),lamp:bool(a.lamp) },
-    observations, samples:list(w.samples,2500000,sample),
+    observations, samples:list(w.samples,SAMPLE_LIMIT,sample),
     alterations:deltas(w.alterations),stock:deltas(w.stock), target:w.target===null?null:location(w.target) }
 }
 
-export interface Archive {
-  world: Session
-  photos: Record<string,string>
+export type Picture=string|Blob
+export type Album=Record<string,Picture>
+
+export function checkImage(value:unknown) {
+  const image=text(value,8*1024*1024)
+  if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)) fail()
+  return image
 }
 
-// Imports are new copies. Even a valid file cannot alias an existing slot or image key.
-export function readArchive(raw: string, edition: number): Archive {
-  if (raw.length > FILE_LIMIT) fail()
-  const data = record(JSON.parse(raw))
-  const world = readSession(data.world,edition)
-  const source = record(data.photos), photos: Record<string,string> = {}
-  for (const note of world.observations) if (note.photo) {
-    const image = text(source[note.photo],8 * 1024 * 1024)
-    if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(image)) fail()
-    note.photo = identifier()
-    photos[note.photo] = image
+// Imported data must be independent of the original slot. Reuse one
+// fresh key for every reference to the same image within the copy.
+export function copyWorld(value:unknown,edition:number) {
+  const world=readSession(value,edition)
+  const copies=new Map<string,string>()
+  for(const n of world.observations) if(n.photo) {
+    const key=copies.get(n.photo)??identifier()
+    copies.set(n.photo,key)
+    n.photo=key
   }
-  world.id = identifier()
-  return { world,photos }
+  world.id=identifier()
+  return {world,copies}
+}
+
+export function readArchive(raw:string,edition:number) {
+  if(raw.length>FILE_LIMIT) fail()
+  const data=record(JSON.parse(raw))
+  const {world,copies}=copyWorld(data.world,edition)
+  const source=record(data.photos),photos:Record<string,string>={}
+  for(const [id,key] of copies) photos[key]=checkImage(source[id])
+  return {world,photos}
 }

@@ -579,3 +579,11 @@ Research on [wave exposure in Thalassoma](https://pmc.ncbi.nlm.nih.gov/articles/
 and [foraging in moving water](https://pmc.ncbi.nlm.nih.gov/articles/PMC12579945/)
 informed the independent motion studies. Reading only. No figures,
 datasets, text or recordings reproduced. Rights remain with the authors.
+
+## Local records
+
+MDN reference pages for [IndexedDB transactions](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction),
+[Blob slices](https://developer.mozilla.org/en-US/docs/Web/API/Blob/slice)
+and [UTF-8 decoding](https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/decode)
+informed the album implementation. API reference only. No code, prose
+or assets from the documentation are included.

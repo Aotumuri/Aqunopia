@@ -1,5 +1,6 @@
 import type { Dive } from '../explore/dive.ts'
 import type { Options, Session } from '../state/session.ts'
+import type { Album } from '../state/validate.ts'
 import type { Shelf } from '../state/store.ts'
 import type { Label,Translate } from './text.ts'
 
@@ -13,7 +14,7 @@ export interface Host {
   tr: Translate
   paused: boolean
   action: (key: Action)=>void
-  switchWorld: (world: Session, images?: Record<string,string>)=>Promise<void>
+  switchWorld: (world: Session, images?: Album)=>Promise<void>
   save: ()=>Promise<boolean>
   tell: (key: Label)=>void
   configure: ()=>void

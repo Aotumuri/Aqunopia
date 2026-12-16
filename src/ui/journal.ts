@@ -27,8 +27,10 @@ export function observe(host: Host, picture?: string) {
 async function showPhoto(host: Host,e: Entry,image: HTMLImageElement) {
   if(!e.photo) return
   try {
-    image.src=await host.shelf.photo(e.photo)
+    const data=await host.shelf.photo(e.photo)
+    if(!image.isConnected) return
     image.alt=e.alias||nameOf(e.subject,host.options)
+    image.src=data
   } catch { host.tell('error') }
 }
 
@@ -41,6 +43,7 @@ export function journal(host: Host, current?: Entry) {
   let filter:'notes'|'stars'|'photos'|'catalogue'='notes'
   function title(e:Entry) { return e.alias||nameOf(e.subject,options) }
 
+  let page=0
   function detail(e: Entry) {
     const back=button(tr('back'),list,'back','plain')
     root.replaceChildren(back)
@@ -49,12 +52,17 @@ export function journal(host: Host, current?: Entry) {
       photo.width=900
       photo.height=500
       root.append(photo)
-      void showPhoto(host,e,photo)
       const link=el('a','save-photo',tr('download'))
-      link.download='Aqunopia-'+e.id.slice(0,8)+'.jpg'
-      link.onclick=()=>{link.href=photo.src}
-      photo.onload=()=>{link.href=photo.src}
+      link.hidden=true
+      photo.onload=()=>{
+        const type=photo.src.slice('data:image/'.length,photo.src.indexOf(';'))
+        link.download='Aqunopia-'+e.id.slice(0,8)+'.'+(type==='jpeg'?'jpg':type)
+        link.href=photo.src
+        link.hidden=false
+      }
+      photo.onerror=()=>host.tell('error')
       root.append(link)
+      void showPhoto(host,e,photo)
     }
     const head=el('h2','long',nameOf(e.subject,options))
     const info=el('div','hint',coordinates(e.p)+'  ·  '+Math.floor(e.time/60)+' min')
@@ -82,14 +90,20 @@ export function journal(host: Host, current?: Entry) {
     const update=()=>{e.alias=name.value;e.text=memo.value}
     name.oninput=memo.oninput=update
     const exportNote=button(tr('data'),async()=>{
-      const note={seed:w.seed,version:w.version,entry:e,photo:e.photo?await host.shelf.photo(e.photo):undefined}
-      download('Aqunopia-observation.json',new Blob([JSON.stringify(note)],{type:'application/json'}))
+      try {
+        const note={seed:w.seed,version:w.version,entry:e,photo:e.photo?await host.shelf.photo(e.photo):undefined}
+        download('Aqunopia-observation.json',new Blob([JSON.stringify(note)],{type:'application/json'}))
+      } catch { host.tell('error') }
     })
     const remove=button(tr('delete'),()=>{
       const confirm=row(el('span','',tr('confirm')),button(tr('keep'),()=>detail(e)),
         button(tr('delete'),async()=>{
-          w.observations=w.observations.filter(n=>n.id!==e.id)
-          await host.save()
+          if(root.inert) return
+          update()
+          root.inert=true
+          try { await host.shelf.forget(w,e) }
+          catch { host.tell('saveFailed'); return }
+          finally { root.inert=false }
           list()
         },undefined,'danger'))
       remove.replaceWith(confirm)
@@ -105,6 +119,8 @@ export function journal(host: Host, current?: Entry) {
 
   function list() {
     const gallery=el('div','gallery')
+    const pager=row()
+    const size=24
     function results(){
       const used=new Set<string>()
       const query=search.value.trim().toLowerCase()
@@ -117,7 +133,22 @@ export function journal(host: Host, current?: Entry) {
       })
       gallery.replaceChildren()
       if(!found.length) gallery.append(el('p','hint',tr(w.observations.length?'noMatch':'empty')))
-      for(const e of found){
+      const count=Math.ceil(found.length/size)
+      page=Math.max(0,Math.min(count-1,page))
+      pager.hidden=count<2
+      if(count>=2) {
+        const move=(step:number)=>{
+          page+=step
+          results()
+          gallery.querySelector('button')?.focus()
+        }
+        const prev=button(tr('previousPage'),()=>move(-1))
+        const next=button(tr('nextPage'),()=>move(1))
+        prev.disabled=!page
+        next.disabled=page+1===count
+        pager.replaceChildren(prev,el('span','hint',(page+1)+' / '+count),next)
+      }
+      for(const e of found.slice(page*size,page*size+size)){
         const card=button((e.star?'★ ':'')+(filter==='catalogue'?nameOf(e.subject,options):title(e)),
           ()=>detail(e),e.photo?undefined:'marker','entry')
         card.append(el('small','hint',coordinates(e.p)))
@@ -135,6 +166,7 @@ export function journal(host: Host, current?: Entry) {
     const bar=row()
     for(const key of ['notes','photos','stars','catalogue'] as const){
       const b=button(tr(key),()=>{
+        page=0
         filter=key
         for(const item of bar.querySelectorAll('button')) item.setAttribute('aria-pressed',String(item===b))
         results()
@@ -142,9 +174,9 @@ export function journal(host: Host, current?: Entry) {
       b.setAttribute('aria-pressed',String(key===filter))
       bar.append(b)
     }
-    search.oninput=results
+    search.oninput=()=>{page=0;results()}
     root.replaceChildren(row(button(tr('record'),()=>detail(observe(host)),'pencil','primary')),
-      bar,field(tr('search'),search),gallery)
+      bar,field(tr('search'),search),gallery,pager)
     results()
     if(root.isConnected) search.focus()
   }

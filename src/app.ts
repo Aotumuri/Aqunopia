@@ -7,6 +7,7 @@ import { Soundscape } from './sound.ts'
 import { opening } from './state/open.ts'
 import { loadOptions, remember } from './state/preferences.ts'
 import type { Options, Session } from './state/session.ts'
+import type { Album } from './state/validate.ts'
 import { Shelf } from './state/store.ts'
 import type { Action, Host } from './ui/actions.ts'
 import { curtain, snapshot } from './ui/curtain.ts'
@@ -58,6 +59,8 @@ export class App implements Host {
 
   private bind() {
     this.dialog.addEventListener('close',()=>{
+      if(this.dialog.open) return
+      at('#content').replaceChildren()
       this.controls.clear()
       if(!this.blocked) {
         this.hud.update(performance.now(),true)
@@ -152,7 +155,7 @@ export class App implements Host {
     catch { this.tell('saveFailed'); return false }
   }
 
-  switchWorld=async(world: Session, images: Record<string,string>={})=>{
+  switchWorld=async(world: Session, images: Album={})=>{
     if(this.switching || this.blocked) return
     this.switching=true
     this.stop()

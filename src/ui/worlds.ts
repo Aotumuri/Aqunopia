@@ -1,6 +1,6 @@
 import { fresh, identifier, type Session } from '../state/session.ts'
 import { share } from '../state/share.ts'
-import { FILE_LIMIT, readArchive } from '../state/validate.ts'
+import { backup, importFile } from '../state/backup.ts'
 import { GENERATION, OFFICIAL } from '../world/ocean.ts'
 import type { Vec } from '../core/math.ts'
 import { at, button, download, el, field, row } from './dom.ts'
@@ -57,17 +57,18 @@ function actions(host: Host, w: Session) {
     const item=file.files?.[0]
     if(!item) return
     try {
-      if(item.size>FILE_LIMIT) throw new Error('size')
-      const {world,photos} = readArchive(await item.text(),shelf.edition)
+      const {world,photos}=await importFile(item,shelf.edition)
       await host.switchWorld(world,photos)
     } catch(e) { host.tell(e instanceof Error && e.message==='version'?'version':'error') }
     finally { file.value='' }
   }
   const save=button(tr('export'),async()=>{
     try {
-      const data = await shelf.archive(w)
-      download('Aqunopia-'+w.id.slice(0,8)+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))
-    } catch { host.tell('saveFailed') }
+      save.disabled=true
+      const file=await backup(w,id=>shelf.photo(id))
+      download('Aqunopia-'+w.id.slice(0,8)+'.json',file)
+    } catch { host.tell('exportFailed') }
+    finally { save.disabled=false }
   },'book')
   return row(save,button(tr('import'),()=>file.click(),'plus'),file)
 }

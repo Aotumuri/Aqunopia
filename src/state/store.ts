@@ -1,5 +1,5 @@
-import type { Session } from './session.ts'
-import { readSession, type Archive } from './validate.ts'
+import type { Entry, Session } from './session.ts'
+import { readSession, type Album, type Picture } from './validate.ts'
 
 export interface Slot { id: string, seed: string, time: number, date: number, count: number }
 
@@ -32,10 +32,43 @@ function complete(tx: IDBTransaction) {
   })
 }
 
+function keys(w:Session) {
+  const ids=new Set<string>()
+  for(const e of w.observations) if(e.photo) ids.add(e.photo)
+  return ids
+}
+
+// Run after the replacement slot has been queued. Only the images in
+// this explicit removal are eligible. A second reference in any world
+// protects the photo. Older slots have no index of their pictures.
+function reclaim(tx:IDBTransaction,ids:Set<string>) {
+  if(!ids.size) return
+  const scan=tx.objectStore('slots').openCursor()
+  scan.onsuccess=()=>{
+    const cursor=scan.result
+    if(!cursor) {
+      for(const id of ids) tx.objectStore('photos').delete(id)
+      return
+    }
+    const keep=(used:Iterable<string>)=>{
+      for(const id of used) ids.delete(id)
+      if(ids.size) cursor.continue()
+    }
+    if(Array.isArray(cursor.value.pictures)) keep(cursor.value.pictures)
+    else {
+      const load=tx.objectStore('worlds').get(cursor.primaryKey)
+      load.onsuccess=()=>{
+        if(!Array.isArray(load.result?.observations)) { tx.abort(); return }
+        keep(keys(load.result))
+      }
+    }
+  }
+}
+
 export class Shelf {
   edition: number
   db?: IDBDatabase
-  pending = new Map<string,string>()
+  pending = new Map<string,Picture>()
   fallback = new Map<string,Session>()
 
   constructor(edition: number) { this.edition = edition }
@@ -61,61 +94,92 @@ export class Shelf {
     return readSession(raw,this.edition)
   }
 
-  // enqueue everything before the first await. IDB clones the world at put()
-  // and commits the slot, records and new images in one transaction.
-  async save(w: Session, additions: Record<string,string> = {}) {
-    for (const [id,data] of Object.entries(additions)) this.pending.set(id,data)
-    if (!this.db) {
+  // A dialog can close and trigger an autosave while its deletion is
+  // waiting for disk. Never write the old list over a successful edit.
+  private edits=new Map<Session,Promise<void>>()
+
+  async save(w:Session,additions:Album={}) {
+    const edit=this.edits.get(w)
+    if(edit) await edit.catch(()=>{})
+    return this.persist(w,additions,new Set())
+  }
+
+  // Publish to the live session only after a successful transaction.
+  async forget(w:Session,entry:Entry) {
+    if(this.edits.has(w)) throw new Error('busy')
+    if(!w.observations.includes(entry)) return
+    const next={...w,observations:w.observations.filter(e=>e!==entry)}
+    const removed=new Set(entry.photo?[entry.photo]:[])
+    const edit=this.persist(next,{},removed).then(()=>{
+      const i=w.observations.indexOf(entry)
+      if(i>=0) w.observations.splice(i,1)
+    })
+    this.edits.set(w,edit)
+    try { await edit } finally { this.edits.delete(w) }
+  }
+
+  private prune(removed:Set<string>) {
+    if(!removed.size) return
+    if(!this.db) for(const world of this.fallback.values())
+      for(const id of keys(world)) removed.delete(id)
+    for(const id of removed) this.pending.delete(id)
+  }
+
+  private async persist(w:Session,additions:Album,removed:Set<string>) {
+    const pictures=keys(w)
+    if(!this.db) {
       this.fallback.set(w.id,structuredClone(w))
+      for(const id of pictures) if(Object.hasOwn(additions,id)) this.pending.set(id,additions[id])
+      this.prune(removed)
       return false
     }
-    const tx = this.db.transaction(['worlds','slots','photos'],'readwrite')
-    const written: string[] = []
+    const tx=this.db.transaction(['worlds','slots','photos'],'readwrite')
+    const written=new Map<string,Picture>()
     try {
       tx.objectStore('worlds').put(w,w.id)
-      tx.objectStore('slots').put(this.meta(w),w.id)
-      for (const n of w.observations) {
-        if (!n.photo || !this.pending.has(n.photo)) continue
-        tx.objectStore('photos').put(this.pending.get(n.photo),n.photo)
-        written.push(n.photo)
+      tx.objectStore('slots').put({...this.meta(w),pictures:[...pictures]},w.id)
+      for(const id of pictures) {
+        const data=Object.hasOwn(additions,id)?additions[id]:this.pending.get(id)
+        if(data===undefined) continue
+        tx.objectStore('photos').put(data,id)
+        written.set(id,data)
       }
+      reclaim(tx,removed)
     } catch(err) {
       tx.abort()
       throw err
     }
     await complete(tx)
-    for (const id of written) this.pending.delete(id)
+    for(const [id,data] of written) if(data===this.pending.get(id)) this.pending.delete(id)
+    this.prune(removed)
     return true
   }
 
   async photo(id: string) {
     const recent = this.pending.get(id)
-    if (recent) return recent
+    if (recent) return recent instanceof Blob?recent.text():recent
     if (!this.db) throw new Error('photo')
     const image = await request(this.db.transaction('photos').objectStore('photos').get(id))
+    if (image instanceof Blob) return image.text()
     if (typeof image!=='string') throw new Error('photo')
     return image
   }
 
-  async archive(w: Session): Promise<Archive> {
-    const world = structuredClone(w)
-    const photos: Record<string,string> = {}
-    await Promise.all(world.observations.map(async n=>{
-      if(n.photo) photos[n.photo] = await this.photo(n.photo)
-    }))
-    return { world, photos }
-  }
-
-  async remove(w: Session) {
-    if (!this.db) {
-      this.fallback.delete(w.id)
-      for(const e of w.observations) if(e.photo) this.pending.delete(e.photo)
-      return
+  async remove(w:Session) {
+    const removed=keys(w)
+    if(!this.db) this.fallback.delete(w.id)
+    else {
+      const tx=this.db.transaction(['worlds','slots','photos'],'readwrite')
+      try {
+        tx.objectStore('worlds').delete(w.id)
+        tx.objectStore('slots').delete(w.id)
+        reclaim(tx,removed)
+      } catch(err) {
+        tx.abort()
+        throw err
+      }
+      await complete(tx)
     }
-    const tx = this.db.transaction(['worlds','slots','photos'],'readwrite')
-    tx.objectStore('worlds').delete(w.id)
-    tx.objectStore('slots').delete(w.id)
-    for (const n of w.observations) if (n.photo) tx.objectStore('photos').delete(n.photo)
-    await complete(tx)
+    this.prune(removed)
   }
 }
