@@ -5,6 +5,7 @@ import { unobstructed, type WaterSpace } from '../world/solids.ts'
 import { advance, steer, type Animal, type Conditions } from './behavior.ts'
 import { initialPoint, MAX_LIFE, radius, ranges, type Nest, type Stock } from './habitats.ts'
 import { overlaps } from './contact.ts'
+import { encounter, represented } from './encounters.ts'
 import { breathe, feeding } from './sleeper.ts'
 import { intake } from './sail.ts'
 import { thrust } from './pectoral.ts'
@@ -179,18 +180,16 @@ export class Pelagic {
     this.sightings.length=0
     for (const a of this.animals) {
       const d = Math.sqrt(dist2(a.p,batches.r.eye))
-      const shy = gentle && (species[a.kind].manner==='hunt' || a.size>8)
+      const comfort = encounter(a,d,gentle)
       const reach = Math.min(batches.r.reach,37+54*a.size)
       const giant=a.kind==='veil',shark=a.kind==='sleeper',solid=giant||shark
-      if (d>reach || (!solid && population<1 && d>16 && a.phase>population*2*PI)) continue
+      if (d>reach || !represented(a,d,population)) continue
       const far = 1-smooth(reach*.64,reach,d)
       const enter = a.born<1 ? 1 : smooth(0,1.13,time-a.born)
-      const safe = shy ? smooth(.6+a.radius,5+a.radius,d) : smooth(.18,.39,d)
-      const factor = Math.min(far,enter,safe)
+      const factor = Math.min(far,enter,comfort,smooth(.18,.39,d))
       // A disc can span most of the view well before its center reaches
       // the observer. Fade through the water at its physical dimensions.
-      const presence=solid?Math.min(enter,1-smooth(.82*reach,reach,d),
-        shy?smooth(1.18*a.size,1.93*a.size,d):1):factor
+      const presence=solid?Math.min(enter,1-smooth(.82*reach,reach,d),comfort):factor
       if(presence<.002 || (!solid && factor<.02)) continue
       const yaw = PI/2-(a.attitude?.yaw??heading(a.velocity))
       const pitch = clamp(inclination(a.velocity),-.64,.64)

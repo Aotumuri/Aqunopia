@@ -38,6 +38,7 @@ export class Dive {
   layer?: Layer
   lifeDt = 0
   private gentle = false
+  private population = 1
 
   constructor(r: Renderer, world: Session, composition: Composition) {
     this.world = world
@@ -102,7 +103,8 @@ export class Dive {
     this.grove.update(p)
     const flow = this.layer?.flow(p) ?? vec()
     const drift = current(this.seed,p.x,p.z,p.y,t)
-    const command = pilot.mode ? pilot.tick({session:world,sea,survey,animals:life.animals,grove:this.grove,drift},dt)
+    const command = pilot.mode ? pilot.tick({session:world,sea,survey,animals:life.animals,
+      grove:this.grove,drift,gentle:options.gentle,population:options.tuning.population??this.population},dt)
       : manual(keys,world.pose,dt)
     const idle = command.speed===0 || dist2(command.direction,vec())<.001
     const natural = pilot.mode==='drift' ? drift : scale(drift,idle?.016:.081)
@@ -134,7 +136,8 @@ export class Dive {
     const shallows=quality.detail && water.cold<.49 && p.y> -44 && p.y-this.sea.floor(p.x,p.z)<9
     this.stream.draw(shallows?groups:undefined)
     this.grove.draw(groups,quality,world.time)
-    this.life.draw(groups,quality.population,options.gentle,world.time)
+    this.population=quality.population
+    this.life.draw(groups,this.population,options.gentle,world.time)
     this.layer?.draw(groups)
     groups.flush()
     r.end()

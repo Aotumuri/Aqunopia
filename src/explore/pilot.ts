@@ -1,5 +1,6 @@
 import { add, clamp, distance, ease, heading, inclination, length, lerp, look, madd, PI, scale, sub, turn, unit, vec, type Vec } from '../core/math.ts'
 import type { Animal } from '../life/behavior.ts'
+import { intimidating, represented } from '../life/encounters.ts'
 import type { Session } from '../state/session.ts'
 import { free, unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Command } from './motion.ts'
@@ -17,7 +18,13 @@ export interface PilotInput {
   survey: Survey
   drift: Vec
   animals: Animal[]
+  gentle?: boolean
+  population?: number
   grove?: { columns: (eye:Vec,reach?:number)=>Column[] }
+}
+
+function observable(input:PilotInput,a:Animal,distance:number) {
+  return !(input.gentle && intimidating(a)) && represented(a,distance,input.population??1)
 }
 
 export class Pilot {
@@ -77,7 +84,7 @@ export class Pilot {
       this.focus = undefined
       for (const a of animals) {
         const d = distance(a.p,p)
-        if(d<2 || d>31) continue
+        if(d<2 || d>31 || !observable(input,a,d)) continue
         const score = Math.min(3,a.size)*2 - Math.abs(d-7)*.22 - Math.abs(turn(yaw,heading(sub(a.p,p))))
         if(score>best && unobstructed(sea,p,a.p,.08)) { this.focus = a; best = score }
       }
@@ -138,6 +145,12 @@ export class Pilot {
 
   tick(input: PilotInput, dt:number): Command {
     const s = input.session
+    // A settings change can land between planning frames. Release the
+    // old sightline before turning the camera toward an obscured swimmer.
+    if(this.focus && !observable(input,this.focus,distance(this.focus.p,s.pose.p))) {
+      this.focus=this.goal=undefined
+      this.nextPlan=0
+    }
     if(s.time>=this.nextPlan) this.plan(input)
     if(!this.mode) return {direction:vec(),speed:0}
     this.direction=lerp(this.direction,this.aim,ease(3.5,dt))

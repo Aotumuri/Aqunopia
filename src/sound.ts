@@ -2,6 +2,7 @@ import { clamp, distance, dot, look, sub, TAU, type Vec } from './core/math.ts'
 import { random } from './core/random.ts'
 import type { SoundPoint } from './explore/layer.ts'
 import type { Animal } from './life/behavior.ts'
+import { encounter } from './life/encounters.ts'
 import type { Options } from './state/session.ts'
 import { sky, type Habitat } from './world/ocean.ts'
 
@@ -113,7 +114,8 @@ export class Soundscape {
       if(!options.voices || !a) { set(v.level.gain,0); return }
       const small = a.size<2
       const call = Math.cos(time*(small?.56:.184)+a.phase)
-      const gain = Math.max(0,call)**(small?38:7)*Math.exp(-distance(a.p,p)/32)
+      const range=distance(a.p,p)
+      const gain = Math.max(0,call)**(small?38:7)*Math.exp(-range/32)*encounter(a,range,options.gentle)
       set(v.level.gain,(small?.012:.057)*gain)
       set(v.pan.pan,balance(a.p))
       set(v.oscillator.frequency,(small?337:48)*(1.3+.36*Math.sin(time*.92+a.phase)))
