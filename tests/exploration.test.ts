@@ -1,14 +1,32 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { distance, vec } from '../src/core/math.ts'
+import { distance, heading, sub, vec } from '../src/core/math.ts'
 import { MAX, MIN, manual, Motion, shift } from '../src/explore/motion.ts'
 import { Pilot, type Mode } from '../src/explore/pilot.ts'
 import { detour } from '../src/explore/route.ts'
-import { Survey } from '../src/explore/survey.ts'
+import { Survey, viewSubject } from '../src/explore/survey.ts'
 import { fresh } from '../src/state/session.ts'
 import { block, free, Obstacles, unobstructed } from '../src/world/solids.ts'
 
 const flat = () => ({ surface:-.3, obstacles:new Obstacles(),floor:()=>-16 })
+
+test('a one-sided feature cannot be observed through thin substrate',()=>{
+  const sea=flat()
+  const face={p:vec(0,-4,0),subject:'sample',size:1.2,normal:vec(0,0,1)}
+  const {pose}=fresh(1)
+  const aim=(x:number,z:number)=>{
+    pose.p=vec(x,-4,z)
+    pose.yaw=heading(sub(face.p,pose.p))
+    pose.pitch=0
+    return viewSubject(pose,[face],sea)
+  }
+  assert.equal(aim(1,0),undefined)
+  sea.obstacles.include([block(vec(0,-4,-.14),vec(1,1,.07))])
+  assert.equal(aim(.5,2),face)
+  assert.equal(aim(.5,-2),undefined)
+  sea.obstacles.include([block(vec(0,-4,1.2),vec(.6,.6,.11))])
+  assert.equal(aim(.5,2),undefined)
+})
 
 test('manual diagonal travel respects the speed cap in all dimensions', () => {
   const motion = new Motion(), {pose} = fresh(1), sea = flat()

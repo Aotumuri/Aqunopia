@@ -3,7 +3,7 @@ import { recessed, type Support } from '../world/limestone.ts'
 import { unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Pose, Reading } from '../state/session.ts'
 
-export type Subject = { p: Vec, subject: string, size: number, support?:Support }
+export type Subject = { p: Vec, subject: string, size: number, support?:Support, normal?:Vec }
 
 const key = (x:number,y:number,z:number,kind:number) =>
   [Math.floor(x/2),Math.floor(y/2),Math.floor(z/2),kind].join('/')
@@ -76,7 +76,11 @@ export function viewSubject(pose: Pose,candidates: Iterable<Subject>,space: Wate
   for(const item of candidates) {
     const d2 = dist2(item.p,pose.p)
     if (d2>Math.min(52,12+item.size*18)**2 || d2<.04) continue
-    const aim = dot(axis,unit(sub(item.p,pose.p)))
+    // The near side of a large sample may lie entirely behind the
+    // substrate. Test the visible side before shortening the ray.
+    const to = sub(item.p,pose.p)
+    if(item.normal && dot(to,item.normal)>=0) continue
+    const aim = dot(axis,unit(to))
     const score = 1-aim+.000034*d2
     if(aim < .979 - Math.min(.07,item.size*item.size/d2*.33) || score>=best) continue
     const front = madd(item.p,unit(sub(pose.p,item.p)),Math.min(item.size*.64,Math.sqrt(d2)*.86))
