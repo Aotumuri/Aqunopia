@@ -825,3 +825,14 @@ and National Park Service, [Preservation Brief 15, p. 6](https://www.nps.gov/org
 informed the study of layered construction, repair and exposed
 reinforcement. Consulted 2026-12-17. Reading only. Treat the sources as
 rights reserved. No text, plan, image or measurements were imported.
+
+For the relationship between structural frames, a light covering
+and the scale of an interior, see the Zeppelin Museum
+[technology tour](https://www.zeppelin-museum.de/en/exhibitions/technical-tour)
+and the 1975 [Goodyear feasibility study, vol. II, p. 15](https://ntrs.nasa.gov/api/citations/19750023960/downloads/19750023960.pdf#page=31).
+The National Park Service [Dry Dock 1 study, figure B2](https://www.nps.gov/parkhistory/online_books/bost/dd1_hsr.pdf#page=47)
+informed the study of support and blocking. For fabric tears and the
+orientation of repairs see the Canadian Conservation Institute
+[Notes 13/10](https://www.canada.ca/en/conservation-institute/services/conservation-preservation-publications/canadian-conservation-institute-notes/stitches-textile-conservation.html).
+Technical reading on 2026-12-17. Treat these sources as rights reserved.
+No text, plans, images, dimensions or digital assets were imported.
