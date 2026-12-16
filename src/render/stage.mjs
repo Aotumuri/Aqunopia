@@ -99,6 +99,7 @@ export class Stage {
     const u=this.uniforms
     this.water=primitive(shader(backgroundVS,backgroundFS,u))
     const flow=this.flow=new DriftField()
+    u.uFocal={value:0}
     u.uKnots={value:flow.knots}
     u.uOrigin={value:flow.origin}
     u.uTransport={value:flow.transport}
@@ -106,7 +107,7 @@ export class Stage {
       uTravel:{value:new T.Vector3()},
       uPhase:{value:flow.phase},
       uDensities:{value:new Float32Array(2)},
-      uFocal:{value:0},uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
+      uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
     }
     this.dust=primitive(shader(dustVS,dustFS,{...u,...this.trails},{
       // Add particulate radiance without changing the covered path.
@@ -177,7 +178,7 @@ export class Stage {
     if(f.travel) travel.copy(f.travel)
     else travel.set(0,0,0)
     const spray=this.uniforms.uLunar.value.w>.001 && depth<21 ? base*2:0
-    this.trails.uFocal.value=height*.5/view.sy
+    this.uniforms.uFocal.value=height*.5/view.sy
     this.trails.uSurfaceCount.value=spray
     const extra=base*suspension(depth,silt,this.uniforms.uZone.value.w)
     this.trails.uDensities.value[0]=base
