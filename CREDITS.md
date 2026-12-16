@@ -686,3 +686,10 @@ The [UNCW yellow tube sponge guide](https://spongeguide.uncw.edu/species-list/fi
 also informed the earlier sponge study. All these sources are visual
 references only. No redistribution license is assumed. No source images, specimen
 data, models or scans from these works are packaged or traced.
+
+The original nearshore ripple fields also draw on the comparison of
+natural and experimental beds in [the MIT sediment transport study](https://taylorperron.org/research/sediment-transport/)
+and [Perron et al. (2018)](https://doi.org/10.1130/G45463.1).
+Viewed on 2026-12-16 for the shapes of split crests, terminations
+and channels. Reference only. No figures, source data or measurements
+are redistributed.
