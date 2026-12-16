@@ -126,9 +126,25 @@ def produce(folder,folded):
     publish(obj,folder,name,tissue,pigments(rims,cores,folded),limits,5.37,turf,tubes(columns))
 
 
+def stations(path):
+    """Keep the main stems and the first ring of buds before a glTF arrives."""
+    rows=['// From art/porifera.py. Foot, axis at half height, rim, radius and aperture in mm.']
+    for name,folded in [('sponge',True),('ochre',False)]:
+        *_,columns=colony(Random(248 if folded else 572),folded)
+        rows.append('export const '+name+'=[')
+        for c in columns:
+            values=(*c.foot,*c.axis(.5),*c.axis(1),c.r,c.open*c.r)
+            rows.append('  ['+','.join(str(round(t*1000)) for t in values)+'],')
+        rows.append('] as const')
+    path.write_text('\n'.join(rows)+'\n',encoding='utf-8')
+
+
 if __name__=='__main__':
     args=sys.argv[sys.argv.index('--')+1:]
-    for kind in args[1:] or ['sponge','ochre']:
-        if kind not in ('sponge','ochre'):
-            raise ValueError(kind)
-        produce(args[0],kind=='sponge')
+    if args[1:]==['stations']:
+        stations(Path(args[0]))
+    else:
+        for kind in args[1:] or ['sponge','ochre']:
+            if kind not in ('sponge','ochre'):
+                raise ValueError(kind)
+            produce(args[0],kind=='sponge')

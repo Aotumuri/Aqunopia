@@ -22,18 +22,21 @@ const morphs: Readonly<Record<string,readonly [number,Tint]>>={
   violet:[240,[.906,1.038,1.194]],
 }
 
-export function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
-
-export function smallGrowth(model:string,p:Vec) {
-  if(!inShelf(p) && !inStand(p)) return model
-  if(model==='fan') return 'plume'
-  if(inStand(p)) {
-    if(model==='indigo') return 'duskScroll'
-    if(model==='peony') return 'roseScroll'
-    if(model==='gold') return 'ochreScroll'
-  }
-  return model==='antler'?'fork':model==='ember'?'table':model==='violet'?'domes':model
+const proxies:Readonly<Record<string,string>>={
+  fan:'plume',antler:'fork',ember:'table',violet:'domes',
+  indigo:'duskScroll',peony:'roseScroll',gold:'ochreScroll',
 }
+
+export function smallGrowth(item:Instance):Instance {
+  const {model,p,phase}=item
+  const id=family(model,phase)
+  if(id===210) return {...item,model:'ochre'}
+  if(!proxies[model]) return item
+  const size=id===40?item.size*(expansion(40,p)/.986):item.size
+  return {...item,model:proxies[model],size}
+}
+
+function inShelf(p:Vec) { return p.x*p.x+p.z*p.z<32*32 }
 
 export function outcrop(p:Vec,phase:number) {
   if(!inShelf(p)) return 'limestone'
@@ -43,7 +46,7 @@ export function outcrop(p:Vec,phase:number) {
 const fields:Record<number,keyof typeof profiles>={
   10:'branch',230:'table',240:'digits',20:'fan',30:'sponge',210:'ochre',40:'whorl',50:'lobe',140:'basket',
 }
-const expansion=(base:number,p:Vec)=>base===40 ? (inShelf(p)?1.27:.986) : 1
+const expansion=(base:number,p:Vec)=>base===40 ? (inStand(p)?.986:1.27) : 1
 
 // The exposed part of the scroll grows toward the light, so turn its
 // axis part way to the local surface normal. Keep survey positions fixed.
@@ -66,7 +69,6 @@ function family(model:string,phase:number) {
 export function boundary(plant:Plant) {
   const {model,p,size,yaw,phase}=plant
   if(model==='frost') return frozenBoundary(plant)
-  if(model!=='basket' && !inShelf(p) && !inStand(p)) return
   if(model==='boulder') {
     const stone=outcrop(p,phase)
     if(stone!=='limestone') return envelope(p,profiles[stone],size,yaw)
@@ -95,13 +97,13 @@ function feather(r:Renderer,plant:Instance,scale:number,d2:number) {
   return r.assets.budding(tier,cut>=1?0:cut,offset,yaw,height,tint,true)
 }
 
-// The first nursery follows the opening shelf. Keep the same generation
-// and collision anchors, including when detailed art is still streaming.
+// Habitat selects the species. Choose its detail by projected size at
+// every established site, keeping one anchor while the tissue streams.
 export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number,distanceSq:number) {
   const {p,model,size,yaw,phase,tone}=plant
   if(model==='bells') return feather(r,plant,scale,distanceSq)
   const variant=morphs[model]
-  if(!variant || (model!=='basket' && !inShelf(p) && !inStand(p))) return false
+  if(!variant) return false
   const base=family(model,phase)
   const extent=size*scale*expansion(base,p)
   const pixels=extent*r.canvas.height/(2*r.sy*Math.sqrt(Math.max(.01,distanceSq)))

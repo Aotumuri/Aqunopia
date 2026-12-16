@@ -56,12 +56,15 @@ test('the tilted colony and its root stay at the surveyed site on the shelf',()=
     assert.equal(foot.p.z,p.z)
     assert(Math.abs(foot.p.y-bed(p.x,p.z))<.053*size)
     assert(Math.abs(pitch)<Math.PI/3)
-    assert(smallGrowth(a.model,p).endsWith('Scroll'))
+    assert(smallGrowth(a).model.endsWith('Scroll'))
+    assert.equal(smallGrowth(a).size,a.size)
     if(a.fixed) {
       const solid=boundary(a)
       assert(solid && solid.form==='hull' && solid.p===p)
       assert(tile.solids.some(h=>h.p===p))
     }
   }
-  assert.equal(smallGrowth('indigo',vec(400,-20,0)),'indigo')
+  const far={...hosts[0],model:'indigo',p:vec(400,-20,0)}
+  assert.equal(smallGrowth(far).model,'duskScroll')
+  assert(Math.abs(smallGrowth(far).size*.986-far.size*1.27)<1e-6)
 })

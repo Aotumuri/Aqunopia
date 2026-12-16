@@ -176,7 +176,7 @@ void main() {
     }
     // Scroll colonies and their mineral seats share local X as the
     // axis of slope with the loaded three-dimensional model.
-    if((mat==2 || mat==21) && pose.y!=0.) {
+    if((mat==2 || mat==21 || mat==28) && pose.y!=0.) {
       p.yz=mat2(b.x,b.y,-b.y,b.x)*p.yz;
       n.yz=mat2(b.x,b.y,-b.y,b.x)*n.yz;
       b=vec2(1.,0.);
@@ -256,6 +256,7 @@ ${optics}
 ${lighting}
 in vec3 vPoint, vNormal, vColor, vHaze;
 in vec3 vUv;
+uniform sampler2D uCrown;
 flat in int vMat;
 out vec4 pixel;
 
@@ -312,6 +313,33 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     return grit(p,n,gloss);
   } else if (vMat==21) {
     return carbonate(p,n,gloss);
+  } else if(vMat==27) {
+    float folds=texture(uCrown,uv).r;
+    float ridge=smoothstep(.227,.748,folds);
+    float lip=1.-smoothstep(.057,.291,abs(folds-.637));
+    vec4 grain=texture(uAtlas,uv*3.713);
+    n=carved(p,n,.0204*folds+.0014*grain.g+.00076*grain.a);
+    c*=.342+.651*ridge+.181*lip+.254*grain.g;
+    gloss=.049;
+    glow=.074;
+  } else if(vMat==28) {
+    vec3 w=n*n;
+    w*=w;
+    w/=max(dot(w,vec3(1.)),.001);
+    vec4 grain=strata(p*cycles(3.37),w);
+    vec3 pore=fract(p*51.+1.17*grain.rga)-.5;
+    vec3 pits=vec3(length(pore.zy),length(pore.xz),length(pore.xy));
+    float fine=1.-smoothstep(.008,.024,length(fwidth(p)));
+    float cup=fine*dot(w,1.-smoothstep(vec3(.044),vec3(.336),pits));
+    float wall=fine*dot(w,1.-smoothstep(vec3(.009),vec3(.112),abs(pits-.267)));
+    n=carved(p,n,.00163*grain.g-.00223*cup+.00096*wall);
+    vec4 wear=strata(p*cycles(.876),w);
+    c*=(.721+.467*grain.g+.241*grain.a-.493*cup+.237*wall);
+    c=mix(c,c.rrr*vec3(.798,.573,.544),.419*smoothstep(.328,.756,wear.r));
+    float rim=1.-smoothstep(.005,.054,abs(uv.y-.5));
+    c=mix(c,vec3(1.,.86,.742),.66*rim);
+    glow=.113;
+    gloss=.081;
   } else if (vMat==23) {
     gloss=.068;
   } else if (vMat==2 || vMat==4) {
@@ -389,6 +417,8 @@ void main() {
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
+  if(vMat==27) light+=day*falloff*vec3(.24,.213,.184);
+  if(vMat==28) light+=day*falloff*vec3(.578,.348,.398);
   if(vMat==23) light+=day*falloff*vec3(.184,.163,.154);
   if(vMat==21) light+=day*falloff*vec3(.096,.097,.089);
   if(vMat==1) {

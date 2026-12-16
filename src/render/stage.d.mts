@@ -24,6 +24,7 @@ export class Stage {
   inBeam(x:number,y:number,z:number,r:number): boolean
   readonly beam: Vec & {w:number}
   readonly bytes: number
+  readonly crownBytes: number
   readonly shadowBytes: { sun:number, fixture:number, inspection:number }
   readonly raster: { samples:number, resolved:number, multisample:number }
   readonly library: {

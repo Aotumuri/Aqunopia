@@ -124,8 +124,7 @@ export class Grove {
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
           fronds(r,plant,fade,growth,sparse) || colony(r,plant,fade*growth,d2)
         if(!drawn) {
-          const model=shallowRock ? outcrop(plant.p,plant.phase) : smallGrowth(plant.model,plant.p)
-          const item=model===plant.model ? plant : {...plant,model}
+          const item=shallowRock ? {...plant,model:outcrop(plant.p,plant.phase)} : smallGrowth(plant)
           batches.add(item,fade*growth)
         }
         if (d2<324) this.nearest.push(plant)

@@ -5,8 +5,8 @@ import { bake, sculpture } from '../art/bounds.mjs'
 import { vec } from '../src/core/math.ts'
 import { envelope } from '../src/world/envelope.ts'
 import { profiles } from '../src/world/profiles.ts'
-import { thickets } from '../src/geometry/thicket.ts'
-import { smallGrowth } from '../src/world/colonies.ts'
+import { reefs } from '../src/geometry/reef.ts'
+import { boundary, smallGrowth } from '../src/world/colonies.ts'
 import { garden } from '../src/geometry/garden.ts'
 import { Mat, STRIDE } from '../src/geometry/mesh.ts'
 import { Obstacles, separation } from '../src/world/solids.ts'
@@ -45,21 +45,28 @@ test('rock and colony envelopes are current and contain every vertex after scale
 
 test('pending and distant shoots fit the same solid as their streamed host',()=>{
   for(const [model,proxy,key] of [['fan','plume','fan'],['antler','fork','branch'],['violet','domes','digits'],
-    ['ember','table','table']] as const){
-    assert.equal(smallGrowth(model,vec()),proxy)
-    assert.equal(smallGrowth(model,vec(40,0,0)),model)
-    const solid=envelope(vec(),profiles[key],1,0)
+    ['ember','table','table'],['sponge','sponge','sponge'],['sponge','ochre','ochre'],
+    ['lobe','lobe','lobe'],['indigo','duskScroll','whorl'],['peony','roseScroll','whorl'],
+    ['gold','ochreScroll','whorl']] as const){
+    const host={model,p:vec(620,-7,173),priority:0,size:1,yaw:0,phase:proxy==='ochre'?2:1,
+      tone:1,pitch:0,fixed:true}
+    const item=smallGrowth(host)
+    assert.equal(item.model,proxy)
+    assert.equal(item.p,host.p)
+    assert.equal(smallGrowth({...host,p:vec()}).model,proxy)
+    const solid=boundary(host)!
+    assert.equal(solid.planes,profiles[key].planes)
     let last=Infinity
     for(let level=0;level<3;level++){
-      const {vertices:a,indices}=thickets[proxy](level)
+      const {vertices:a,indices}=reefs[proxy](level)
       assert(indices.length<last)
       last=indices.length
       for(let i=0;i<a.length;i+=STRIDE) {
-        const p=vec(a[i],a[i+1],a[i+2])
+        const p=vec(host.p.x+a[i]*item.size,host.p.y+a[i+1]*item.size,host.p.z+a[i+2]*item.size)
         assert(separation(solid,p)<=0,model+' proxy escapes at '+level)
         if(model==='fan') {
           assert.equal(a[i+9],Mat.plume)
-          const reach=.089/1.25*Math.max(0,p.y)**2
+          const reach=.089/1.25*Math.max(0,p.y-host.p.y)**2
           for(const sign of [-1,1])
             assert(separation(solid,{...p,z:p.z+sign*reach})<=0,'moving fan escapes at '+level)
         }

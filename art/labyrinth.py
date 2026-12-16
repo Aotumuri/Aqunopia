@@ -102,8 +102,28 @@ def build(folder,wave,lod):
     print('LOD',lod,'triangles',len(mesh.loops)-2*len(mesh.polygons),flush=True)
 
 
+def distant(path,wave,n):
+    """Two bits per sample preserve the course of the grooves in projection."""
+    import base64
+    if n<=0 or n%4 or n>len(wave):
+        raise ValueError('Use a positive multiple of four within the source field')
+    t=(np.arange(n)+.5)*len(wave)/n
+    a=wave[t.astype(int)[:,None],t.astype(int)]
+    q=np.searchsorted([-.66,.07,.63],a).astype(np.uint8).ravel()
+    data=q[0::4]+4*q[1::4]+16*q[2::4]+64*q[3::4]
+    encoded=base64.b64encode(data.tobytes()).decode('ascii')
+    lines=['// From art/labyrinth.py. Four polar field samples in each byte.',
+           'export const side='+str(n), 'export const folds=']
+    for i in range(0,len(encoded),96):
+        lines.append("  '"+encoded[i:i+96]+"'"+('+' if i+96<len(encoded) else ''))
+    path.write_text('\n'.join(lines)+'\n',encoding='ascii')
+
+
 if __name__=='__main__':
-    folder=Path(sys.argv[sys.argv.index('--')+1])
+    args=sys.argv[sys.argv.index('--')+1:]
     wave=folds(512)
-    for lod in range(3):
-        build(folder,wave,lod)
+    if len(args)==3 and args[1]=='distant':
+        distant(Path(args[0]),wave,int(args[2]))
+    else:
+        for lod in range(3):
+            build(Path(args[0]),wave,lod)
