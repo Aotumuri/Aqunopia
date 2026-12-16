@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { validateGlb } from '../tools/assets.mjs'
-import { pack } from '../art/pack.mjs'
+import { pack, packRigid } from '../art/pack.mjs'
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
 
 // A complete little indexed quad with signed UV, outside the unit square.
@@ -113,6 +113,7 @@ test('preserve a moving skin in bind space and normalize every joint blend',asyn
   raw.writeUInt32LE(raw.length,8)
   raw.writeUInt32LE(size,12)
   raw.writeUInt32LE(g.buffers[0].byteLength,20+size)
+  await assert.rejects(packRigid(raw),/Expected rigid geometry/)
   const packed=await pack(raw)
   assert.equal(packed.errors.POSITION,0)
   assert.equal(packed.errors.JOINTS_0,0)
@@ -243,4 +244,47 @@ test('world-mapped surfaces keep positions without fabricating texture coordinat
   assert.deepEqual(mesh.meshes[0].primitives[0].attributes,p.attributes)
   for(const list of [mesh.extensionsRequired,mesh.extensionsUsed])
     assert(!list.includes('KHR_texture_transform'))
+})
+
+test('weld rigid records only after quantization and keep UV and tangent seams',async()=>{
+  function split(change:'one'|'uv'|'tangent'|'normal') {
+    const {bytes}=fixture()
+    const body=28+bytes.readUInt32LE(12)
+    // The last two corners occupy the same quantization cell. The two
+    // triangles use opposite windings and share the first two corners.
+    const p=new Float32Array(bytes.buffer,bytes.byteOffset+body,12)
+    p.set([p[2*3]+.000001,p[2*3+1],p[2*3+2]],9)
+    const n=new Float32Array(bytes.buffer,p.byteOffset+p.byteLength,12)
+    if(change==='normal') n[11]=-1
+    const uv=new Float32Array(bytes.buffer,n.byteOffset+n.byteLength,8)
+    if(change!=='uv') uv.set(uv.slice(4,6),6)
+    const t=new Float32Array(bytes.buffer,uv.byteOffset+uv.byteLength,16)
+    if(change==='tangent') t[15]=-1
+    new Uint16Array(bytes.buffer,t.byteOffset+t.byteLength,6).set([0,1,2,0,3,1])
+    return bytes
+  }
+  for(const mode of ['one','uv','tangent','normal'] as const) {
+    const {bytes,remaps,errors}=await packRigid(split(mode))
+    const g=JSON.parse(validateGlb(bytes)),count=mode==='one'?3:4
+    assert.equal(remaps[0].length,4)
+    assert.equal(new Set(remaps[0]).size,count)
+    assert(errors.POSITION<.0001)
+    for(const a of g.accessors.slice(0,4)) assert.equal(a.count,count)
+    const v=g.bufferViews[g.accessors[4].bufferView]
+    const e=v.extensions.EXT_meshopt_compression
+    const start=28+bytes.readUInt32LE(12)+e.byteOffset
+    await MeshoptDecoder.ready
+    const out=new Uint8Array(v.byteLength)
+    MeshoptDecoder.decodeGltfBuffer(out,e.count,e.byteStride,bytes.subarray(start,start+e.byteLength),e.mode)
+    const indices=new Uint16Array(out.buffer)
+    assert.equal(new Set(indices).size,count)
+    if(count===3) {
+      const [a,b,c]=indices
+      assert.equal(new Set([a,b,c]).size,3)
+      const rev=[a,c,b,a,c].join('')
+      assert(rev.includes(indices.slice(3).join('')))
+    }
+  }
+  const {bytes}=fixture(true)
+  assert.deepEqual((await packRigid(bytes)).bytes,(await pack(bytes)).bytes)
 })

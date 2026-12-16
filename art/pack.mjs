@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { attachSites, instancing } from './placements.mjs'
+import { weldRigid } from './weld.mjs'
 import { hinges } from './hinges.mjs'
 import { refilter } from './refilter.mjs'
 import { cleanPng } from '../tools/png.mjs'
@@ -250,7 +251,15 @@ function attribute(source,id,key,scale,uv,remap,encode) {
   return Math.sqrt(error)
 }
 
-export async function pack(data,compact=false,sites) {
+export function pack(data,compact=false,sites) {
+  return produce(data,{compact,sites})
+}
+
+export function packRigid(data) {
+  return produce(data,{weld:true})
+}
+
+async function produce(data,{compact,sites,weld}) {
   verifyLibraries()
   const { MeshoptEncoder:codec }=await import('../vendor/meshopt_encoder.module.js')
   await codec.ready
@@ -259,6 +268,9 @@ export async function pack(data,compact=false,sites) {
   localizeLoss(g,primitives)
   const [scale,uv]=factors(source,primitives)
   const sink=writer(g,codec,compact)
+  const streams=new Map()
+  if(weld) assert(!g.skins && sites===undefined,'Expected rigid geometry')
+  const encode=weld?(id,values,stride,mode)=>streams.set(id,{values,stride,mode}):sink.encode
   const errors={},seen=new Set(),draws=new Map()
   for(const p of primitives) {
     assert(!p.targets && (p.mode??4)===4)
@@ -271,7 +283,7 @@ export async function pack(data,compact=false,sites) {
       const faces=source.array(p.indices,Type)
       const indices=Uint32Array.from(faces)
       draws.set(p.indices,[...codec.reorderMesh(indices,true,true),faces])
-      sink.encode(p.indices,Type.from(indices),Type.BYTES_PER_ELEMENT,'TRIANGLES')
+      encode(p.indices,Type.from(indices),Type.BYTES_PER_ELEMENT,'TRIANGLES')
       seen.add(p.indices)
     }
     const [remap,count,faces]=draws.get(p.indices)
@@ -279,16 +291,17 @@ export async function pack(data,compact=false,sites) {
     for(const [key,id] of Object.entries(p.attributes)) {
       assert(!seen.has(id) && g.accessors[id].count===count)
       seen.add(id)
-      const delta=attribute(source,id,key,scale,uv,remap,sink.encode)
+      const delta=attribute(source,id,key,scale,uv,remap,encode)
       errors[key]=Math.max(delta,errors[key]??0)
     }
     for(const [name,stream] of Object.entries(pins??{})) {
       const id=p.attributes[name]=g.accessors.length
       g.accessors.push({componentType:5122,count,type:'VEC4',normalized:true})
-      sink.encode(id,stream,8,'ATTRIBUTES')
+      encode(id,stream,8,'ATTRIBUTES')
       seen.add(id)
     }
   }
+  const remaps=weld?weldRigid(primitives,g.accessors,streams,sink.encode):undefined
   for(const skin of g.skins??[]) {
     const id=skin.inverseBindMatrices
     assert.equal(g.accessors[id].count,skin.joints.length)
@@ -303,7 +316,7 @@ export async function pack(data,compact=false,sites) {
     if(g.meshes[node.mesh]?.primitives.some(p=>['m71','m76'].includes(g.materials[p.material].name)))
       assert(node.extensions?.[instancing],'Missing placement data for crown template')
   }
-  return {...sink.finish(source.view),errors}
+  return {...sink.finish(source.view),errors,...(weld?{remaps}:{})}
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
