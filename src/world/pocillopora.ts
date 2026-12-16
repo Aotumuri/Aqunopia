@@ -62,12 +62,12 @@ export function footholds(rock:Plant,bed:Bed) {
       const axis=rotate(direction,c,s)
       const dist=outermost(seed,p,direction,.318*size/rock.size)
       const skin=madd(p,direction,dist)
-      if(!room(seed,skin,direction,size/rock.size)) continue
       const foot=madd(rock.p,rotate(skin,c,s),rock.size)
       const base=madd(foot,axis,-.061*size)
       const center=madd(base,axis,.096*size)
       if(center.y+.22*size>-.53 || center.y<bed(center.x,center.z)+.107*size) continue
       if(list.some(b=>dist2(center,b.center)<(.137*(size+b.size))**2)) continue
+      if(!room(seed,skin,direction,size/rock.size)) continue
       const color:Color=pink?[1.117*tone,.838*tone,1.554*tone]:
         ochre?[.872*tone,1.213*tone,.722*tone]:[1.076*tone,.831*tone,.712*tone]
       list.push({p:base,center,size,color,support,yaw:Math.atan2(axis.x,axis.z),pitch:Math.acos(clamp(axis.y,-1,1))})

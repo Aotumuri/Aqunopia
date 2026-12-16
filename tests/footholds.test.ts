@@ -2,11 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
 import { sculpture } from '../art/bounds.mjs'
-import { vec, distance, madd } from '../src/core/math.ts'
+import { vec, distance, dot, madd, unit } from '../src/core/math.ts'
 import { garden } from '../src/geometry/garden.ts'
 import { STRIDE } from '../src/geometry/mesh.ts'
 import { core, hidden, screens, upright } from '../src/world/umbra.ts'
-import { crown, outermost, rings, sectors, stoneSeeds } from '../src/world/limestone.ts'
+import { crown, faceAt, outermost, rings, sectors, stoneSeeds } from '../src/world/limestone.ts'
 import { bushes, footholds } from '../src/world/pocillopora.ts'
 import { facet, separation } from '../src/world/solids.ts'
 import type { Renderer } from '../src/render/renderer.ts'
@@ -41,6 +41,23 @@ test('oblique settlement rays agree with vertical coverage of the same geometry'
       const height=outermost(seed,vec(x,-1,z),vec(0,1,0),2)
       if(!isFinite(y)) assert.equal(height,0)
       else assert(Math.abs((height-1)-y)<1e-7)
+    }
+  }
+})
+
+test('short grazing and reversed attachment rays retain a known hit at the segment end',()=>{
+  for(const seed of Object.values(stoneSeeds)) {
+    for(let i=0;i<120;i++) {
+      const {p,n}=faceAt(seed,.02137+i*.3173,.143+(i*.17231)%.747)
+      for(const sign of [-1,1]) {
+        const d=unit(vec(sign,.487*Math.sin(i*2.3),.711*Math.cos(i)))
+        if(Math.abs(dot(d,n))<.06) continue
+        const reach=.000053+i*.0029
+        const from=madd(p,d,-reach)
+        // Another face may be just past this one. Stop within a micron.
+        const hit=outermost(seed,from,d,reach+1e-6)
+        assert(hit>=reach-1e-9 && hit<=reach+1e-6)
+      }
     }
   }
 })

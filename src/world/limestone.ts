@@ -54,6 +54,10 @@ export function* nodules(rock:(u:number,v:number)=>Vec,seed:number,lod:number) {
 // per sector as Mesh.patch. Index in local XZ once per distinct outcrop.
 const bins=32
 const band=(x:number)=>clamp(Math.floor((x+1.5)*bins/3),0,bins-1)
+// Rounded down at both ends. A value outside the rock's local height
+// range maps to the terminal slab, retaining possible boundary hits.
+const heightBin=(y:number)=>clamp(Math.floor((y+1.5)*4096),0,65535)
+const stride=5 // Three point indices and a conservative interval on Y.
 const sections=new Map<number,ReturnType<typeof index>>()
 
 function index(seed:number) {
@@ -64,7 +68,8 @@ function index(seed:number) {
     const p=points[a],q=points[b],r=points[c]
     const x0=band(Math.min(p.x,q.x,r.x)),z0=band(Math.min(p.z,q.z,r.z))
     const x1=band(Math.max(p.x,q.x,r.x)),z1=band(Math.max(p.z,q.z,r.z))
-    for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++) cells[i+j*bins].push(a,b,c)
+    const low=heightBin(Math.min(p.y,q.y,r.y)),high=heightBin(Math.max(p.y,q.y,r.y))
+    for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++) cells[i+j*bins].push(a,b,c,low,high)
   }
   function patch(cols:number,rows:number,shape:typeof rock) {
     for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
@@ -78,7 +83,8 @@ function index(seed:number) {
   }
   patch(n,m,rock)
   for(const {cols,rows,shape} of nodules(rock,seed,0)) patch(cols,rows,shape)
-  return {points,cells}
+  const Entry=points.length<=65536?Uint16Array:Uint32Array
+  return {points,cells:cells.map(list=>new Entry(list))}
 }
 
 function indexed(seed:number) {
@@ -108,7 +114,7 @@ export function crown(seed:number,x:number,z:number) {
   const {cells,points}=indexed(seed)
   const list=cells[band(x)+bins*band(z)]
   let y=-Infinity
-  for(let i=0;i<list.length;i+=3) {
+  for(let i=0;i<list.length;i+=stride) {
     const a=points[list[i]],b=points[list[i+1]],c=points[list[i+2]]
     const bx=b.x-a.x,bz=b.z-a.z,cx=c.x-a.x,cz=c.z-a.z
     const sx=x-a.x,sz=z-a.z
@@ -127,12 +133,15 @@ export function crown(seed:number,x:number,z:number) {
 export function outermost(seed:number,p:Vec,d:Vec,reach:number) {
   const {cells,points}=indexed(seed)
   const q=madd(p,d,reach)
+  const bottom=heightBin(Math.min(p.y,q.y)),top=heightBin(Math.max(p.y,q.y))
   const x0=band(Math.min(p.x,q.x)),x1=band(Math.max(p.x,q.x))
   const z0=band(Math.min(p.z,q.z)),z1=band(Math.max(p.z,q.z))
   let edge=0
   for(let x=x0;x<=x1;x++) for(let z=z0;z<=z1;z++) {
     const list=cells[x+bins*z]
-    for(let i=0;i<list.length;i+=3) {
+    for(let i=0;i<list.length;i+=stride) {
+      // The segment and this face must overlap on all three axes.
+      if(list[i+3]>top || list[i+4]<bottom) continue
       const a=points[list[i]]
       const e=sub(points[list[i+1]],a),f=sub(points[list[i+2]],a)
       const h=cross(d,f),det=dot(e,h)
