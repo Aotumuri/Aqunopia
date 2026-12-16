@@ -127,6 +127,10 @@ test('the lamp and sun follow the same arrival while the cheap caster is residen
   assert.equal(cut(preview),-.5)
   assert.equal(cut(4080),.5)
   assert.equal(cut(coarse),.5)
+  const shared=obj(coarse).customDepthMaterial
+  assert.equal(shared,obj(preview).customDepthMaterial)
+  assert.equal(shared,lib.depth.get(false))
+  assert.notEqual(shared,lib.depth.get(true))
   let retired=0
   for(const k of [coarse,preview]){
     const m=obj(k).customDepthMaterial
@@ -142,6 +146,7 @@ test('the lamp and sun follow the same arrival while the cheap caster is residen
   assert(!scene.children.includes(obj(preview)))
   lib.reset()
   assert.equal(retired,2)
+  assert.equal(lib.depth.variants.size,0)
   assert.equal(lib.meshBytes,0)
 })
 

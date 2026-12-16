@@ -4,6 +4,7 @@ import { oxidizes } from './deposits.mjs'
 import { immerse } from './physical.mjs'
 import { silhouette } from './occlusion.mjs'
 import { swimmer } from './skeleton.mjs'
+import { ArrivalDepth } from './dissolve.mjs'
 import { SkinPrograms } from './programs.mjs'
 import { Volume } from './volume.mjs'
 import { ImagePool } from './images.mjs'
@@ -142,6 +143,7 @@ export class Library {
   instances=[]
   school=[]
   programs=new SkinPrograms()
+  depth=new ArrivalDepth()
   populations=new Map()
   frame=0
 
@@ -390,7 +392,9 @@ export class Library {
   populate(scene,frustum) {
     const before=scene.children.length
     for(const rec of this.records.values()) {
-      const n=rec.group?.submit(scene,rec.soft?null:frustum,frustum)
+      if(!rec.group) continue
+      const depth=rec.group.arriving?this.depth.get(rec.layered):null
+      const n=rec.group.submit(scene,rec.soft?null:frustum,frustum,depth)
       if(!n) continue
       if(rec.group.detail.length) this.finish(rec.detailId,rec.assets,rec.group.parts)
       this.populations.set(rec.id,n)
@@ -466,6 +470,7 @@ export class Library {
     }
     for(const rec of this.records.values()) this.drop(rec,false)
     this.programs.clear()
+    this.depth.clear()
     this.instances.length=0
     this.school.length=0
     this.populations.clear()
