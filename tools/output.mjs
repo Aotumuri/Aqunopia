@@ -1,4 +1,4 @@
-import { lstat, mkdir, readdir, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, extname, join } from 'node:path'
 
 const types = new Map(Object.entries({
@@ -51,7 +51,12 @@ export async function emit(dir,files) {
   for(const path of old.keys()) if(!Object.hasOwn(files,path)) throw new Error('Check distribution manifest')
   for(const [path,data] of Object.entries(files)) {
     const target=join(dir,path)
-    await mkdir(dirname(target),{recursive:true})
+    if(old.has(path)) {
+      // Repeated views often change only the entry script. Verify the
+      // actual content even when size and time agree with the last run.
+      const bytes=typeof data==='string'?Buffer.from(data):data
+      if((await readFile(target)).equals(bytes)) continue
+    } else await mkdir(dirname(target),{recursive:true})
     await writeFile(target,data)
   }
 }
