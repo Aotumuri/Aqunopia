@@ -4,7 +4,7 @@ import { oxidizes, solidFinish, weather } from '../src/render/deposits.mjs'
 
 function prepare(name:string) {
   const shader={vertexShader:'#include <begin_vertex>',fragmentShader:[
-    '#include <map_fragment>','#include <roughnessmap_fragment>','#include <normal_fragment_maps>',
+    '#include <lights_physical_pars_fragment>','#include <map_fragment>','#include <roughnessmap_fragment>','#include <normal_fragment_maps>',
     '#include <lights_physical_fragment>','#include <lights_fragment_begin>','#include <opaque_fragment>',
   ].join('\n')}
   weather(shader,name)
@@ -20,7 +20,7 @@ test('rigid finishes retain a metric rest frame without rebasing the lighting',(
     assert.match(s.fragmentShader,/vec3 site=vRest.xyz;/)
     assert.match(s.fragmentShader,/sampleVolume\(relativePosition\+/)
   }
-  for(const kind of ['m20','m21','m24','m26','m29','m70']) {
+  for(const kind of ['m20','m21','m24','m26','m29','m70','m80']) {
     const s=prepare(kind)
     assert(solidFinish(kind))
     assert(!s.vertexShader.includes('vRest'))
@@ -42,7 +42,7 @@ test('a single mesh mask drives all three layers of exposed aggregate',()=>{
 })
 
 test('only the two weathered alloys request the iron maps',()=>{
-  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28','m29','m70']) {
+  for(const kind of ['m20','m21','m22','m23','m24','m25','m26','m27','m28','m29','m70','m80']) {
     assert.equal(oxidizes(kind),kind==='m20' || kind==='m27')
     assert.equal(prepare(kind).fragmentShader.includes('uniform float uWear;'),oxidizes(kind))
   }
@@ -50,7 +50,7 @@ test('only the two weathered alloys request the iron maps',()=>{
 })
 
 test('exposure is local to the substrate, never inferred from deposited silt',()=>{
-  for(const kind of ['m20','m27','m21','m24','m26','m28','m29','m70']) {
+  for(const kind of ['m20','m27','m21','m24','m26','m28','m29','m70','m80']) {
     const f=prepare(kind).fragmentShader
     const base=f.indexOf('vec3 alloyBase=diffuseColor.rgb;')
     if(!oxidizes(kind)) {
@@ -66,5 +66,22 @@ test('exposure is local to the substrate, never inferred from deposited silt',()
     for(const map of ['Color','Normal','Rough']) {
       assert.equal(f.split('texture(uWear'+map+',seam)').length,2)
     }
+  }
+})
+
+test('opal recovers wall depth from transformed UVs and scatters in the shared light loop',()=>{
+  const {vertexShader:v,fragmentShader:f}=prepare('m80')
+  assert.match(v,/frame\*=mat3\(instanceMatrix\)/)
+  assert(v.includes('probeX=normalize(frame[0])'))
+  assert(f.includes('float thickness=clamp(vMapUv.x') && f.includes('step(.5,vMapUv.y)'))
+  assert(f.includes('textureLod(map,coord,band)') && !f.includes('#include <map_fragment>'))
+  assert(f.includes('RE_Direct_Physical(') && f.includes('source.color*opalFilter*'))
+  assert(f.indexOf('#define RE_Direct RE_Opal')<f.indexOf('#include <lights_fragment_begin>'))
+  assert(f.indexOf('opalFilter=passing*')<f.indexOf('#include <lights_physical_fragment>'))
+  assert(!f.includes('totalEmissiveRadiance'))
+  for(const id of ['m20','m29','m70']) {
+    const other=prepare(id)
+    if(id!=='m70') assert(other.fragmentShader.includes('#include <map_fragment>'))
+    assert(!other.vertexShader.includes('probeX') && !other.fragmentShader.includes('RE_Opal'))
   }
 })

@@ -790,3 +790,10 @@ The photograph in [Large mirrors, slide 24, Pitch and polishing
 surfaces, Subaru Telescope teaching archive](https://subarutelescope.org/staff/guyon/15teaching.web/02AstrOptics2013.web/wdir.web/AstrOpt2013_10largemirrors.pdf#page=24)
 was viewed for the separation between working pads. Treat it as
 rights reserved. No photograph, diagram or slide content is included.
+
+For the original opal material see the Khronos design notes on
+[diffuse transmission](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_diffuse_transmission)
+and [volume attenuation](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_volume),
+and the Three.js [physical material documentation](https://threejs.org/docs/pages/MeshPhysicalMaterial.html).
+Technical reading only. No specification text, example models, images
+or sample shader code are distributed from these references.
