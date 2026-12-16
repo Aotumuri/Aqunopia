@@ -15,6 +15,8 @@ import { layeredPlant } from './branching.mjs'
 import { recruit } from './recruit.mjs'
 import { plate } from './plates.mjs'
 import { expose } from './precursor.mjs'
+import { FrondPack } from './frond-pack.mjs'
+import { outlined, stand } from './young.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
@@ -149,6 +151,7 @@ export class Library {
 
   constructor(uniforms) {
     this.uniforms=uniforms
+    this.outlines=new FrondPack(urls.outlines,read,this)
     this.ice=new IceCover(uniforms,this)
     this.volume=new Volume(uniforms,this)
     this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)
@@ -348,7 +351,9 @@ export class Library {
   }
 
   instance(id,offset,yaw,size,tint,kind='rigid',pitch=0,shadowOnly=false) {
-    const rec=this.request(id,kind)
+    const outline=outlined(id)
+    const rec=this.request(id,kind,outline)
+    if(outline && stand(this,id,rec,offset,yaw,size,tint,pitch,shadowOnly)) return true
     if(!rec) return false
     // Defer a rigid batch until the per-material frustum test. One
     // tall model can put only its upper part inside the colour pass.
@@ -365,7 +370,7 @@ export class Library {
   }
 
   submit(rec,offset,yaw,size,tint,pitch,shadowOnly,cut=0,mode='both') {
-    const {kind}=rec,sway=kind==='flow'
+    const {kind}=rec,sway=kind==='flow'||rec.sway
     const group=this.group(rec,sway)
     if(!shadowOnly) group.plant(offset,yaw,size,tint,pitch,cut)
     if(mode==='colour') {
@@ -376,16 +381,18 @@ export class Library {
     // there. Reuse a resident coarse silhouette without issuing another load.
     const base=rec.id-rec.id%10
     let coarse=kind==='local'?undefined:this.records.get(base+2)
-    if(!coarse?.assets && rec.paired && rec.id===base) coarse=this.records.get(base+1)
+    if(!coarse?.assets && rec.paired && rec.id===base && !outlined(base)) coarse=this.records.get(base+1)
     const solidContact=kind==='rigid' && rec.id%10===0 && (this.uniforms.uFixture.value>=0 || this.uniforms.uFrame?.value.y>0)
     if(!solidContact && coarse?.assets && coarse!==rec) {
       coarse.used=this.frame
       group.casts=false
       const shadow=this.group(coarse,sway)
       shadow.shadowCopies.push({offset,yaw,size,pitch,cut:mode==='arrival'?cut:0})
-      if(mode==='arrival') shadow.arriving=true
-    } else if(shadowOnly) group.shadowCopies.push({offset,yaw,size,pitch})
-    else if(mode==='arrival') group.arriving=true
+      if(mode==='arrival' && !sway) shadow.arriving=true
+    } else {
+      if(shadowOnly) group.shadowCopies.push({offset,yaw,size,pitch,cut})
+      if(mode==='arrival' && !sway) group.arriving=true
+    }
     return true
   }
 

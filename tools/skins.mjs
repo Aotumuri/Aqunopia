@@ -15,6 +15,8 @@ const T=await import('three')
 const { GLTFLoader }=await import('loader')
 const { MeshoptDecoder }=await import('meshopt')
 const { swimmer }=await import('../src/render/skeleton.mjs')
+const { young }=await import('../src/render/young.mjs')
+const { FrondPack }=await import('../src/render/frond-pack.mjs')
 hooks.deregister()
 
 // Exercise the shipped mesh, vertex attributes and bind matrices. Leave the
@@ -49,4 +51,4 @@ export function meshes(obj) {
 }
 
 
-export { T,swimmer }
+export { T,swimmer,young,FrondPack }

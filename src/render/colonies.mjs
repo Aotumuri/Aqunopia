@@ -56,7 +56,12 @@ export class Colonies {
       if(prepared.has(m)) continue
       prepared.add(m)
       if(paired) dissolve(m,layered)
-      if(sway) this.depth.set(m,flexible(m,sway))
+      if(sway) {
+        const depth=flexible(m,sway)
+        // Preserve the moving geometry when splitting the cast coverage.
+        if(paired && depth.userData.stipe) dissolve(depth,layered)
+        this.depth.set(m,depth)
+      }
     }
   }
 

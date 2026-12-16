@@ -12,7 +12,7 @@ import type { Obstacles } from './solids.ts'
 import type { Batches } from '../render/batches.ts'
 import type { Quality } from '../render/quality.ts'
 
-type Cell = { garden: Garden, rocks:CoreList, mid: Vec, radius: number, release: () => void }
+type Cell = { garden: Garden, forest:Plant[], rocks:CoreList, mid: Vec, radius: number, release: () => void }
 export class Grove {
   tiles = new Map<string,Cell>()
   seed: number
@@ -48,13 +48,27 @@ export class Grove {
         const stone=core(item)
         if(stone) rocks.push(stone)
       }
-      this.tiles.set(k,{garden,rocks,mid,radius,release:this.obstacles.include(garden.solids,true)})
+      const forest=garden.items.filter(forestPlant)
+      this.tiles.set(k,{garden,forest,rocks,mid,radius,release:this.obstacles.include(garden.solids,true)})
       if (d>41) break
     }
     for (const [k,cell] of this.tiles) if (Math.hypot(cell.mid.x-eye.x,cell.mid.z-eye.z)>110) {
       cell.release()
       this.tiles.delete(k)
     }
+  }
+
+  // Request the small shared shapes before a nearby crown fills the
+  // screen, including when the camera is well above the holdfast.
+  nearForest(eye:Vec) {
+    for(const cell of this.tiles.values()) {
+      if(!cell.forest.length) continue
+      for(const {p} of cell.forest) {
+        const dx=p.x-eye.x,dz=p.z-eye.z,dy=Math.max(0,p.y-eye.y)
+        if(dx*dx+dy*dy+dz*dz<64*64) return true
+      }
+    }
+    return false
   }
 
   // Use immutable candidates in cell order. A tile awaiting its first
@@ -97,6 +111,7 @@ export class Grove {
 
   draw(batches: Batches, quality: Quality, time: number) {
     const {r} = batches
+    if(r.assets.outlines?.bytes===0 && this.nearForest(r.eye)) void r.assets.outlines.request()
     this.nearest.length = 0
     this.visibleBushes.length=0
     const rocks:CoreList=[]
@@ -126,7 +141,7 @@ export class Grove {
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
           fronds(r,plant,fade,growth,sparse) || colony(r,host,fade*growth,d2)
-        if(!drawn) {
+        if(!drawn && !forestPlant(plant)) {
           const item=shallowRock ? {...plant,model:outcrop(plant.p,plant.phase)} : smallGrowth(host)
           batches.add(item,fade*growth)
         }

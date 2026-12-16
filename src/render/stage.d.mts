@@ -30,6 +30,7 @@ export class Stage {
   readonly raster: { samples:number, resolved:number, multisample:number, contact:number }
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
+    readonly outlines: { readonly bytes:number, request():Promise<void>|undefined, prepare():Promise<void> }
     readonly volume: { readonly bytes: number, readonly generation: number }
     readonly images: { readonly bytes: number, readonly transferred: number }
     fronds(stage:Stage): Array<{offset:Vec,family:60|70|300}>

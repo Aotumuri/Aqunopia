@@ -56,6 +56,10 @@ export class Dive {
     this.arrive(world.pose.p)
   }
 
+  prepare() {
+    if(this.grove.nearForest(this.position)) return this.r.assets.outlines.prepare()
+  }
+
   get position() { return this.world.pose.p }
   get depth() { return seaLevel(this.world.time)-this.position.y }
   get water() {

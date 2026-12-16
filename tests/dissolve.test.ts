@@ -388,3 +388,26 @@ test('a closer instance releases only an unused intermediate after promotion',()
   lib.reset()
   assert.equal(lib.meshBytes+lib.textureBytes,0)
 })
+
+test('the arriving forest casts through the same moving complementary silhouette',()=>{
+  for(const name of ['m06','m07','m61','m62']) {
+    const m=new T.MeshStandardMaterial()
+    m.name=name
+    const axis=new T.Mesh(new T.BoxGeometry(),m)
+    const u={uFrame:{value:{}},uEye:{value:{}}}
+    const c=new Colonies(axis,()=>{},u,true)
+    const scene=new T.Scene()
+    c.plant(vec(1,2,-2),0,1,[1,1,1],0,-.43)
+    c.submit(scene)
+    const obj=scene.children[0]
+    assert(obj.customDepthMaterial.userData.stipe)
+    for(const mat of [obj.material,obj.customDepthMaterial]) {
+      const shader={uniforms:{},vertexShader:'void main() {\n#include <begin_vertex>\n}',fragmentShader:'void main() {}'}
+      mat.onBeforeCompile(shader)
+      assert(shader.vertexShader.includes('tierCut') && shader.vertexShader.includes('kelpSample'))
+      assert(shader.fragmentShader.includes('discard'))
+      assert.equal(shader.uniforms.uFrame,u.uFrame)
+    }
+    c.dispose()
+  }
+})

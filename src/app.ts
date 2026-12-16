@@ -39,13 +39,13 @@ export class App implements Host {
   private nextSave = 0
   private nextSound = 0
 
-  constructor(c: Composition,s: Shelf,o: Options,w: Session) {
+  constructor(c: Composition,s: Shelf,o: Options,dive: Dive) {
     this.composition=c
     this.shelf=s
     this.options=o
     this.tr=translator(o)
-    this.r=new Renderer(at('#sea'))
-    this.dive=new Dive(this.r,w,c)
+    this.r=dive.r
+    this.dive=dive
     this.hud=new Hud(this)
     this.controls=input(this)
     this.bind()
@@ -165,6 +165,7 @@ export class App implements Host {
     try {
       if(!await this.save() && this.shelf.db) return
       candidate=new Dive(this.r,world,this.composition)
+      await candidate.prepare()
       await this.shelf.save(candidate.world,images)
       this.dive.dispose()
       this.dive=candidate
@@ -261,7 +262,9 @@ export async function start(c: Composition) {
   try {
     await shelf.open()
     const {world,warning}=await opening(shelf,location.hash)
-    const app=new App(c,shelf,options,world)
+    const dive=new Dive(new Renderer(at('#sea')),world,c)
+    await dive.prepare()
+    const app=new App(c,shelf,options,dive)
     if(location.hash) {
       try { history.replaceState(null,'',location.href.split('#')[0]) }
       catch { /* The browser may restrict file URLs. */ }
