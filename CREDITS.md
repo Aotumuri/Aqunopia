@@ -768,3 +768,20 @@ underwater view on slide 36 of [Patrick Gray, Light and Water,
 University of Maine Ocean Optics Class 2025](https://misclab.umeoce.maine.edu/OceanOpticsClass2025/assets/pdfs/light_in_water_gray_oo2025.pdf#page=36).
 Treat images and slides as rights reserved. No trace, sample or
 redistribution. The waves, sky and light field are generated in code.
+
+## Dimensional and fired material studies · 16 December 2026
+
+- [Science Museum Group, mechanical comparator, object 1919-265](https://collection.sciencemuseumgroup.org.uk/objects/co59326/micrometer-type-mechanical-comparator-comparator).
+  Historical measuring practice. Catalogue photograph © The Board of
+  Trustees of the Science Museum, CC BY-NC-SA 4.0. Metadata CC0 and
+  collection text CC BY 4.0. Reference viewing only.
+- [NIST, The Gauge Block Handbook, section 5, figures 5.1 and 5.2](https://www.nist.gov/system/files/documents/calibrations/mono180.pdf#page=75).
+  Distinguishing anvil support from measuring contact. Technical
+  reference only. No figure or text reproduced.
+- [Historic England, Archaeological Evidence for Glassworking](https://historicengland.org.uk/images-books/publications/glassworkingguidelines/)
+  and the J. Paul Getty Museum online glass catalogue, introduction
+  on production technology. Treat text and photographs as rights reserved.
+
+All are sources of background knowledge. No photographs, measurements
+of a particular object, mesh extracts, scans or textures from these
+sources are used in the software.
