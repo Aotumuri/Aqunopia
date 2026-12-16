@@ -47,11 +47,11 @@ function faceGap(face: Face,p:Vec) {
   return Math.sqrt(Math.min(edgeGap(a,b,p),edgeGap(b,c,p),edgeGap(c,a,p)))
 }
 
-export function separation(solid: Solid, p: Vec) {
+export function separation(solid: Solid, p: Vec,limit=2) {
   if(solid.form==='face') return faceGap(solid,p)
   const {p:o,r,c,s,form} = solid
   const dx = p.x-o.x, y = p.y-o.y, dz = p.z-o.z
-  if (solid.form==='hull') return gap(solid,dx,y,dz)
+  if (solid.form==='hull') return gap(solid,dx,y,dz,limit)
   if (form === 'beam') {
     const a = r.x-o.x, b = r.y-o.y, d = r.z-o.z
     const f = clamp((a*dx+b*y+d*dz)*s)
@@ -81,15 +81,59 @@ export function separation(solid: Solid, p: Vec) {
 // Index all axes. Opposite floors of a high overhang should not share contact probes.
 const BIN = 8, padding = 2
 const key = (x: number,y: number,z: number) => x + '/' + y + '/' + z
+// Only batch static hulls and spheres sharing exactly the same broad
+// cells. Regrouping across a boundary would admit extra shapes when a
+// large swimmer queries several cells at once.
+class Cluster {
+  readonly form='cluster'
+  children:Solid[]=[]
+  xMin=Infinity
+  xMax=-Infinity
+  yMin=Infinity
+  yMax=-Infinity
+  zMin=Infinity
+  zMax=-Infinity
+
+  add(item:Solid,xz:number,y:number) {
+    const {p}=item
+    this.xMin=Math.min(this.xMin,p.x-xz); this.xMax=Math.max(this.xMax,p.x+xz)
+    this.yMin=Math.min(this.yMin,p.y-y); this.yMax=Math.max(this.yMax,p.y+y)
+    this.zMin=Math.min(this.zMin,p.z-xz); this.zMax=Math.max(this.zMax,p.z+xz)
+    this.children.push(item)
+  }
+
+  outside(p:Vec,best:number) {
+    const h=Math.max(0,best)
+    // A plane clearance of h allows h on *each* horizontal axis of
+    // a rotated box, hence up to sqrt(2) times h in world coordinates.
+    const w=h*Math.SQRT2
+    return p.x<this.xMin-w || p.x>this.xMax+w || p.z<this.zMin-w || p.z>this.zMax+w ||
+      p.y<this.yMin-h || p.y>this.yMax+h
+  }
+}
+type Entry=Solid|Cluster
+
+function nearest(items:Set<Entry>,p:Vec,best:number,host?:Vec) {
+  for(const item of items) {
+    if(item.form==='cluster') {
+      if(item.outside(p,best)) continue
+      for(const child of item.children) if(child.p!==host)
+        best=Math.min(best,separation(child,p,Math.min(best,2)))
+    } else if(item.p!==host) best=Math.min(best,separation(item,p,Math.min(best,2)))
+  }
+  return best
+}
+
 export class Obstacles {
   // Coarse shapes remain available beyond the precision contact bins.
   // A long swimmer must start turning well before it meets a surface.
   horizons=new Set<{p:Vec,radius:number}>()
-  bins = new Map<string, Set<Solid>>()
+  bins = new Map<string, Set<Entry>>()
   size = 0
 
-  include(items: Solid[]) {
-    const affected: [string,Solid][] = []
+  include(items: Solid[],fixed=false) {
+    const groups=fixed?new Map<string,Cluster>():undefined
+    const affected: [string,Entry][] = []
     for (const item of items) {
       const {p,r,c,form}=item
       const span=form==='beam' || form==='face'
@@ -102,11 +146,20 @@ export class Obstacles {
       const yMax=Math.floor((Math.max(a.y,b.y,p.y)+y)/BIN)
       const zMin=Math.floor((Math.min(a.z,b.z,p.z)-xz)/BIN)
       const zMax=Math.floor((Math.max(a.z,b.z,p.z)+xz)/BIN)
+      let entry:Entry=item
+      if(groups && (form==='hull' || (form==='oval' && r.x===r.y && r.y===r.z))) {
+        const signature=key(xMin,yMin,zMin)+' '+key(xMax,yMax,zMax)
+        let group=groups.get(signature)
+        if(!group) groups.set(signature,group=new Cluster())
+        group.add(item,xz-padding,y-padding)
+        if(group.children.length>1) continue
+        entry=group
+      }
       for(let i=xMin;i<=xMax;i++) for(let j=yMin;j<=yMax;j++) for(let t=zMin;t<=zMax;t++) {
         const k=key(i,j,t)
         if (!this.bins.has(k)) this.bins.set(k,new Set())
-        this.bins.get(k)!.add(item)
-        affected.push([k,item])
+        this.bins.get(k)!.add(entry)
+        affected.push([k,entry])
       }
     }
     this.size += items.length
@@ -125,9 +178,7 @@ export class Obstacles {
     // adjacent cells, and only where its excess crosses a grid boundary.
     if(reach<=padding) {
       const bin=this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.y/BIN),Math.floor(p.z/BIN)))
-      let best=padding
-      if(bin) for(const item of bin) if(item.p!==host) best=Math.min(best,separation(item,p))
-      return best
+      return bin?nearest(bin,p,padding,host):padding
     }
     const r=reach-padding
     let best=reach
@@ -135,7 +186,7 @@ export class Obstacles {
       for(let y=Math.floor((p.y-r)/BIN);y<=Math.floor((p.y+r)/BIN);y++)
         for(let z=Math.floor((p.z-r)/BIN);z<=Math.floor((p.z+r)/BIN);z++) {
           const bin=this.bins.get(key(x,y,z))
-          if(bin) for(const item of bin) if(item.p!==host) best=Math.min(best,separation(item,p))
+          if(bin) best=nearest(bin,p,best,host)
         }
     return best
   }

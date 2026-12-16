@@ -44,11 +44,13 @@ export function envelope(p:Vec,shape:ReturnType<typeof profile>,size:number,yaw:
 
 // A conservative signed clearance. Outside a corner the nearest plane
 // underestimates the distance to the edge, keeping swept probes outside.
-export function gap(shape:Envelope,dx:number,y:number,dz:number) {
+export function gap(shape:Envelope,dx:number,y:number,dz:number,limit=2) {
   const {planes,c,s,r,size}=shape
   const x=dx*c-dz*s,across=dx*s+dz*c
   let d=Math.max(Math.abs(y)-r.y,Math.abs(x)-r.x,Math.abs(across)-r.z)
-  if(d>=2) return d
+  // No support plane can reduce the current lower bound. A closer
+  // object may already have tightened the useful search interval.
+  if(d>=limit) return d
   // Transform one nearby probe instead of copying all 48 planes to
   // every tilted object. The bin bounds already include this rotation.
   const z=across*shape.pitchCos-y*shape.pitchSin
