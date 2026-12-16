@@ -1,5 +1,5 @@
-// Three releases a linked program with its last material. A shoal can
-// leave the streaming radius and return many times during one visit.
+// Three releases a linked program with its last material. A shoal or
+// a temporary coral can leave and return many times during one visit.
 // Keep one retired owner per authored skin shader, never per animal,
 // model, tile or visit. Retired materials will never be drawn again.
 const linked=new WeakMap()
@@ -16,7 +16,7 @@ export class SkinPrograms {
     if(!uniforms) return false
     // Two authored slots can share injected code while using different
     // map or side combinations in the surrounding Three program.
-    const key=material.name+'|'+material.customProgramCacheKey()
+    const key=material.name+'|'+material.customProgramCacheKey()+(material.map?'|map':'')
     if(this.owners.has(key)) return false
     // The renderer has a separate set of live uniform values. Detach
     // both references before the library disposes the model's maps.

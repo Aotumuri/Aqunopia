@@ -153,7 +153,7 @@ diffuseColor.a=clamp(.586+.21*ridge+.091*vein+.137*vUv.y,.36,.94);
 #include <opaque_fragment>
 `
 
-export function immerse(m,u,soft=false,swimming=false) {
+export function immerse(m,u,soft=false,swimming=false,preview=false) {
   // The buried rock shares a mesh with a clasp, never its transmission.
   const ledge=m.name==='m63'
   const carbonate=m.name==='m77'
@@ -206,7 +206,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   }
   m.onBeforeCompile=function(shader){
     Object.assign(shader.uniforms,u)
-    if(swimming && this===m) linkedSkin(m,shader.uniforms)
+    if((swimming || preview) && this===m) linkedSkin(m,shader.uniforms)
     fixtures(shader,solid)
     if(polyp) shader.fragmentShader='varying vec4 vCalyx;\n'+shader.fragmentShader
     if(carbonate) limestone(shader)

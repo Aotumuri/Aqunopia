@@ -64,7 +64,7 @@ async function groundMap(url,signal) {
   return read(url,signal)
 }
 
-function inventory(root,u,soft,lease) {
+function inventory(root,u,soft,lease,preview=false) {
   const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set()
   const instances=[]
   let meshBytes=0,textureBytes=0
@@ -82,7 +82,7 @@ function inventory(root,u,soft,lease) {
     }
     if(materials.has(m)) return
     materials.add(m)
-    immerse(m,u,soft,o.isSkinnedMesh)
+    immerse(m,u,soft,o.isSkinnedMesh,preview)
     for(const value of Object.values(m)) {
       if(!value?.isTexture) continue
       textures.add(value)
@@ -282,7 +282,7 @@ export class Library {
   }
 
   local(id,root,layered=false) {
-    const assets=inventory(root,this.uniforms,true)
+    const assets=inventory(root,this.uniforms,true,null,true)
     const rec={id,assets,kind:'local',layered,paired:true,soft:true,objects:[],
       controller:new AbortController(),used:this.frame}
     this.records.set(id,rec)

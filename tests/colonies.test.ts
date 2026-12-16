@@ -529,3 +529,31 @@ test('retired skin owners release local textures and never pin a per-animal fade
   assert.equal(disposed,1)
   for(const item of [tex,other,b,c,copy,atlas]) item.dispose()
 })
+
+test('one retired shader per temporary relief variant without its generated images',()=>{
+  const cache=new SkinPrograms(),u=ocean()
+  const image=new T.Texture(),normal=new T.Texture()
+  const maps=new Set([image,normal])
+  const register=(mapped:boolean,temporary=true)=>{
+    const m=new T.MeshStandardMaterial(mapped?{map:image,normalMap:normal}:{})
+    m.name='m02'
+    immerse(m,u,true,false,temporary)
+    const shader={uniforms:{map:{value:m.map},normalMap:{value:m.normalMap}},
+      vertexShader:'void main() {}',fragmentShader:'void main() {}'}
+    m.onBeforeCompile(shader)
+    const result=cache.hold(m,maps)
+    if(result) {
+      assert(!m.map && !m.normalMap)
+      assert(!shader.uniforms.map.value && !shader.uniforms.normalMap.value)
+    } else m.dispose()
+    return result
+  }
+  assert(!register(true,false))
+  assert(register(false) && register(true))
+  assert(!register(false) && !register(true))
+  assert.equal(cache.owners.size,2)
+  cache.clear()
+  image.dispose()
+  normal.dispose()
+  u.uAtlas.value.dispose()
+})
