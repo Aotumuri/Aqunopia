@@ -13,6 +13,7 @@ export interface Instance {
   phase: number
   tone: number
   bank?: number
+  thrust?: number
   castShadow?: boolean
 }
 
@@ -76,7 +77,10 @@ export class Batches {
     a[k+4] = item.yaw
     a[k+5] = item.pitch
     a[k+6] = item.phase
-    a[k+7] = item.bank??item.tone
+    // The paired-fin school keeps signed bank in the fractional part.
+    // A bank is clamped to ±.49 radians throughout the steering model.
+    a[k+7]=item.thrust===undefined ? item.bank??item.tone :
+      Math.round(128*item.thrust)+(item.bank??0)
     group.count++
     group.used = this.frame
   }

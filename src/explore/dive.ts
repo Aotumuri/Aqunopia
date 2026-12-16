@@ -1,6 +1,7 @@
 import { add, distance, dist2, look, madd, PI, scale, vec, type Vec } from '../core/math.ts'
 import { animals } from '../geometry/animals.ts'
 import { swimmers } from '../geometry/fish.ts'
+import { lagoon } from '../geometry/lagoon.ts'
 import { lyretail } from '../geometry/basslet.ts'
 import { reefs } from '../geometry/reef.ts'
 import { garden } from '../geometry/garden.ts'
@@ -45,10 +46,11 @@ export class Dive {
     const bed = oceanBed(seed,composition.shape?.(seed,oceanBed(seed)))
     this.sea = {floor:ground(bed),obstacles:new Obstacles(),surface:seaLevel(world.time)-.29}
     this.layer = composition.layer?.({session:world,seed,sea:this.sea,renderer:r})
-    this.groups = new Batches(r,{...reefs,...garden,...swimmers,...animals,lyretail})
+    this.groups = new Batches(r,{...reefs,...garden,...swimmers,...animals,
+      lyretail,surge:tier=>lagoon(tier,'wrasse',true)})
     this.stream = new TerrainStream(r,seed,bed)
     this.grove = new Grove(seed,this.sea.floor,this.sea.obstacles,p=>this.layer?.occupied(p)??false)
-    this.life = new Pelagic(seed,this.sea,world.stock)
+    this.life = new Pelagic(seed,this.sea,world.stock,p=>this.grove.refuge(p))
     this.survey = new Survey(world.samples)
     this.arrive(world.pose.p)
   }

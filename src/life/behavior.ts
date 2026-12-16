@@ -2,6 +2,8 @@ import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look,
 import { free, sweep, type WaterSpace } from '../world/solids.ts'
 import { bankAway, slowTurn } from './clearance.ts'
 import { cruise, tailRate } from './sleeper.ts'
+import { feed, feedingEffort, inspect } from './forage.ts'
+import { finRate } from './pectoral.ts'
 import { flipperRate } from './paddling.ts'
 import { drive, pace } from './pulse.ts'
 import { species, type SpeciesKey } from './species.ts'
@@ -38,6 +40,7 @@ export interface Conditions {
 
 function patrol(a: Animal, c: Conditions) {
   const {nest:n} = a, type = species[a.kind]
+  if(a.kind==='chromis') return feed(a,c)
   const rhythm = c.time*.115 + n.phase*.29
   const route = n.heading + Math.sin(rhythm)*.83
   const range = a.kind==='anthias' ? 1.82 : type.manner==='pass' ? Math.max(9,a.size*2) : type.manner==='graze'? 2.3:6
@@ -46,7 +49,8 @@ function patrol(a: Animal, c: Conditions) {
   target.y += Math.sin(rhythm+a.phase*.16)*Math.min(1.45,range*.14)
   const guide = sub(target,a.p)
   const bearing = look(route+Math.sin(a.phase+c.time*.48)*.27,.06*Math.sin(a.phase+c.time*.7))
-  return add(scale(guide,1/(3+n.spread)),scale(bearing,.71*Math.cos(c.time*type.speed/range)))
+  const force=add(scale(guide,1/(3+n.spread)),scale(bearing,.71*Math.cos(c.time*type.speed/range)))
+  return a.kind==='wrasse'?inspect(a,c,force):force
 }
 
 // Project only closing neighbours to their closest approach. The
@@ -78,7 +82,7 @@ function neighbors(a: Animal, near: readonly Animal[], t: number) {
     const gap = Math.min(5,(a.radius+b.radius)*2.03)
     if (d<gap) avoid = madd(avoid,away,(gap-d)*3.2/gap)
     if (a.nest.key===b.nest.key && d<range) {
-      if(a.kind==='jack' && d<gap*2.1) {
+      if((a.kind==='jack'||a.kind==='wrasse'||a.kind==='chromis') && d<gap*2.1) {
         avoid=crossing(a,b,avoid,away,d,gap)
       }
       match = add(match,b.velocity)
@@ -177,7 +181,8 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   const glide=a.kind==='silver'||a.kind==='anthias'||a.kind==='jack'
   const coast=glide ? .46*smooth(.19,.89,Math.sin(a.phase+c.time*2.23))*
     (1-smooth(.01,.31,a.danger)) : 0
-  const pulse = type.manner==='drift' ? drive(a.beat) : 1-coast
+  const pulse = type.manner==='drift' ? drive(a.beat) :
+    a.kind==='chromis' ? feedingEffort(a,c) : 1-coast
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
   const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
   const agility = 1.12+2.4/(.53+a.size)
@@ -186,12 +191,16 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   a.next = a.kind==='sleeper' ? desired : lerp(a.velocity,desired,ease(agility,dt))
 }
 
+const bankingKinds=new Set<SpeciesKey>([
+  'jack','anthias','tang','ray','silver','butterfly','turtle','wrasse','chromis',
+])
+
 // Apply angular inertia on each physics step. A steering sample can span
 // several steps and may point directly behind a slowing swimmer.
 function banked(a: Animal,target: Vec,dt: number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
   if(a.kind==='sleeper') return cruise(a,target,dt)
-  if(a.kind!=='jack' && a.kind!=='anthias' && a.kind!=='tang' && a.kind!=='ray' && a.kind!=='silver' && a.kind!=='butterfly' && a.kind!=='turtle') return target
+  if(!bankingKinds.has(a.kind)) return target
   const ray=a.kind==='ray',turtle=a.kind==='turtle',jack=a.kind==='jack'
   const speed=length(target)
   const yaw=heading(a.velocity),pitch=inclination(a.velocity)
@@ -255,6 +264,7 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   const rate=a.kind==='veil' ? 2*Math.PI*(.049+.447*speed/a.size)
     : a.kind==='sleeper' ? tailRate(speed)
     : a.kind==='turtle' ? flipperRate(speed,a.size)
+    : a.kind==='wrasse'||a.kind==='chromis' ? finRate(speed,a.size,a.kind==='chromis')
     : a.kind==='jack' ? 2*Math.PI*Math.min(4.17,.338+.796*speed/a.size)
     : a.kind==='silver' ? 2*Math.PI*(.468+.776*speed/a.size)
     : a.kind==='anthias' ? 2*Math.PI*Math.min(6.97,.964+.797*speed/a.size)

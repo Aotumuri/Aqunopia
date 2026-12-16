@@ -57,11 +57,24 @@ function niche(seed: number,p: Vec,floor: number,choice: number): SpeciesKey {
 
 // Select on the actual depth after vertical placement. Coastal dispersal
 // allows some overlap at the warmer edge of the shelf.
-function acclimate(seed:number,p:Vec,draft:SpeciesKey,choice:number,abundance:number):SpeciesKey {
+function acclimate(seed:number,p:Vec,draft:SpeciesKey,choice:number,abundance:number,floor:number):SpeciesKey {
   if(draft==='veil' || draft==='whale' || draft==='jelly' || draft==='lantern') return draft
   const h=habitat(seed,p.x,p.z,p.y)
   if(draft==='shark' && h.temperature<7 && p.y< -6.4 && abundance>.95-.117*h.food) return 'sleeper'
   if(p.y < -110) return choice<.14?'lantern':'jelly'
+  // The reef stock slots may also be drawn above a deep drop-off.
+  // Only nearby, lit coastal ground supports the two site-faithful
+  // swimmers. Preserve the draw order and stock address of every cell.
+  if(draft==='chromis'||draft==='wrasse') {
+    const shallow=draft==='chromis'?20:12
+    if(p.y< -shallow || h.temperature<18 || p.y-floor>10 || p.y-floor<1 || h.reef<.39) {
+      if(h.temperature<14) return h.stress<.13 && p.y< -76?'lantern':'silver'
+      const gradient=(abundance-.56)/.44
+      if(gradient<.318) return 'jelly'
+      if(p.y-floor>18 && gradient<.419) return 'ray'
+      return gradient>.798?'silver':'jack'
+    }
+  }
   if(h.temperature>9.5+3*choice) return draft
   if(p.y < -82 && h.stress<.13) return 'lantern'
   return choice>.86?'jelly':'silver'
@@ -99,6 +112,33 @@ function forestEdge(seed:number,i:number,k:number,space:WaterSpace,eye:Vec):Nest
     phase:rng()*TAU,spread:2.16+.143*count}
 }
 
+// Sample solid, sunlit shelves independently of the old volume draws.
+// A cell may hold one group in this slot. Keep the central channel free.
+function fringing(seed:number,i:number,k:number,space:WaterSpace,eye:Vec):Nest|undefined {
+  const rng=random(cell(seed,i,k,1279))
+  let best=.273,home:Vec|undefined
+  for(let j=0;j<5;j++) {
+    const x=(i+.082+.836*rng())*RANGE,z=(k+.082+.836*rng())*RANGE
+    if(x*x+z*z<25*25) continue
+    const floor=space.floor(x,z)
+    if(floor< -21 || floor> -3.72) continue
+    const h=habitat(seed,x,z,floor)
+    const score=h.reef*(.18+.82*h.rock)*(.56+.44*h.food)
+    if(score>best && h.temperature>=18 && h.reef>.43) {
+      best=score
+      home=vec(x,floor,z)
+    }
+  }
+  if(!home) return
+  const {x,z}=home
+  const wrasse=home.y>=-12.8 && rng()<.541
+  const p=vec(x,home.y+(wrasse?1.05:1.67),z)
+  if(dist2(p,eye)>95**2 || (x-eye.x)**2+(z-eye.z)**2>92**2) return
+  return {kind:wrasse?'wrasse':'chromis',key:[i,-1,k,5].join('.'),p,
+    count:wrasse?3+Math.floor(rng()*4):12+Math.floor(22*best),heading:rng()*TAU,
+    phase:rng()*TAU,spread:wrasse?1.62:.883}
+}
+
 export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
   const a = Math.floor(eye.x/RANGE), b = Math.floor(eye.y/RANGE), c = Math.floor(eye.z/RANGE)
   const groups = dist2(eye,vec())<130**2 ? nursery(seed) : []
@@ -107,6 +147,8 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
       if(j===-1) {
         const shoal=forestEdge(seed,i,k,space,eye)
         if(shoal) groups.push(shoal)
+        const reef=fringing(seed,i,k,space,eye)
+        if(reef) groups.push(reef)
       }
       const rng = random(cell(seed,i,k,527+j))
       const num = j===-1 ? 4 : 2
@@ -124,7 +166,7 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
         // of the following cohort. Saved losses address a fixed cell slot.
         const heading=rng()*TAU,phase=rng()*TAU,abundance=.56+rng()*.44
         if ((x-eye.x)**2+(z-eye.z)**2>92**2 || dist2(p,eye)>95**2) continue
-        const kind=acclimate(seed,p,draft,choice,abundance),typ=species[kind]
+        const kind=acclimate(seed,p,draft,choice,abundance,floor),typ=species[kind]
         const count=Math.ceil(typ.group*abundance)
         if (typ.size>4 && !free(space,p,2)) continue
         groups.push({kind,p,key:[i,j,k,m].join('.'),heading,phase,count,
@@ -136,14 +178,15 @@ export function ranges(seed: number,space: WaterSpace, eye: Vec): Nest[] {
 }
 
 export function radius(kind: SpeciesKey,size: number) {
-  if(kind==='anthias') return size*.537
+  if(kind==='anthias' || kind==='chromis') return size*.537
+  if(kind==='wrasse') return size*.441
   return Math.min(1.92, Math.max(.082,size*(kind==='ray'?.52:kind==='jelly'?.408:kind==='turtle'?.397:.28)))
 }
 
 // An extended snout or tail needs extra room during a bank. Keep the
 // spacing used for shoaling and observing independent of hard contact.
 export function turningRadius(kind: SpeciesKey,size: number) {
-  if(kind==='anthias') return .609*size
+  if(kind==='anthias' || kind==='chromis' || kind==='wrasse') return .609*size
   if(kind==='sleeper') return .539*size
   if(kind==='jelly') return 1.013*size
   if(kind==='butterfly') return 1.03*size

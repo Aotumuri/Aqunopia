@@ -4,7 +4,7 @@ import { outgrowth } from './understory.ts'
 import { forestPlant, frondLength, fronds } from './kelp.ts'
 import { core, screens, type CoreList } from './umbra.ts'
 import { bushes, type Bush } from './pocillopora.ts'
-import { colony, outcrop, smallGrowth } from './colonies.ts'
+import { boundary, colony, outcrop, smallGrowth } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
 import { nursery, type Garden, type Plant, type PlantFilter } from './garden.ts'
 import type { Obstacles } from './solids.ts'
@@ -54,6 +54,28 @@ export class Grove {
       cell.release()
       this.tiles.delete(k)
     }
+  }
+
+  // Use immutable candidates in cell order. A tile awaiting its first
+  // draw must give the same answer as one visited an hour earlier.
+  refuge(home:Vec) {
+    let best:Vec|undefined,score=Infinity
+    const range=9
+    for(let x=Math.floor((home.x-range)/TILE);x<=Math.floor((home.x+range)/TILE);x++) {
+      for(let z=Math.floor((home.z-range)/TILE);z<=Math.floor((home.z+range)/TILE);z++) {
+        const garden=this.tiles.get(x+','+z)?.garden??this.grow.tile(x,z)
+        for(const a of garden.items) {
+          if(a.size<.48 || !['antler','ember','violet'].includes(a.model)) continue
+          const top=boundary(a)?.r.y??a.size*.71
+          const p=vec(a.p.x,a.p.y+top+.77,a.p.z)
+          const d=dist2(home,p)
+          if(d>range*range || p.y> -1.74 || p.y< -20 || p.y<this.bed(p.x,p.z)+.94) continue
+          const cost=d-6*Math.min(a.size,1.8)+(a.model==='violet'?5:0)
+          if(cost<score) {score=cost;best=p}
+        }
+      }
+    }
+    return best
   }
 
   columns(eye:Vec,reach=22) {

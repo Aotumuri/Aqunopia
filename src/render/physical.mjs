@@ -187,9 +187,10 @@ export function immerse(m,u,soft=false,swimming=false) {
     if(m.name==='m31') {m.transparent=true;m.depthWrite=false}
     if(m.name!=='m32') m.side=T.FrontSide
   }
-  const reef=swimming && /^m(4[5-8]|5[78])$/.test(m.name)
-  if(reef && (m.name==='m47'||m.name==='m48'||m.name==='m58')) m.defines={...m.defines,USE_UV:1}
-  if(reef && (m.name==='m47'||m.name==='m58')) {m.transparent=true;m.depthWrite=false;m.forceSinglePass=true}
+  const reef=swimming && /^m(4[5-8]|5[78]|7[2-5])$/.test(m.name)
+  const webbed=reef && /^m(47|58|7[45])$/.test(m.name)
+  if(webbed || (reef && m.name==='m48')) m.defines={...m.defines,USE_UV:1}
+  if(webbed) {m.transparent=true;m.depthWrite=false;m.forceSinglePass=true}
   const mirror=swimming && m.name==='m43'
   const hide=swimming && /^m(3[5-9]|44)$/.test(m.name)
   const eye=swimming && m.name==='m02'
@@ -227,7 +228,7 @@ export function immerse(m,u,soft=false,swimming=false) {
         'float waterLength; gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+',waterLength);'+
         '\n#ifdef OPAQUE\ngl_FragColor.a=waterLength;\n#endif\n')
   }
-  m.customProgramCacheKey=()=>ledge?'rind01':reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':polyp?'polyp01':fan?'fan01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>ledge?'rind01':reef?'reef-'+(m.name==='m73'?'m72':m.name):mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':polyp?'polyp01':fan?'fan01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

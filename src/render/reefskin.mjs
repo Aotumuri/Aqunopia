@@ -85,8 +85,55 @@ diffuseColor.a=clamp(.34+.248*strip-.215*outer+.057*fold,.059,.713);
 `:'')
 }
 
+// The more silvered flank returns a narrow band of sky between the
+// tilted plates. Grazing light shifts the return from green to blue.
+const iridescence=`
+float silver=smoothstep(.113,.236,metalness);
+float glass=softEdge*softEdge;
+float facet=smoothstep(.057,.427,diffuseColor.g-diffuseColor.r);
+float turn=clamp(.617*lateral+.84*glass,0.,1.);
+vec3 pearl=mix(vec3(.317,.791,.542),vec3(.214,.58,.946),turn);
+float direct=pow(max(0.,dot(reflection,uSun)),22.);
+float trough=exp(-12.*(reflection.y-.071)*(reflection.y-.071));
+float sheen=(.016+.057*skylight+.061*trough+.197*direct+.082*glass);
+vec3 scatter=diffuseColor.rgb*(.082+.038*nSea.y);
+vec3 returnLight=pearl*sheen*(.32+.68*facet)*(.42+1.62*silver);
+outgoingLight=exposure*(.904*outgoingLight+sunlit*(scatter+returnLight));
+`
+
+function folds(small) {
+  return `
+float group=floor(vUv.x*4.+.001);
+float tail=step(.5,group)*(1.-step(1.5,group));
+float wing=step(2.5,group);
+float t=1.-vUv.y;
+float rayNumber=vUv.x*128.;
+float gap=abs(fract(rayNumber+.5)-.5);
+float blur=clamp(.5*fwidth(rayNumber),.023,.64);
+float visibility=1.-smoothstep(.163,.562,blur);
+float fork=smoothstep(.46,.879,t);
+float spacing=abs(gap-.148*fork);
+float thread=1.-smoothstep(.025-blur,.09+blur,spacing);
+float ray=thread*visibility;
+float fibre=cos(6.283185*rayNumber)*visibility;
+float segment=abs(fract(t*23.+.14*fibre)-.5);
+float joint=(1.-smoothstep(.027,.171,segment))*(1.-smoothstep(.01,.04,fwidth(t)));
+float forward=smoothstep(-.114,.886,dot(-nSea,uSun));
+vec3 tissue=diffuseColor.rgb*(.126+.388*forward+.074*fibre);
+vec3 bone=vec3(.123,.204,.197)*(.38+.46*skylight)*ray*(1.-.36*joint);
+outgoingLight=(.417+.583*exposure)*(.843*outgoingLight+sunlit*(tissue+bone));
+float fin=${small?'.346':'.61'}-.127*wing+.113*tail;
+float vane=fin+.217*ray+.054*fibre-.151*t;
+float root=1.-smoothstep(.056,.587,t+.028*fibre);
+diffuseColor.a=clamp(mix(vane,.884+.113*tail,root),.079,.996);
+`
+}
+
+const finish={m45:scales,m57:lamellae,m46:orbit,m72:iridescence,m73:iridescence,
+  m74:folds(false),m75:folds(true)}
+
 export function reefskin(shader,key) {
-  const code=key==='m45'?scales:key==='m57'?lamellae:key==='m46'?orbit:rays(key==='m47',key==='m58')
+  const code=finish[key]??rays(key==='m47',key==='m58')
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
     '{'+field+code+'}\n#include <opaque_fragment>')
 }

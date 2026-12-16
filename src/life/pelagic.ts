@@ -7,8 +7,9 @@ import { initialPoint, MAX_LIFE, radius, ranges, type Nest, type Stock } from '.
 import { overlaps } from './contact.ts'
 import { breathe, feeding } from './sleeper.ts'
 import { intake } from './sail.ts'
+import { thrust } from './pectoral.ts'
 import { rigs } from './models.ts'
-import { displayPhase, lengthAtSpawn, species } from './species.ts'
+import { appearance, lengthAtSpawn, species } from './species.ts'
 import type { Batches } from '../render/batches.ts'
 
 function spawn(space: WaterSpace, seed: number, key: string, n: Nest, time: number, reserved?:Animal[]): Animal | undefined {
@@ -61,7 +62,9 @@ export class Pelagic {
   tick = 0
   // Discrete life is simulated only close to the observer. At range a stock
   // becomes an analytical cohort with reversible seasonal and activity changes.
-  constructor(seed: number, space: WaterSpace, losses: Stock) {
+  shelter?: (home:Vec)=>Vec|undefined
+  constructor(seed: number, space: WaterSpace, losses: Stock, shelter?: (home:Vec)=>Vec|undefined) {
+    this.shelter=shelter
     this.seed = seed
     this.space = space
     this.losses = losses
@@ -80,11 +83,18 @@ export class Pelagic {
     const groups = ranges(this.seed,this.space,eye)
     const active: Animal[] = []
     for (const n of groups) {
+      // The stock key remains tied to the source cell. A live school
+      // can feed at the crown of a nearby colony across a cell border.
+      if(n.kind==='chromis') {
+        const perch=this.shelter?.(n.p)
+        if(perch) n.p=perch
+        n.spread=.883
+      }
       const season = .88+.12*Math.cos(n.phase+time/DAY*PI)
       const count = Math.max(1,Math.round(n.count*season))
       // Reserve sites in stock order even for absent fish. Losing an
       // early neighbour must not move the rest of the school on reload.
-      const reserved:Animal[]|undefined=n.kind==='jack'?[]:undefined
+      const reserved:Animal[]|undefined=n.kind==='jack'||n.kind==='wrasse'||n.kind==='chromis'?[]:undefined
       for(let i=0;i<count && active.length<MAX_LIFE;i++) {
         const key = n.key+'#'+i
         const prior=old.get(key),absent=this.losses[key]>time
@@ -195,15 +205,16 @@ export class Pelagic {
         const stroke={presence,...intake(a,time)}
         if(r.swim(150+tier,a.p,yaw,pitch,a.size,stroke)) continue
       }
-      const model=displayPhase(a.kind,a.key)?'lyretail':a.kind
+      const model=appearance(a.kind,a.key)
       const rig=rigs[model]
+      const effort=rig?Math.min(1.6,speed/species[a.kind].speed):0
       if(rig) {
         const r=batches.r
         const pixels=r.canvas.height*a.size*factor/(2*r.sy*Math.max(.01,d))
         if(pixels>=rig.range && r.visible(a.p,a.size*rig.radius)) {
           const width=pixels*rig.span
           const tier=width>256 ? 0 : width>115 ? 1 : 2
-          const motion={beat:a.beat,bank:a.bank,effort:Math.min(1.6,speed/species[a.kind].speed),
+          const motion={beat:a.beat,bank:a.bank,effort,
             breath:a.phase+time*rig.breathe}
           if(r.swim(rig.base+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
         }
@@ -211,6 +222,7 @@ export class Pelagic {
       const banked=rig?.banked
       batches.add({model,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,
         phase:banked||shark?a.beat:a.phase,bank:banked?a.bank:undefined,
+        thrust:a.kind==='wrasse'||a.kind==='chromis'?thrust(effort,a.kind==='chromis'):undefined,
         tone:a.tone*(.96+.04*Math.min(1,speed))},solid?1:factor,a.size)
     }
   }

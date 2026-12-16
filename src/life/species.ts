@@ -19,9 +19,9 @@ export const species = {
   anthias: kind(.064,.167,25,'shy',1),
   butterfly: kind(.29,.4,4,'graze',.42),
   tang: kind(.34,.57,8,'bold',.66),
-  wrasse: kind(.48,.78,6,'graze',.38),
+  wrasse: kind(.365,.573,6,'graze',.38),
   clown: kind(.147,.28,5,'graze',.18),
-  chromis: kind(.198,.72,41,'shy',1),
+  chromis: kind(.08,.182,41,'shy',1),
   jack: kind(.72,1.44,18,'shy',.9),
   barracuda: kind(1.36,1.82,3,'hunt',.4,-.62),
   shark: kind(2.78,1.55,1,'hunt',.14,-.33),
@@ -39,10 +39,17 @@ export type SpeciesKey = keyof typeof species
 // The display phase belongs to a stable cohort slot. A temporary loss
 // must not turn another animal into an adult between two refreshes.
 export function displayPhase(kind:SpeciesKey,key:string) {
-  return kind==='anthias' && key.endsWith('#0')
+  return (kind==='anthias'||kind==='wrasse') && key.endsWith('#0')
+}
+
+export function appearance(kind:SpeciesKey,key:string) {
+  if(kind==='anthias' && displayPhase(kind,key)) return 'lyretail'
+  if(kind==='wrasse' && !displayPhase(kind,key)) return 'surge'
+  return kind
 }
 
 export function lengthAtSpawn(kind:SpeciesKey,key:string,u:number) {
+  if(kind==='wrasse') return displayPhase(kind,key) ? .384+.072*u:.217+.097*u
   if(kind==='anthias') return displayPhase(kind,key) ? .115+.035*u:.051+.019*u
   return species[kind].size*(.83+.42*u)
 }
@@ -67,9 +74,9 @@ export const bodies = {
   anthias: form(.127,.065,.78,[1,.25,.123],[.76,.074,.12],[1,.456,.048],[1,.73,.36]),
   butterfly: form(.249,.065,.21,amber,[.93,.725,.146],[1,.935,.65],ivory),
   tang: form(.195,.079,.49,amber,[.046,.083,.21],[.076,.412,1],[.4,.77,.99]),
-  wrasse: form(.129,.079,.26,[.21,.88,.58],[.12,.323,.4],[.07,.695,.644],[.57,.94,.69]),
+  wrasse: form(.143,.081,.26,[.063,.269,.372],[.231,.051,.093],[.039,.319,.174],[.124,.432,.372]),
   clown: form(.175,.091,.11,[1,.471,.071],[.79,.184,.014],[1,.363,.026],[1,.71,.245]),
-  chromis: form(.134,.058,.8,[.1,.666,.88],[.04,.364,.73],[.17,.839,.904],[.52,.97,.87]),
+  chromis: form(.17,.073,.8,[.051,.296,.341],[.021,.152,.196],[.041,.399,.321],[.433,.548,.471]),
   jack: form(.116,.072,1,[.81,.577,.139],[.043,.121,.164],[.438,.558,.568],[.83,.845,.824]),
   barracuda: form(.062,.045,.87,[.397,.49,.49],[.102,.202,.26],[.454,.61,.639],silver),
   shark: form(.095,.083,.83,[.17,.263,.323],[.121,.238,.312],[.28,.42,.47],silver),

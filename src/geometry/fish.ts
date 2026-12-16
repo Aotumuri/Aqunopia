@@ -4,6 +4,7 @@ import { Mat, Mesh } from './mesh.ts'
 import { oval, pipe } from './shapes.ts'
 import { idol } from './idol.ts'
 import { basslet } from './basslet.ts'
+import { lagoon } from './lagoon.ts'
 import { jack } from './jack.ts'
 import { silverfish } from './shoal.ts'
 import { blend, pattern } from './scales.ts'
@@ -131,10 +132,11 @@ function accents(mesh: Mesh, key: FishKey, at: Shape) {
 export function fish(key: FishKey, lod: number) {
   if(key==='anthias') return basslet(lod)
   if(key==='jack') return jack(lod)
+  if(key==='wrasse'||key==='chromis') return lagoon(lod,key)
   if(key==='silver') return silverfish(lod)
   if(key==='butterfly') return idol(lod)
   const mesh = new Mesh(), at = profile(key)
-  const skin = key==='tang'?3:key==='wrasse'?4:key==='clown'?5:1
+  const skin = key==='tang'?3:key==='clown'?5:1
   // Light values above one select pigment profiles independent of geometric detail.
   mesh.patch([20,11,6][lod],[26,12,7][lod],(u,v)=>at(v,u*TAU),
     (u,v)=>pattern(key,u,v),key==='whale'?Mat.fluke:Mat.skin,{wrap:true,light:()=>skin})

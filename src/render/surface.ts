@@ -41,7 +41,7 @@ void main() {
   if(uInstanced) {
     float cycle = t*(2.35 + 2.6/(.18+center.w)) + pose.z;
 #if defined(SCHOOL) || defined(OCCLUDER) || defined(REFLECTION)
-    bool silver=mat>=5 && mat<=7 && (flex.y==6. || flex.y==11.);
+    bool silver=mat>=5 && mat<=7 && (flex.y==6. || (flex.y>=11. && flex.y<=13.));
 #else
     const bool silver=false;
 #endif
@@ -52,6 +52,7 @@ void main() {
     if(silver || grazer || basslet) {
       // Small-angle envelope of the seven linked axial rotations. Use
       // the live stroke and roll, including when a swimmer is slowing.
+      float rollAngle=pose.w;
       float d=max(0.,.23-p.x);
       float phase=pose.z-.756-4.58*d*d;
       float turn=.112*sin(phase)+.674*pose.w;
@@ -60,21 +61,41 @@ void main() {
         turn=.066*sin(.756*pose.z+4.98*p.x)+pose.w*.233;
         slope=-2.*d*turn;
       }
-      if(silver && flex.y==11.) {
-        // A shoaling jack uses a three-term expansion of the linked
-        // yaw rotations, including the opposite sweep of the caudal fin.
+      if(silver && flex.y>=11.) {
+        // Linearised yaw rotations retain the sweep at the caudal fork.
+        // Give the paired fins their own stroke around the fixed shoulder.
         vUv.xy=point.xy;
         vec2 beat=vec2(sin(pose.z),cos(pose.z));
-        float shift=dot(info.yz,beat)+flex.x*pose.w;
+        float power=1.;
+        if(flex.y>=12.) {
+          float packedThrust=floor(pose.w+.5);
+          rollAngle-=packedThrust;
+          power=packedThrust/128.;
+        }
+        if(flex.y>=12. && mat==6 && abs(point.z)>.048 && point.y>-.128) {
+          float ext=smoothstep(.018,.147,(flex.y==12. ? .155:.281)-p.x);
+          float lift=1.-.56*smoothstep(.39,1.13,power);
+          p.y-=ext*(.018+.074*beat.x*lift);
+          p.z+=sign(point.z)*ext*(.034+.022*beat.y);
+        }
+        float shift=power*dot(info.yz,beat)+flex.x*rollAngle;
+        if(flex.y>=12.) {
+          // A curved chain also draws its tip towards the head.
+          // Fit the second and third terms against the skinned fork.
+          bool small=flex.y==13.;
+          float square=shift*shift;
+          p.x+=(small ? .64:.752)*square/max(.18,.203-point.x);
+          shift*=1.-(small ? .68:1.061)*square;
+        }
         p.z+=shift;
         slope=-2.4*shift/max(.15,d);
       } else p.z+=turn*d*d;
       n=normalize(vec3(n.x-n.z*slope,n.y,n.z+n.x*slope));
-      vec2 roll=vec2(cos(pose.w),sin(pose.w));
+      vec2 roll=vec2(cos(rollAngle),sin(rollAngle));
       mat2 twist=mat2(roll,-roll.y,roll.x);
       p.yz=twist*p.yz;
       n.yz=twist*n.yz;
-      if(silver && flex.y==11.) {
+      if(silver && flex.y>=11.) {
         // The shared placement helper reflects the local Z axis.
         p.z=-p.z;
         n.z=-n.z;
@@ -247,12 +268,6 @@ vec3 pigment(vec3 c, vec2 uv, int kind) {
     c=mix(c,ink,smoothstep(-.009,.019,edge));
     c=mix(c,chin,smoothstep(.873,.948,v)*(1.-smoothstep(-.45,-.13,y)));
   }
-  if (kind==4) {
-    float stripe = abs(y-.26-.17*cos(7.*v));
-    c = mix(c,vec3(.96,.158,.383),1.-smoothstep(.105,.17,stripe));
-    c = mix(c,vec3(.97,.88,.28),1.-smoothstep(.05,.084,abs(y+.076)));
-    c = mix(c,vec3(.19,.29,.83),smoothstep(.65,.91,v)*(.45+.41*cos(13.*y+27.*v)));
-  }
   if (kind==5) {
     float x = v+.03*cos(5.*y);
     float d = min(min(abs(x-.165),abs(x-.48)-.037),abs(x-.8));
@@ -379,7 +394,20 @@ void main() {
     float horizon=exp(-10.*line*line);
     float direct=pow(max(0.,dot(ray,uSun)),45.);
     float sheen=.237+.34*horizon+.45*window+.93*direct;
-    if(vUv.z==11.) {
+    if(vUv.z>=12.) {
+      if(vMat==5) {
+        if(vUv.z==12.) {
+          float ridge=vUv.y-.013-.013*sin(vUv.x*6.);
+          float stripe=min(abs(ridge),abs(ridge+.061+.014*sin(vUv.x*5.)));
+          float w=max(.003,fwidth(vUv.y));
+          float fore=1.-smoothstep(.133,.182,vUv.x);
+          float band=(1.-smoothstep(.005-w,.012+w,stripe))*fore;
+          col=mix(col,vec3(.323,.046,.09)*(.62*fill+.51*light),.77*band);
+        }
+        col=col*.823+sky*(.018+.084*window+.068*direct)*vec3(.41,.85,.91);
+      } else if(vMat==6) col=mix(col*.72,seaHue(dir),.28);
+      else col+=sky*(.038+.077*window+.447*direct);
+    } else if(vUv.z==11.) {
       if(vMat==5) {
         float pale=smoothstep(.07,.58,vColor.g);
         float stripe=1.-smoothstep(-.03,.023,vUv.y);

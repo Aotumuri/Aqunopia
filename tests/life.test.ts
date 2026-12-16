@@ -55,7 +55,9 @@ test('a reef shoal swims, steers around solids and tolerates close inspection', 
 test('near swimmers cannot pivot in one step even when steering reverses',()=>{
   const {sea,eye,space}=setup()
   const c={space,eye,drift:vec(),sun:1,time:3,gentle:false}
-  for(const [kind,yaw,pitch] of [['tang',4.15,2.28],['ray',.71,.35]] as const) {
+  for(const [kind,yaw,pitch] of [
+    ['tang',4.15,2.28],['ray',.71,.35],['chromis',4.15,2.28],['wrasse',4.15,2.28],
+  ] as const) {
     const a=sea.animals.find(f=>f.kind===kind)!
     assert(a)
     const initial=a.beat

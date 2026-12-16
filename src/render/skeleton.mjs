@@ -1,5 +1,6 @@
 import { sweepTail } from '../life/sleeper.ts'
 import { paddling } from '../life/paddling.ts'
+import { flap } from '../life/pectoral.ts'
 import { coast } from '../life/jack.ts'
 import { sail } from '../life/sail.ts'
 import * as T from 'three'
@@ -78,6 +79,8 @@ export function swimmer(root,id,account) {
       else if(id>=250 && id<=252) banner(turn,motion,pitch)
       else if(id>=270 && id<=282) picker(turn,motion,id>=280)
       else if(id>=4000 && id<=4002) coast(turn,motion)
+      else if((id>=4030 && id<=4032) || (id>=4050 && id<=4052)) flap(turn,motion,false)
+      else if(id>=4040 && id<=4042) flap(turn,motion,true)
       else flutter(turn,motion)
     },
   }
