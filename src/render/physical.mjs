@@ -278,6 +278,22 @@ function environment() {
   return map
 }
 
+// Use the radiance field at the eye for the weak environment return.
+// Visible actors and their ordering change with culling and streaming.
+// Direct illumination of surfaces comes from the fixtures themselves.
+function broadReturn(u) {
+  const points=u.uLights.value,colors=u.uColors.value
+  let strongest=0
+  for(let i=0;i<u.uCount.value;i++) {
+    if(u.uPeaks.value[i]>0) continue
+    const j=i*4,k=i*3
+    const power=Math.max(colors[k],colors[k+1],colors[k+2])
+    const d2=(points[j]**2+points[j+1]**2+points[j+2]**2)*points[j+3]**2
+    strongest=Math.max(strongest,power/(1+d2/.238))
+  }
+  return Math.min(1,.728*strongest)
+}
+
 const lunarTint=new T.Color(.41,.786,1.)
 
 export class Rig {
@@ -285,7 +301,6 @@ export class Rig {
   sun=new T.DirectionalLight()
   lamp=inspection()
   key=new T.SpotLight(0xffffff,0,13,defaultHalfAngle,penumbra,falloff)
-  fill=new T.PointLight(0xffffff,0,14,1.8)
   map=environment()
 
   constructor() {
@@ -309,28 +324,26 @@ export class Rig {
       this.previewLamp=this.lamp.clone()
       const key=this.key.clone()
       key.castShadow=false
-      scene.add(this.ambient.clone(),this.previewSun,this.previewLamp,key,this.fill.clone())
+      scene.add(this.ambient.clone(),this.previewSun,this.previewLamp,key)
     }
     this.previewSun.castShadow=this.previewLamp.castShadow=shadows
     return this.standby
   }
 
   light(r,scene,u,instances,shadows) {
-    const {sun,ambient,lamp,key,fill}=this
+    const {sun,ambient,lamp,key}=this
     const {x:h,y:day,z:warm}=u.uSea.value
     const daylight=day*Math.exp(-.022*h)
-    const range=instances[0]?.obj.position.length()??Infinity
-    const fixed=(u.uFixture?.value??-1)>=0
-    key.angle=u.uHalfAngle?.value??defaultHalfAngle
-    const local=u.uLocalWeight?.value??1
-    const lamps=fixed?this.fixture(u):this.local(u,instances,local)
-    const distance=fixed?key.position.length():range
-    key.castShadow=key.intensity>0 && distance<25 && shadows
-    // Exchange budgeted maps only when neither contributes. Use the same
-    // weights on built-in and procedural receivers.
-    const strength=fixed?u.uFixtureWeight.value:local
-    key.shadow.intensity=strength*(1-T.MathUtils.smoothstep(distance,17,25))
-    this.dayShadow=Math.min(local,key.intensity>0 ? T.MathUtils.smoothstep(distance,25,33) : 1)
+    const fixed=u.uFixture.value>=0
+    key.angle=u.uHalfAngle.value
+    if(fixed) this.fixture(u)
+    else key.intensity=0
+    key.castShadow=fixed && key.intensity>0 && shadows
+    // The closest fixture takes the map only inside the local fade.
+    // A tie can turn off its shadow while leaving both pools visible.
+    key.shadow.intensity=u.uFixtureWeight.value
+    this.dayShadow=u.uLocalWeight.value
+    const lamps=this.dayShadow*broadReturn(u)
     scene.environment=this.map
     scene.environmentIntensity=.02+daylight*.73+lamps*.33
     ambient.intensity=.093+.78*daylight+.33*lamps
@@ -345,18 +358,14 @@ export class Rig {
       sun.intensity+=.127*night.w
     }
     const torch=point(lamp,u,scene,shadows)
-    scene.add(ambient,sun,key,key.target,fill,lamp,lamp.target)
+    scene.add(ambient,sun,key,key.target,lamp,lamp.target)
+    if(!key.castShadow) return
     // A cached light map is stable in world space. Rebase its lookup every
     // frame even if no caster moved relative to the local light.
     key.updateMatrixWorld()
     key.target.updateMatrixWorld()
     key.shadow.updateMatrices(key)
-    if(!key.castShadow) return
-    // Use the actual cone for both selection paths. Repeated draws of one
-    // animation sample can reuse the same depth when the rig is unchanged.
-    const sample=fixed?undefined:[u.uFrame.value.x,...instances.map(({id,obj})=>[id,obj.rotation.y,obj.rotation.z,
-      ...obj.position.clone().sub(key.position).toArray().map(x=>x.toFixed(3))].join(','))].join('|')
-    const shape=localSignature(scene,key,u.uEye.value,sample,torch)
+    const shape=localSignature(scene,key,u.uEye.value,undefined,torch)
     if(shape===null || shape!==this.signature || !key.shadow.map ||
       instances.some(item=>item.changed && item.obj.position.lengthSq()<225)) {
       this.signature=shape
@@ -365,47 +374,13 @@ export class Rig {
   }
 
   fixture(u) {
-    const {key,fill}=this
+    const {key}=this
     const i=u.uFixture.value
     key.position.fromArray(u.uLights.value,i*4)
     key.target.position.copy(u.uAim.value)
     key.color.fromArray(u.uColors.value,i*3)
     key.distance=reachScale/u.uLights.value[i*4+3]
     key.intensity=u.uFixtureWeight.value*peakIntensity(key.distance)
-    fill.intensity=0
-    return 0
-  }
-
-  local(u,instances,weight) {
-    const {key,fill}=this
-    if(!instances.length || !weight) {
-      key.intensity=fill.intensity=0
-      return 0
-    }
-    const primary=instances[0].obj
-    key.target.position.copy(primary.position)
-    key.target.position.y+=1.52
-    const lights=[]
-    for(let i=0;i<u.uCount.value;i++) {
-      // Explicit projectors already illuminate the material directly.
-      if(u.uPeaks?.value[i]>0) continue
-      const p=new T.Vector3().fromArray(u.uLights.value,i*4)
-      const radius=1/u.uLights.value[i*4+3]
-      const color=new T.Color().fromArray(u.uColors.value,i*3)
-      const power=Math.max(color.r,color.g,color.b)
-      const range=p.distanceTo(key.target.position)
-      lights.push({p,color,radius,weight:power/(1+range*range/(radius*radius*.21)),range})
-    }
-    lights.sort((a,b)=>b.weight-a.weight)
-    for(const [index,l] of [key,fill].entries()) {
-      const item=lights[index]
-      if(!item){ l.intensity=0;continue }
-      l.position.copy(item.p)
-      l.color.copy(item.color)
-      l.intensity=weight*Math.min(420,item.radius**1.78*(index?.37:.88))
-      l.distance=item.radius*1.24
-    }
-    return weight*Math.min(1,lights[0]?.weight??0)
   }
 
   dispose() {

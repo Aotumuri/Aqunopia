@@ -228,3 +228,34 @@ test('only the directional light carries surface focus before the shadow and BRD
   }
   u.uAtlas.value.dispose()
 })
+
+test('local return survives actor removal, permutation and shadow changes',()=>{
+  const {rig,scene,r,u,eye,dispose}=station()
+  const forward=new T.Vector3(0,0,-1)
+  const view={right:new T.Vector3(1,0,0),up:new T.Vector3(0,1,0),forward,sx:1,sy:1,reach:161}
+  const pool={p:eye.clone().addScaledVector(forward,7),reach:12,color:[.3,.8,1]}
+  const beam={...pool,aim:eye,halfAngle:.77}
+  const near={obj:new T.Group(),id:3},far={obj:new T.Group(),id:4}
+  near.obj.position.set(0,2,-4)
+  far.obj.position.set(7,5,-70)
+  function draw(lights:unknown[],actors:unknown[]=[],detail=true) {
+    scene.clear()
+    const water={silt:.21,cold:0,forest:0,heat:0}
+    advance(u,view,{eye,time:45,water,lights,quality:{detail,rays:true},lamp:false})
+    rig.light(r,scene,u,actors,detail)
+    return [scene.environmentIntensity,rig.ambient.intensity,rig.key.intensity,rig.dayShadow]
+  }
+  const empty=draw([])
+  const active=draw([pool])
+  assert(active[0]>empty[0] && active[1]>empty[1])
+  assert.equal(active[2],0)
+  for(const actors of [[near],[near,far],[far,near],[far],[]]){
+    for(const detail of [false,true]) assert.deepEqual(draw([pool],actors,detail),active)
+  }
+  const fixed=draw([beam],[near])
+  assert(fixed[2]>0 && fixed[3]===0)
+  assert.deepEqual(draw([beam]),fixed)
+  assert.deepEqual(draw([pool]),active)
+  assert.deepEqual(draw([],[near]),empty)
+  dispose()
+})
