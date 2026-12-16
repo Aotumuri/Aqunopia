@@ -8,7 +8,6 @@ export function beamWeight(depth:number,day:number,cold:number) {
 }
 
 export const sunLimit=29
-export const shaftTint='mix(vec3(.659,.89,1.),vec3(1.262,1.173,.862),uZone.w)'
 
 export const sunbeams=`
 #include <packing>
@@ -20,6 +19,14 @@ uniform vec3 uSun;
 uniform sampler2D uFocus;
 ${lightAtDepth}
 uniform vec4 uZone;
+
+// Scatter warm light close to the direction of the sun. The
+// higher-angle return comes through a longer path in green water.
+vec3 shaftTint(vec3 dir) {
+  float toward=smoothstep(.702,.989,dot(dir,uSun));
+  vec3 bank=mix(vec3(.641,1.151,1.294),vec3(1.321,1.176,.836),toward);
+  return mix(vec3(.659,.89,1.),bank,uZone.w);
+}
 
 float litSegment(vec3 q) {
   if(uShade!=1) return 1.;
@@ -60,6 +67,20 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
     source*=mix(1.,.29+1.53*smoothstep(.496,.697,sky),uZone.w);
     float power=.139+2.24*smoothstep(.108,.213,lens);
     float visibility=litSegment(shadow+shadowRate*s);
+    if(uZone.w>.001 && uShade==1) {
+      // The distance between samples can exceed the width of a leaf.
+      // Cover the incoming light segment with five shadow queries.
+      // Spread the two symmetric pairs in the light plane as well.
+      // A deeper receiver sees a broader shadow from a high frond.
+      vec3 q=shadow+shadowRate*s;
+      vec3 stride=shadowRate*(interval*.2);
+      float h=depth-dir.y*s;
+      float r=clamp(.000109*h,.00023,.00223);
+      vec3 a=stride+vec3(.86,.507,0.)*r;
+      vec3 b=2.*stride+vec3(.507,-.86,0.)*r;
+      float hit=litSegment(q+a)+litSegment(q-a)+litSegment(q+b)+litSegment(q-b);
+      visibility=mix(visibility,.25*hit,.8*smoothstep(.001,.28,uZone.w));
+    }
     through+=visibility*source*power*transmit;
     if(i==3) sums.x=through;
     if(i==8) sums.y=through;
@@ -68,9 +89,13 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
   }
   float forward=max(.0,dot(dir,uSun));
   float phase=.036+.291*forward*forward+1.37*pow(forward,9.);
+  // Side scatter from the upper water. Use the same time-dependent
+  // caster tests and caustic focus as the directional component.
+  float upper=smoothstep(-.28,.46,dir.y);
+  phase+=uZone.w*(.046+.126*upper)*(1.-.491*forward);
   sums.w=through;
   float weight=.087*interval*uSkylight*exp(-.032*depth);
-  vec4 value=sums*phase*weight*(1.+uZone.w*.707);
+  vec4 value=sums*phase*weight*(1.+uZone.w*(.683-.306*smoothstep(.807,.986,forward)));
   return value/(1.+.91*value);
 }
 `

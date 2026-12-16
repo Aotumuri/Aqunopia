@@ -205,7 +205,7 @@ void main(){
   vec3 dir = normalize(uForward + uRight*uv.x*uScale.x + uUp*uv.y*uScale.y);
   float surf = depth/max(.0001,dir.y);
   float distanceToWater = min(surf,uFrame.z*1.35);
-  vec3 col=suspended(seaHue(dir),deepLayers(dir,distanceToWater));
+  vec3 col=suspended(canopyVeil(seaHue(dir),dir,distanceToWater),deepLayers(dir,distanceToWater));
   if (dir.y > .005 && surf < uFrame.z*1.45) {
     col = waterline(dir,surf,col);
   }

@@ -27,12 +27,39 @@ vec3 waterPath(vec3 signal,vec3 veil,float range,vec3 base) {
   return mix(through,light,weight);
 }
 
+// Backscatter under a floating canopy. Integrate a vertical gradient
+// of skylight along the same ray as the attenuated material. Divide by
+// the homogeneous integral since waterPath supplies the opacity.
+float windowLight(float slope,float d) {
+  const float rate=.112;
+  float k=rate-.073*slope;
+  float range=max(.012,d);
+  float mean=rate*(1.-exp(-k*range))/(k*(1.-exp(-rate*range)));
+  return exp(-.073*depth)*mean;
+}
+
+vec3 canopyVeil(vec3 shade,vec3 dir,float d) {
+  float grove=smoothstep(.0,.653,uZone.w)*smoothstep(.12,.81,day);
+  if(grove<=0.) return shade;
+  float above=sat(dir.y*.77+.53);
+  float light=windowLight(dir.y,d);
+  vec3 cold=vec3(.008,.059,.116)*(.397+.822*above);
+  vec3 gap=vec3(.116,.762,.841)*(.284+.989*above);
+  float toward=max(0.,dot(dir,uSun));
+  vec3 glow=vec3(.112,.159,.19)*pow(toward,4.)+vec3(.197,.101,.05)*pow(toward,23.);
+  float nearSun=smoothstep(.68,.973,toward);
+  gap*=1.-nearSun*vec3(.28,.56,.501);
+  vec3 water=(cold+(gap+glow)*light)*day;
+  return mix(shade,water,.821*grove*(1.-smoothstep(32.,61.,depth)));
+}
+
 vec3 visibility(vec3 signal,vec3 dir,float range,float dim,float radiance,float presence) {
   float limit=1.-smoothstep(.53,1.,range/uFrame.z);
   float coverage=limit*presence;
   float farPath=min(depth/max(.0001,dir.y),uFrame.z*1.35);
-  vec2 layers=deepLayers(dir,mix(farPath,range,coverage));
-  vec3 veil=suspended(seaHue(dir),layers);
+  float segment=mix(farPath,range,coverage);
+  vec2 layers=deepLayers(dir,segment);
+  vec3 veil=suspended(canopyVeil(seaHue(dir),dir,segment),layers);
   float distanceInWater=range*(1.+.463*layers.x);
   vec3 base=exp(-extinction(dim)*distanceInWater*radiance);
   vec3 lit=waterPath(signal,veil,range,base);

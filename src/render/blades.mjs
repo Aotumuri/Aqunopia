@@ -19,7 +19,8 @@ float column=max(0.,uSea.x-(-vViewPosition*mat3(viewMatrix)).y);
 float visibility=getShadowMask();
 float sunlight=uSea.y*exp(-.025*column);
 float facing=dot(normal,sunBeam);
-float broad=max(0.,(normal*mat3(viewMatrix)).y*.31+.67);
+float up=(normal*mat3(viewMatrix)).y;
+float broad=max(0.,up*.31+.67);
 float gloss=roughnessFactor*roughnessFactor;
 float spec=pow(max(.0,dot(reflect(-viewDir,normal),sunBeam)),max(6.,1.36/(gloss*gloss)));
 float sky=max(0.,(reflect(-viewDir,normal)*mat3(viewMatrix)).y);
@@ -74,12 +75,20 @@ vec3 film;
 float fertile=smoothstep(.02,.95,uZone.w);
 float buried=fertile*smoothstep(1.,18.,column);
 float sunlit=sunlight*visibility*directSun(-vViewPosition);
-float sunPatch=mix(sunlight,sunlit,mix(.61,.852,fertile));
+float sunPatch=mix(sunlight,sunlit,mix(.61,.729,fertile));
 ambient*=mix(vec3(1.),vec3(1.02,.79,.814),fertile);
 film*=mix(vec3(1.),vec3(1.163,.847,.624),fertile);
-film*=1.-.206*buried;
+film*=1.-.134*buried;
 light*=mix(vec3(1.),vec3(1.053,.853,.733),fertile);
-light*=1.-.287*buried;
+light*=1.-.234*buried;
+#ifndef STIPE
+  // The thallus receives a diffuse sky through both faces. A broad
+  // upward lobe is transmitted through the film even in cast shade.
+  float skylight=sunlight*(.282+.648*max(.0,-up));
+  float tissue=smoothstep(.012,.154,diffuseColor.g);
+  vec3 scattered=vec3(1.177,.827,.46)*(.387+.274*tissue);
+  ambient+=skylight*scattered*(1.-.76*visibility)*(.51+.49*eyeCos);
+#endif
 vec3 outgoingLight=diffuseColor.rgb*(ambient+sunlit*light+sunPatch*film);
 // Wet tissue reflects a broad patch of water as well as the small
 // direct solar glint. Suppress highlight aliasing on receding blades.
@@ -94,6 +103,10 @@ vec3 glint=vec3(.278,.314,.257)*spec*(.613+.383*detail);
   glaze+=body*varnish*(.13+.87*opening)*vec3(.127,.151,.164);
   glint*=1.+.697*body;
 #endif
+// The edge of the refracted window rolls across the wet cuticle.
+float window=smoothstep(.53,.864,sky);
+float wrinkleGlint=.367+.633*max(0.,dot(normal,viewDir));
+glaze+=vec3(.081,.161,.174)*window*(.043+.876*rim)*wrinkleGlint;
 outgoingLight+=sunlight*glaze+sunlit*glint;
 if(uFrame.y>0.) {
   vec3 point=-vViewPosition*mat3(viewMatrix);

@@ -716,3 +716,10 @@ The orientation of the wing ridges draws on [Schaefer and Summers
 on batoid wing structure](https://doi.org/10.1002/jmor.10331).
 Consulted 2026-12-16 for anatomical principles. No figures, specimens
 or measurements are packaged.
+
+Giant kelp in transmitted light, reviewed 2026-12-16.
+[Monterey Bay National Marine Sanctuary, Iconic Kelp Action Plan](https://nmsmontereybay.blob.core.windows.net/montereybay-prod/media/intro/mp/250108iconickelpplan.pdf),
+PDF pages 3–4. Photographs by Steve Lonhart and Libby Mohn, NOAA.
+Visual study of dark canopy edges and light passing between blades.
+Treat the publication and photographs as rights reserved. No imagery,
+text, colour samples or maps from the report enter the assets or build.

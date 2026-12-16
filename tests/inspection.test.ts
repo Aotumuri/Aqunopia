@@ -196,14 +196,15 @@ test('the pinned spot shader keeps fixture falloff and a separate light mask',()
 
 test('only the directional light carries surface focus before the shadow and BRDF',()=>{
   const u=ocean()
-  for(const name of ['m02','m61','m62','m70']) {
+  const blades=['m06','m07','m61','m62','m65']
+  for(const name of ['m02',...blades,'m70']) {
     const surface=new T.MeshStandardMaterial()
     surface.name=name
     immerse(surface,u,name!=='m70')
     const shader={...T.ShaderLib.standard,uniforms:{}}
     surface.onBeforeCompile(shader)
     const s=shader.fragmentShader
-    const blade=name==='m61' || name==='m62'
+    const blade=blades.includes(name)
     const focus=blade?'sunlight*visibility*directSun(-vViewPosition)':'directLight.color *= directSun(geometryPosition);'
     assert.equal(s.split(focus).length,2)
     const position=s.indexOf(focus)

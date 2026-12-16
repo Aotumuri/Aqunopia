@@ -1,4 +1,4 @@
-import { shaftTint, sunLimit, sunbeams } from './sunbeams.ts'
+import { sunLimit, sunbeams } from './sunbeams.ts'
 import { volumeSampling } from './volume.ts'
 
 // A low-frequency lobe from suspended particles supplements the tightly
@@ -36,7 +36,7 @@ vec3 indirectLight(vec3 dir, float distanceToHit){
 vec3 alongSightline(vec3 view,vec3 dir,float eye) {
   float distanceToHit=min(eye*length(view),uFrame.z*1.21);
   vec3 scatter=indirectLight(dir,distanceToHit);
-  if(uSkylight>0.) scatter+=${shaftTint}*shaftsThroughWater(dir,distanceToHit).w;
+  if(uSkylight>0.) scatter+=shaftTint(dir)*shaftsThroughWater(dir,distanceToHit).w;
   return scatter;
 }
 `
@@ -68,13 +68,32 @@ export const integrate=`
 uniform highp int uScattering;
 ${pathLight}
 uniform sampler2D uScatter;
+// Reconstruct the water column before applying the high resolution
+// intersection. Align the long axis with the luminous shaft as it
+// projects into the eye, even when the source is outside the frame.
+vec4 beamProfile(vec2 p,vec2 uv) {
+  vec4 field=texture(uScatter,p);
+  if(uZone.w<=0.) return field;
+  vec2 stepUV=1./vec2(textureSize(uScatter,0));
+  vec2 aim=vec2(dot(uRight,uSun),dot(uUp,uSun))-uv*dot(uForward,uSun);
+  vec2 direction=aim*inversesqrt(dot(aim,aim)+.00001);
+  vec2 along=.926*direction*stepUV;
+  vec2 across=.582*vec2(-direction.y,direction.x)*stepUV;
+  vec4 column=.27*field;
+  column+=.1825*(texture(uScatter,p-along+across)+texture(uScatter,p-along-across)+
+                 texture(uScatter,p+along+across)+texture(uScatter,p+along-across));
+  return mix(field,column,smoothstep(.0,.22,uZone.w));
+}
+
 vec3 shaftProfile(vec2 p,float fraction) {
-  vec4 sums=texture(uScatter,p);
+  vec2 uv=(2.*p-1.)*uScale;
+  vec4 sums=beamProfile(p,uv);
   sums*=sums;
   // Linear interpolation between the 4th, 9th, 17th and 28th samples.
   float t=28.*fraction;
   vec4 weight=clamp((t-vec4(0.,4.,9.,17.))/vec4(4.,5.,8.,11.),0.,1.);
-  return ${shaftTint}*dot(sums,weight-vec4(weight.yzw,0.));
+  vec3 dir=normalize(uForward+uRight*uv.x+uUp*uv.y);
+  return shaftTint(dir)*dot(sums,weight-vec4(weight.yzw,0.));
 }
 vec3 volumeLight(vec2 p, float z) {
   ivec2 size=textureSize(uScatter,0);
