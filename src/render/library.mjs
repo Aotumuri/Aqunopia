@@ -446,6 +446,17 @@ export class Library {
     return item
   }
 
+  // A promoted rigid instance no longer needs its intermediate mesh.
+  // Wait for a quiet interval across all placements of this family.
+  // Never discard a fallback while the finer draw is pending or failed.
+  releaseProxy(id) {
+    const mid=this.records.get(id+1)
+    if(mid?.kind!=='rigid' || !mid.assets || this.frame-mid.used<=36) return
+    const fine=this.records.get(id)
+    if(id%10===0 && fine?.kind==='rigid' && fine.assets && fine.used===this.frame)
+      this.drop(mid)
+  }
+
   drop(rec,retire=true) {
     this.records.delete(rec.id)
     rec.controller.abort()

@@ -350,3 +350,41 @@ test('the lightest requested soft tier enters the network before detail in the s
   assert.equal(lib.pending,0)
   assert.equal(lib.failures,0)
 })
+
+test('a closer instance releases only an unused intermediate after promotion',()=>{
+  const lib=new Library({})
+  lib.load=()=>{}
+  let releases=0
+  lib.request(11,'rigid')
+  const mid=lib.records.get(11)
+  lib.meshBytes=42
+  lib.textureBytes=7
+  mid.assets={meshBytes:32,textureBytes:5,dispose(){releases++}}
+  assert.equal(lib.request(10,'rigid'),mid)
+  const fine=lib.records.get(10)
+  lib.frame=40
+  fine.used=lib.frame
+  lib.releaseProxy(10)
+  assert.equal(lib.records.get(11),mid)
+  fine.assets={meshBytes:10,textureBytes:2,dispose(){}}
+  for(let i=0;i<90;i++) {
+    lib.frame++
+    lib.request(10,'rigid')
+    if(!(i%18)) lib.request(11,'rigid')
+    lib.releaseProxy(10)
+  }
+  assert.equal(releases,0)
+  lib.frame+=40
+  lib.releaseProxy(10)
+  assert.equal(releases,0)
+  lib.request(10,'rigid')
+  lib.releaseProxy(10)
+  assert.equal(releases,1)
+  assert.equal(lib.meshBytes,10)
+  assert.equal(lib.textureBytes,2)
+  assert(!lib.records.has(11))
+  assert(mid.controller.signal.aborted)
+  assert.equal(lib.request(11,'rigid'),fine)
+  lib.reset()
+  assert.equal(lib.meshBytes+lib.textureBytes,0)
+})

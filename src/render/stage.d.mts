@@ -43,6 +43,7 @@ export class Stage {
     readonly pending: number, readonly requests: number, readonly failures: number
     readonly school: ReadonlyArray<{id:number}>
     readonly instances: ReadonlyArray<{id:number}>
+    releaseProxy(id:number): void
     instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number,shadowOnly?:boolean): boolean
     bush(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch:number,hidden?:boolean):boolean
     plate(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch:number):boolean
