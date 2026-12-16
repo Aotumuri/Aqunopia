@@ -139,7 +139,7 @@ export class Hud {
     this.region.textContent=nameOf(d.climate,options)
     this.temp.textContent=d.water.temperature.toFixed(1)+' °C'
     this.coords.textContent=[p.x,p.y,p.z].map(x=>Math.round(x)).join('  /  ')
-    this.pace.textContent=pose.speed.toFixed(1)
+    this.pace.textContent=pose.speed.toFixed(pose.speed<1?2:1)
     this.lamp.setAttribute('aria-pressed',String(pose.lamp))
     this.auto.setAttribute('aria-pressed',String(automatic))
     this.target.hidden=!target && !paused
