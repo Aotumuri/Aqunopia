@@ -39,18 +39,19 @@ export class Batches {
     this.factories = factories
   }
 
-  add(item: Instance, scale = 1, visibleSize = item.size) {
+  // True only for a color submission. Shadow-only work cannot be observed.
+  add(item: Instance, scale = 1, visibleSize = item.size): boolean {
     const {r} = this
     const {p,size,model} = item
     const distanceSq = dist2(p,r.eye)
     const cast=item.castShadow!==false && r.casts(p,visibleSize*1.45)
     const inView=r.visible(p,visibleSize*1.45)
-    if (distanceSq > (r.reach+visibleSize)**2 || (!cast && !inView)) return
+    if (distanceSq > (r.reach+visibleSize)**2 || (!cast && !inView)) return false
     const ratio = distanceSq/(visibleSize*visibleSize)
-    if (ratio > 64000) return
+    if (ratio > 64000) return false
     const footprint = this.r.canvas.height / (2 * this.r.sy)
     const pixels = footprint / Math.sqrt(Math.max(ratio,.01))
-    if (pixels*scale<1.35) return
+    if (pixels*scale<1.35) return false
     // A blade is only about 1% of the shoot length. Tessellate the
     // cross section once a width can occupy several pixels.
     const blades=model==='eelgrass'||model==='ribbon'
@@ -86,6 +87,7 @@ export class Batches {
       Math.round(128*item.thrust)+(item.bank??0)
     group.count++
     group.used = this.frame
+    return inView
   }
 
   flush() {

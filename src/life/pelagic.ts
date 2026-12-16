@@ -57,6 +57,7 @@ export class Pelagic {
   space: WaterSpace
   losses: Stock
   animals: Animal[] = []
+  sightings: Animal[] = []
   private previousEye?:Vec
   marker = vec(Infinity,0,0)
   last = -Infinity
@@ -76,6 +77,7 @@ export class Pelagic {
   // of forcing a large camera displacement. The stock remains intact.
   leaveRoom(eye:Vec,time:number) {
     this.previousEye=undefined
+    this.sightings.length=0
     this.animals=this.animals.filter(a=>!overlaps(a,eye,time))
   }
 
@@ -166,7 +168,15 @@ export class Pelagic {
       this.animals = this.animals.filter(a=>!this.losses[a.key])
   }
 
+  // Keep observation separate from the simulated stock. A pending skin
+  // suppresses the coarse silhouette without putting a fish in the image.
+  private submitted(a:Animal,result:boolean|'pending') {
+    if(result===true) this.sightings.push(a)
+    return !!result
+  }
+
   draw(batches: Batches,population: number,gentle: boolean,time: number) {
+    this.sightings.length=0
     for (const a of this.animals) {
       const d = Math.sqrt(dist2(a.p,batches.r.eye))
       const shy = gentle && (species[a.kind].manner==='hunt' || a.size>8)
@@ -194,14 +204,14 @@ export class Pelagic {
           bank:a.bank*.113+.069*Math.cos(a.phase+.623*time),effort:a.attitude?.effort??1,
           detail:smooth(25,33,width)}
         const lean=-.146*stroke.effort+.048*Math.sin(a.beat+.37)
-        if(r.swim(120+tier,a.p,yaw,lean,a.size*factor,stroke)) continue
+        if(this.submitted(a,r.swim(120+tier,a.p,yaw,lean,a.size*factor,stroke))) continue
       }
       if(shark) {
         const r=batches.r
         if(!r.visible(a.p,a.size*.59)) continue
         const pixels=r.canvas.height*a.size/(2*r.sy*Math.max(.01,d))
         const tier=pixels>491?0:pixels>183?1:2
-        if(r.swim(200+tier,a.p,yaw,pitch,a.size,{presence,...breathe(a,time)})) continue
+        if(this.submitted(a,r.swim(200+tier,a.p,yaw,pitch,a.size,{presence,...breathe(a,time)}))) continue
       }
       if(giant){
         const r=batches.r
@@ -209,7 +219,7 @@ export class Pelagic {
         const width=r.canvas.height*a.size/(r.sy*Math.max(.01,d))
         const tier=width>723 ? 0 : width>317 ? 1 : 2
         const stroke={presence,...intake(a,time)}
-        if(r.swim(150+tier,a.p,yaw,pitch,a.size,stroke)) continue
+        if(this.submitted(a,r.swim(150+tier,a.p,yaw,pitch,a.size,stroke))) continue
       }
       const model=appearance(a.kind,a.key)
       const rig=rigs[model]
@@ -222,14 +232,15 @@ export class Pelagic {
           const tier=width>256 ? 0 : width>115 ? 1 : 2
           const motion={beat:a.beat,bank:a.bank,effort,mark:a.phase,
             breath:a.phase+time*rig.breathe}
-          if(r.swim(rig.base+tier,a.p,yaw,pitch,a.size*factor,motion)) continue
+          if(this.submitted(a,r.swim(rig.base+tier,a.p,yaw,pitch,a.size*factor,motion))) continue
         }
       }
       const banked=rig?.banked
-      batches.add({model,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,
+      const shown=batches.add({model,p:a.p,size:a.size,yaw,pitch:a.kind==='jelly'?0:pitch,
         phase:banked||shark?a.beat:a.phase,bank:banked?a.bank:undefined,
         thrust:a.kind==='wrasse'||a.kind==='chromis'?thrust(effort,a.kind==='chromis'):undefined,
         tone:a.tone*(.96+.04*Math.min(1,speed))},solid?1:factor,a.size)
+      if(shown) this.sightings.push(a)
     }
   }
 }

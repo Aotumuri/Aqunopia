@@ -54,7 +54,7 @@ export class Stage {
     readonly populations: ReadonlyMap<number,number>
     reset(): void
   }
-  swim(id:number,offset:Vec,yaw:number,pitch:number,scale:number,motion:Stroke): boolean
+  swim(id:number,offset:Vec,yaw:number,pitch:number,scale:number,motion:Stroke): boolean|'pending'
   place(id: number, offset: Vec, yaw: number, roll: number, scale: number): ModelPose | undefined
   burrow(p:Vec,size:number):void
   buffer(data: Geometry, instanced: boolean): BufferMesh

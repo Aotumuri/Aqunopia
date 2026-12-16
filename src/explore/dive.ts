@@ -138,7 +138,7 @@ export class Dive {
 
   focus(): Subject {
     const items: Subject[] = this.layer?.observe() ?? []
-    for(const a of this.life.animals)
+    for(const a of this.life.sightings)
       if(distance(a.p,this.position)<45) items.push({p:a.p,subject:a.kind,size:a.size})
     for(const a of this.grove.visibleBushes)
       items.push({p:a.center,subject:'cauliflower',size:.438*a.size,support:a.support})
