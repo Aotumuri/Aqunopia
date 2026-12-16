@@ -1,13 +1,15 @@
 import * as T from 'three'
+import { deposits } from '../geometry/deposits.ts'
 import { foundation } from '../geometry/carbonate.ts'
 import { STRIDE } from '../geometry/mesh.ts'
 
-const sources=new Map([[4060,523],[4070,714],[4080,821]])
+const sources=new Map(Object.values(deposits).map(f=>[f.id,f]))
 
 // Keep close views on the same physical shader while waiting for the
 // first stream. The measured contours ship with the distant shadow.
 function standIn(base) {
-  const {vertices,indices}=foundation(sources.get(base))
+  const {seed}=sources.get(base)
+  const {vertices,indices}=foundation(seed)
   const geo=new T.BufferGeometry()
   const count=vertices.length/STRIDE
   const pos=new Float32Array(count*3),normal=new Float32Array(count*3)
@@ -35,7 +37,7 @@ function standIn(base) {
 
 // The fourth slot holds only local geometry. It expires with the usual
 // records and never participates in the choice of a resident GLB.
-export function expose(library,id,ready,offset,yaw,size,tint) {
+export function expose(library,id,ready,offset,yaw,size,tint,pitch) {
   const base=id-id%10
   let waiting=library.records.get(base+3)
   if(!ready) {
@@ -43,7 +45,7 @@ export function expose(library,id,ready,offset,yaw,size,tint) {
     waiting.used=library.frame
     waiting.shown=library.time
     waiting.arrived=undefined
-    return library.submit(waiting,offset,yaw,size,tint,0,false)
+    return library.submit(waiting,offset,yaw,size,tint,pitch,false)
   }
   if(waiting && waiting.shown!==undefined) {
     // A stationary inspection, a clock jump or a return after a missed
@@ -55,10 +57,10 @@ export function expose(library,id,ready,offset,yaw,size,tint) {
     const phase=(library.time-waiting.arrived)/.27
     if(phase>=0 && phase<1 && library.frame-waiting.used<=1) {
       waiting.used=library.frame
-      if(phase===0) return library.submit(waiting,offset,yaw,size,tint,0,false)
+      if(phase===0) return library.submit(waiting,offset,yaw,size,tint,pitch,false)
       const weight=phase*phase*(3-2*phase)
-      library.submit(waiting,offset,yaw,size,tint,0,false,-weight,'arrival')
-      return library.submit(ready,offset,yaw,size,tint,0,false,weight,'arrival')
+      library.submit(waiting,offset,yaw,size,tint,pitch,false,-weight,'arrival')
+      return library.submit(ready,offset,yaw,size,tint,pitch,false,weight,'arrival')
     }
     waiting.shown=undefined
   }

@@ -16,18 +16,18 @@ const hooks=registerHooks({
   },
 })
 const T=await import('three')
-const urls=Object.fromEntries([4060,4070,4080].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
+const urls=Object.fromEntries([4060,4070,4080,4090,4100,4110].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
 Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
 hooks.deregister()
 
-function stone(base:number) {
+function stone(base:number,pitch=0) {
   const lib=new Library({})
   lib.load=()=>{}
   function frame(time:number,id=base,cut=0) {
     lib.begin(time)
-    assert(lib.outcrop(id,cut,vec(0,0,-4),.35,1,[1,1,1]))
+    assert(lib.outcrop(id,cut,vec(0,0,-4),.35,1,[1,1,1],pitch))
     return [...lib.records.values()].filter(r=>r.group?.count).map(r=>{
       const g=r.group.parts[0].obj.geometry
       return [r.id,g.attributes.tierCut.getX(0)]
@@ -42,7 +42,9 @@ function stone(base:number) {
 }
 
 test('interpolated supports fill the same contact and release without a network response',()=>{
-  for(const [base,name] of [[4060,'rubble'],[4070,'spur'],[4080,'talus']] as const) {
+  for(const [base,name] of [
+    [4060,'rubble'],[4070,'spur'],[4080,'talus'],[4090,'marl'],[4100,'spar'],[4110,'ledge'],
+  ] as const) {
     const {lib,frame}=stone(base)
     assert.deepEqual(frame(15),[[base+3,0]])
     const ref=lib.records.get(base+3)
@@ -61,7 +63,9 @@ test('interpolated supports fill the same contact and release without a network 
     for(const x of [-.052,0,.052]) for(const z of [-.052,0,.052]) {
       ray.ray.origin.set(x,1,z)
       const hit=ray.intersectObject(mesh)[0]
-      assert(hit && hit.point.y>.013 && hit.point.y<.078)
+      assert(hit)
+      if(base<4090) assert(hit.point.y>.013 && hit.point.y<.078)
+      else assert(hit.point.y>-.009 && hit.point.y<.17)
     }
     const bytes=lib.meshBytes
     assert(bytes>0 && lib.textureBytes===0)
@@ -135,4 +139,28 @@ test('the lamp and sun follow the same arrival while the cheap caster is residen
   lib.reset()
   assert.equal(retired,2)
   assert.equal(lib.meshBytes,0)
+})
+
+test('the first inclined shelf and its resident model use identical local axes',()=>{
+  for(const base of [4090,4100,4110]) {
+    const pitch=base===4100?.252:-.324
+    const {lib,frame,arrive}=stone(base,pitch)
+    const expected=new T.Matrix4().makeRotationY(.35).multiply(new T.Matrix4().makeRotationX(pitch))
+    expected.setPosition(0,0,-4)
+    function check(id:number) {
+      const m=new T.Matrix4()
+      lib.records.get(id).group.parts[0].obj.getMatrixAt(0,m)
+      for(let i=0;i<16;i++) assert(Math.abs(m.elements[i]-expected.elements[i])<1e-6)
+    }
+    assert.deepEqual(frame(1),[[base+3,0]])
+    check(base+3)
+    arrive(base)
+    frame(1.05)
+    assert.equal(frame(1.185).length,2)
+    check(base+3)
+    check(base)
+    assert.deepEqual(frame(1.33),[[base,0]])
+    check(base)
+    lib.reset()
+  }
 })

@@ -121,7 +121,7 @@ export class Grove {
         if(plant.foot && !framework(r,plant.foot,fade)) batches.add(plant.foot,fade,plant.foot.size*.556)
         if(plant.debris && d2<400) {
           const factor=fade*(1-smooth(169,400,d2))
-          for(const chip of plant.debris) batches.add(chip,factor,chip.size*.585)
+          for(const chip of plant.debris) if(!framework(r,chip,factor)) batches.add(chip,factor,chip.size*.585)
         }
         const shallowRock = plant.model==='boulder' && plant.p.y>-61
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :

@@ -1,5 +1,5 @@
 import { TAU, vec } from '../core/math.ts'
-import { random } from '../core/random.ts'
+import { noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { crown, stoneSeeds } from './limestone.ts'
 import { footholds } from './pocillopora.ts'
@@ -96,14 +96,21 @@ function skirting(a:Plant,bed:Bed,near:Ledge[],pieces:Instance[],solids:Solid[],
   if(!a.foot || a.size<.81) return
   const {p:{x,z},phase}=a
   const rng=random(419+phase*1e7)
-  const arc=rng()*TAU,width=a.foot.size
-  const n=Math.floor(3.1+3.81*rng()+width*1.947)
+  const width=a.foot.size
+  // Adjacent colonies share a bedding direction. Most fragments
+  // belong to one worn edge. A few survive under the opposite lip.
+  const axis=3.17*noise(772,x,z,9.72)+.761*noise(719,x,z,2.77)
+  const face=rng()>.5?1:-1
+  const n=Math.floor(3.36+3.61*rng()+width*1.791)
+  const shift=(rng()-.5)*.617
   for(let i=0;i<n;i++) {
-    const yaw=arc+(i===0?0:i%2===0?TAU*rng():3.21*(rng()-.5))
-    const reach=width*(.231+.524*rng()**1.4)
-    const u=x+reach*Math.sin(yaw),v=z+reach*Math.cos(yaw)
-    const size=Math.min(1.324,width*(.313+.48*rng()))
-    const along=yaw+1.93*(rng()-.5)
+    const side=i<n*.722?face:-face
+    const across=side*width*(.243+.273*rng()**1.33)
+    const reach=width*(shift+1.267*(rng()-.5))*(i%4===1?1.23:.813)
+    const u=x+reach*Math.sin(axis)+across*Math.cos(axis)
+    const v=z+reach*Math.cos(axis)-across*Math.sin(axis)
+    const size=Math.min(1.262,width*(.178+.511*rng()**1.461))
+    const along=axis+(rng()-.5)*1.246+(rng()>.5?Math.PI:0)
     const dx=Math.sin(along)*size*.359,dz=Math.cos(along)*size*.359
     const tone=.76+.398*rng(),shape=rng()
     const h=bed(u,v),p=vec(u,h+.009*size,v)

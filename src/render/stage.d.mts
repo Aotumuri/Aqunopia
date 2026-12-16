@@ -43,7 +43,7 @@ export class Stage {
     readonly school: ReadonlyArray<{id:number}>
     readonly instances: ReadonlyArray<{id:number}>
     instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number,shadowOnly?:boolean): boolean
-    outcrop(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[]):boolean
+    outcrop(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch?:number):boolean
     budding(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean,pitch?:number):boolean
     plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean
     floe(model:BufferMesh,offset:Vec,visible:boolean):void

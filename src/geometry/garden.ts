@@ -4,7 +4,7 @@ import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { seagrass } from './seagrass.ts'
 import { breccia } from './breccia.ts'
-import { pavement } from './pavement.ts'
+import { deposits } from './deposits.ts'
 import { carbonate } from './carbonate.ts'
 import { stoneSeeds } from '../world/limestone.ts'
 import { karst } from './karst.ts'
@@ -139,15 +139,15 @@ function bells(lod: number) {
 
 export const garden = {
   ...grains,
-  marl: (lod:number)=>pavement(lod,491),
-  spar: (lod:number)=>pavement(lod,812),
-  ledge: (lod:number)=>pavement(lod,237),
+  marl: (lod:number)=>carbonate(lod,deposits.marl.seed),
+  spar: (lod:number)=>carbonate(lod,deposits.spar.seed),
+  ledge: (lod:number)=>carbonate(lod,deposits.ledge.seed),
   hash: (lod:number)=>breccia(lod,238),
   chip: (lod:number)=>breccia(lod,685),
   gravel: (lod:number)=>breccia(lod,633),
-  rubble: (lod: number)=>carbonate(lod,523),
-  spur: (lod: number)=>carbonate(lod,714),
-  talus: (lod: number)=>carbonate(lod,821),
+  rubble: (lod:number)=>carbonate(lod,deposits.rubble.seed),
+  spur: (lod:number)=>carbonate(lod,deposits.spur.seed),
+  talus: (lod:number)=>carbonate(lod,deposits.talus.seed),
   crest: (lod: number)=>karst(lod,stoneSeeds.crest),
   lip: (lod: number)=>karst(lod,stoneSeeds.lip),
   knoll: (lod: number)=>karst(lod,stoneSeeds.knoll),

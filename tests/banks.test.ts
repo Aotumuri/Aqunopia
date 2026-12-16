@@ -8,6 +8,9 @@ import { envelope } from '../src/world/envelope.ts'
 import { profiles } from '../src/world/profiles.ts'
 import { separation } from '../src/world/solids.ts'
 import { vec } from '../src/core/math.ts'
+import { sculpture } from '../art/bounds.mjs'
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
+import { deposits } from '../src/geometry/deposits.ts'
 import { garden } from '../src/geometry/garden.ts'
 import { STRIDE } from '../src/geometry/mesh.ts'
 import { gardenSubjects } from '../src/explore/garden-subjects.ts'
@@ -37,7 +40,8 @@ test('generation one retains offshore and opening survey stations across settlem
   assert.equal(digest.digest('hex'),'d5a4e7420937d2012cd9b40a3e522311b8416a89b031a6880726fd1e1fb7108a')
 })
 
-test('inclined extensions share immutable planes containing every drawing tier',()=>{
+test('inclined extensions share immutable planes containing every drawing tier',async()=>{
+  await MeshoptDecoder.ready
   for(const model of ['marl','spar','ledge'] as const) {
     for(const pitch of [-.369,.02,.295]) {
       const p=vec(173,-14,304),yaw=1.118,size=1.324
@@ -46,11 +50,14 @@ test('inclined extensions share immutable planes containing every drawing tier',
       for(const lod of [0,1,2]) {
         const v=garden[model](lod).vertices
         const c=Math.cos(yaw),s=Math.sin(yaw),a=Math.cos(pitch),b=Math.sin(pitch)
-        for(let i=0;i<v.length;i+=STRIDE) {
-          const z=b*v[i+1]+a*v[i+2]
-          const q=vec(p.x+size*(c*v[i]+s*z),p.y+size*(a*v[i+1]-b*v[i+2]),p.z+size*(c*z-s*v[i]))
+        function contains(x:number,y:number,d:number) {
+          const z=b*y+a*d
+          const q=vec(p.x+size*(c*x+s*z),p.y+size*(a*y-b*d),p.z+size*(c*z-s*x))
           assert(separation(hull,q)<0)
+          assert((q.y-p.y)/size<.296)
         }
+        for(let i=0;i<v.length;i+=STRIDE) contains(v[i],v[i+1],v[i+2])
+        sculpture(deposits[model].id+lod,contains)
       }
     }
   }

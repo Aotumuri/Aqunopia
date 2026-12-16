@@ -1,23 +1,24 @@
 import { dist2,sub } from '../core/math.ts'
+import { deposits } from '../geometry/deposits.ts'
 import type { Instance } from '../render/batches.ts'
 import type { Renderer } from '../render/renderer.ts'
 
-const shelves:Record<string,number>={rubble:4060,spur:4070,talus:4080}
+const families:Readonly<Partial<Record<string,{id:number,bed:boolean}>>>=deposits
 
-// Eroded framework follows the existing tissue and station. Fall back
-// to a solid procedural seat until the first requested tier arrives.
+// A lower patch is lost to sand at range. Reserve its detailed surfaces
+// for the last metres of approach. Draw the older ledges at bed pitch.
 export function framework(r:Renderer,foot:Instance,fade:number) {
-  const {p,size,yaw,model,tone}=foot
-  const base=shelves[model]
-  if(!base || !r.visible(p,.72*size)) return false
+  const {p,size,yaw,model,tone,pitch}=foot
+  const family=families[model]
+  if(!family || !r.visible(p,.72*size)) return false
+  const {id,bed}=family
   const extent=size*fade
   const pixels=extent*r.canvas.height/(2*r.sy*Math.sqrt(Math.max(.01,dist2(r.eye,p))))
-  if(pixels<53) return false
-  const tint=[tone,tone,tone]
+  const coverage=bed?pixels*.738:pixels
+  if(coverage<53) return false
+  const tint=bed?[tone*1.01,tone*1.037,tone*1.086]:[tone,tone,tone]
   const offset=sub(p,r.eye)
-  if(pixels>=382) return r.assets.outcrop(base,0,offset,yaw,extent,tint)
-  if(pixels>316) return r.assets.outcrop(base,(pixels-316)/66,offset,yaw,extent,tint)
-  if(pixels>113 && pixels<136)
-    return r.assets.outcrop(base+1,(pixels-113)/23,offset,yaw,extent,tint)
-  return r.assets.outcrop(base+(pixels>=136?1:2),0,offset,yaw,extent,tint)
+  const tier=coverage>316?0:coverage>113?1:2
+  const cut=tier===0?(coverage-316)/66:tier===1?(coverage-113)/23:0
+  return r.assets.outcrop(id+tier,cut>=1?0:cut,offset,yaw,extent,tint,pitch)
 }

@@ -279,8 +279,8 @@ export class Library {
     return rec
   }
 
-  outcrop(id,cut,offset,yaw,size,tint) {
-    return this.budding(id,cut,offset,yaw,size,tint,false,0,expose)
+  outcrop(id,cut,offset,yaw,size,tint,pitch=0) {
+    return this.budding(id,cut,offset,yaw,size,tint,false,pitch,expose)
   }
 
   shelf(cold,depth,clearance,detail) {
@@ -304,7 +304,7 @@ export class Library {
     const front=this.request(id,kind,true)
     const back=cut?this.request(id+1,kind,true):undefined
     const ready=front??back
-    if(preview?.(this,id,ready,offset,yaw,size,tint)) return true
+    if(preview?.(this,id,ready,offset,yaw,size,tint,pitch)) return true
     if(!cut || front?.id!==id || back?.id!==id+1) {
       return !!ready && this.submit(ready,offset,yaw,size,tint,pitch,false)
     }
