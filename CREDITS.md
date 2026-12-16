@@ -848,3 +848,9 @@ National Park Service [condition survey record](https://npgallery.nps.gov/AssetD
 and its [collection context](https://www.nps.gov/safr/learn/historyculture/balclutha.htm).
 Consulted on 2026-12-17. Research only. Retain all rights with the
 original owners. No image, text, plan or geometry was imported.
+
+For an early proposal for moving heavy craft between a berth and a
+shed see the Airship Heritage Trust's [historical account](https://airshipsonline.com/airships/mooring-programme-for-airships/).
+Consulted on 2026-12-17 for the separation of moving and fixed parts.
+All rights reserved. No images, text, drawings, dimensions or other
+material from the collection are included.
