@@ -50,8 +50,9 @@ test('both edges of the sheath reach the sloping bed in different seas',()=>{
   for(const name of ['Aqunopia','Kuroshio','12345','Bora','Littoral','Kale','Tide','白波']) {
     const key=seedKey(name), bed=ground(naturalBed(key)), field=nursery(key,bed)
     for(let a=-4;a<=4;a++) for(let b=-4;b<=4;b++) {
-      for(const {model,p,understory,size,yaw} of field.tile(a,b).items) {
-        if(understory || (model!=='eelgrass' && model!=='ribbon')) continue
+      for(const plant of field.tile(a,b).items) {
+        const {model,p,size,yaw}=plant.fringe??plant
+        if(plant.understory || (model!=='eelgrass' && model!=='ribbon')) continue
         const s=1.085*size, c=Math.cos(yaw), t=Math.sin(yaw)
         for(const level of stems) for(const {x,y,z} of level[model]) {
           const sand=bed(p.x+s*(x*c+z*t),p.z+s*(z*c-x*t))

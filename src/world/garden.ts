@@ -3,8 +3,8 @@ import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { gentle } from './ground.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
-import { crowdedSites, ledgePatch } from './understory.ts'
-import { anchorSize, forestPlant, frondLength } from './kelp.ts'
+import { crowdedSites, fringe, ledgePatch } from './understory.ts'
+import { anchorSize, forestPlant, frondLength, vigour } from './kelp.ts'
 import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
 import { boundary, rooted, scrollSlope } from './colonies.ts'
@@ -12,10 +12,14 @@ import { ellipsoid, type Solid } from './solids.ts'
 
 export interface Plant extends Instance {
   priority: number
+  vigour?: number
   fixed: boolean
   // The survey point is stable. Tissue and its bound can sit higher
   // where the supporting crest reaches through the loose bed.
   tissue?: Instance & {fixed:boolean}
+  // A companion tuft can root in adjacent soft sediment without
+  // changing the sampled position or the holdfast occupying it.
+  fringe?: Instance & {fixed:boolean}
   recruits?: boolean
   understory?: ReturnType<typeof ledgePatch>
   foot?: Instance
@@ -71,6 +75,7 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
     items.push(plant)
     lo = Math.min(lo,p.y-size)
     const giant=forestPlant(plant)
+    if(giant && water) plant.vigour=vigour(plant,water)
     hi=Math.max(hi,p.y+(giant?frondLength(plant,1.085)+.61:size*1.6))
     const hull=boundary(plant)
     if(giant) {
@@ -132,7 +137,14 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       const size = Math.min(-y*.86,3.3+rand()**.72*15)
       const frond=place(rand()<.5?'kelp':'canopy',offset(p,0,-.31,0),size,false,rand(),rand()*TAU,h)
       const lower=place('ribbon',p,1.5+rand(),false,rand(),rand()*TAU,h)
-      if(frond && lower && forestPlant(frond)) lower.understory=ledgePatch(lower,bed,solids,excluded)
+      if(frond && lower) {
+        const skirt=fringe(lower,bed,h.rock,frond.vigour??1,excluded)
+        if(skirt) {
+          lower.fringe={...lower,...skirt}
+          lo=Math.min(lo,skirt.p.y-skirt.size)
+          hi=Math.max(hi,skirt.p.y+skirt.size*1.6)
+        } else lower.understory=ledgePatch(lower,bed,solids,excluded,frond.vigour)
+      }
     } else if (h.heat>.52 && rand()<.26) {
       place('vent',p,1.1+rand()*5,true)
     } else if (h.cold>.66 && rand()<.39 && y>-190) {
@@ -219,11 +231,12 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
     if(garden.items.some(a=>a.understory)) garden={...garden,crowded:crowdedSites(garden,lookup)}
     const hidden=new Set<Vec>()
     for(const p of garden.items) {
+      const shoot=p.fringe??p
       // Each sheath sinks .941 shoot lengths, at most .28 off axis.
       // Suppress exposed grass on cliffs even at partial growth. Keep
       // original candidates and neighbours independent of this check.
       if(!p.understory && (p.model==='ribbon' || p.model==='eelgrass') &&
-        !gentle(bed,p.p.x,p.p.z,p.size*1.085*.28,3)) hidden.add(p.p)
+        !gentle(bed,shoot.p.x,shoot.p.z,shoot.size*1.085*.28,3)) hidden.add(p.p)
       if(p.model==='bells' && (escarpment(p,bed) || sheltered(p,lookup))) hidden.add(p.p)
       if(p.model==='basket' && sheltered(p,lookup)) hidden.add(p.p)
     }

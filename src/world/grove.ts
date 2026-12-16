@@ -105,13 +105,13 @@ export class Grove {
     for (const {mid,radius,garden} of this.tiles.values()) {
       if (!garden.items.length || !(r.visible(mid,radius) || r.casts(mid,radius))) continue
       for (const plant of garden.items) {
-        const host=plant.tissue??plant
+        const host=plant.tissue??plant.fringe??plant
         const d2 = dist2(r.eye,host.p)
         if(plant.understory) {
           if(d2<49*49) outgrowth(r,plant.understory,plant.priority>quality.density,garden.crowded)
           continue
         }
-        const reach = Math.min(82,plant.size*32+14,r.reach*.88)
+        const reach = Math.min(82,(plant.fringe??plant).size*32+14,r.reach*.88)
         if (d2>reach*reach) continue
         const sparse=!plant.fixed && plant.priority>quality.density
         if (sparse && d2>144 && !forestPlant(plant)) continue

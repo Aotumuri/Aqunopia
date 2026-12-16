@@ -1,32 +1,46 @@
 import { frondRange } from '../geometry/frond-range.ts'
 import { branchingWake, shootRadius, solitaryWake } from '../geometry/wake.ts'
-import { clamp, dist2, offset, smooth, sub, type Vec } from '../core/math.ts'
+import { clamp, dist2, mix, offset, smooth, sub, type Vec } from '../core/math.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Plant } from './garden.ts'
-import { habitat, type Bed } from './ocean.ts'
+import { habitat, type Bed, type Habitat } from './ocean.ts'
 
 function range(p:Vec) { return Math.hypot(p.x-41,p.z+77) }
+
+// A water mass extends across local ledges. A smooth 24 m lattice
+// keeps the colour of the column from tracing each seam in the rock.
+function outerWater(seed:number,p:Vec,bed:Bed) {
+  const step=24
+  const x=Math.floor(p.x/step)*step,z=Math.floor(p.z/step)*step
+  const value=(a:number,b:number)=>{
+    const y=bed(a,b)
+    const h=habitat(seed,a,b,y)
+    return smooth(.207,.94,h.forest)*(1-h.cold)*(1-h.stress)
+  }
+  const u=smooth(0,step,p.x-x),v=smooth(0,step,p.z-z)
+  return mix(mix(value(x,z),value(x+step,z),u),mix(value(x,z+step),value(x+step,z+step),u),v)
+}
 
 // Forest color follows the productive water column. Switching from the
 // bottom to the sunlit canopy must not switch the water type at eye level.
 export function waterColumn(seed:number,p:Vec,bed:Bed) {
-  const fade=1-smooth(21,54,range(p))
-  if(!fade) return 0
+  const distance=range(p)
+  const w=smooth(38,79,distance)
+  const outer=w?outerWater(seed,p,bed)*w:0
+  const fade=1-smooth(21,54,distance)
+  if(!fade) return outer
   const y=bed(p.x,p.z)
   const shelf=habitat(seed,p.x,p.z,y)
-  // Suspended material extends beyond the densely planted bottom.
-  // Let food and depth vary at their own rate outside the stand.
   const layer=smooth(5,17,-y)*(1-smooth(56,106,-y))
   const plume=layer*smooth(.051,.514,shelf.food)*(1-shelf.stress)*(1-shelf.cold)
-  return fade*(.59*plume+.41*smooth(.037,.796,shelf.forest))
+  return Math.max(fade*(.59*plume+.41*smooth(.037,.796,shelf.forest)),outer)
 }
 
-// Prove the dense canopy on a contiguous illuminated shelf. Keep the same
-// seed, establishment sites and survey subjects as the rest of the ocean.
+// A sheltered patch of the nursery shelf carries dense mature stands.
 export function inStand(p:Vec) { return range(p)<39 }
 
 export function forestPlant(a:Plant) {
-  return (a.model==='kelp' || a.model==='canopy') && inStand(a.p)
+  return a.model==='kelp' || a.model==='canopy'
 }
 
 // A solitary stipe carries its entire crown at the surface. Aim
@@ -45,13 +59,23 @@ function bull(r:Renderer,a:Plant,base:Vec,scale:number,projection:number,limit:n
   return r.assets.plant(300+Math.max(limit,tier),base,a.yaw,scale,[a.tone,.942*a.tone,.73+.137*Math.sin(a.phase)],true)
 }
 
+// Recruitment keeps each seed's original foothold and random stream.
+// Fewer uprights and less supporting growth on dark or stressed shelves.
+export function vigour(a:Plant,h:Habitat) {
+  const light=1-smooth(18,56,-a.p.y)
+  const maturity=.416+.303*h.rock+.139*Math.sin(a.phase*1.349)+.147*h.food
+  const strength=(.09+light*maturity)*(1-h.stress)
+  return 1-smooth(39,74,range(a.p))*(1-clamp(strength,.03,.918))
+}
+
 export function anchorSize(a:Plant) {
-  return .512+.029*a.size
+  return .307+.019*a.size+(.205+.01*a.size)*(a.vigour??1)
 }
 
 export function frondLength(a:Plant,growth=1.) {
   const age=1.35+.51*a.tone+.25*Math.sin(a.phase)+.746*smooth(7.5,14.5,a.size)
-  return Math.min(-a.p.y-.492-.243*anchorSize(a),growth*age*a.size)
+  const stature=1.02+(age-1.02)*(a.vigour??1)
+  return Math.min(-a.p.y-.492-.243*anchorSize(a),growth*stature*a.size)
 }
 
 // A surface runner is only viable on an established shoot within
@@ -127,7 +151,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     if(!exposed(r,root,base,height*fade,a.yaw,300)) return true
     return bull(r,a,base,height*fade,projection,limit)
   }
-  const count=a.size>12?5:a.size>7?4:3
+  const count=1+Math.round((a.size>12?4:a.size>7?3:2)*(a.vigour??1))
   const runners=surfaceRunners(a,root)
   let submitted=false,requested=false
   for(let i=0;i<count+runners;i++) {

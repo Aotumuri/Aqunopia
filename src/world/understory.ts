@@ -47,10 +47,29 @@ function seat(x:number,z:number,size:number,bed:Bed,yaw:number,sink:number) {
   return {p,yaw:strike,pitch,size}
 }
 
-export function ledgePatch(a:Plant,bed:Bed,solids:Solid[],excluded?:PlantFilter) {
+// Keep some grass on softly inclined sediment next to an exposed
+// anchor. Never grow the grass through the centre of its holdfast.
+export function fringe(a:Plant,bed:Bed,rock:number,vigour:number,excluded?:PlantFilter) {
+  if(vigour>.929 || a.p.y< -49 || rock>.53+.22*Math.cos(a.phase)) return
+  const size=a.size*(.438+.162*Math.sin(3.1*a.phase))
+  const gap=.781+.362*size
+  for(let i=0;i<3;i++){
+    const x=a.p.x+Math.cos(a.yaw+2.4*i)*gap,z=a.p.z+Math.sin(a.yaw+2.4*i)*gap
+    const y=bed(x,z)
+    if(y+size*1.5>-.62 || Math.abs(y-a.p.y)>.39*gap) continue
+    const p=vec(x,y-.033*size,z)
+    if(excluded?.(p)) continue
+    const step=.357*size
+    if(Math.abs(bed(x-step,z)-y)>.129*size || Math.abs(bed(x+step,z)-y)>.129*size ||
+      Math.abs(bed(x,z-step)-y)>.129*size || Math.abs(bed(x,z+step)-y)>.129*size) continue
+    return {p,size}
+  }
+}
+
+export function ledgePatch(a:Plant,bed:Bed,solids:Solid[],excluded?:PlantFilter,vigour=1) {
   const rand=random(a.phase*1e8)
   const out:Seat[]=[]
-  const count=6+Math.floor(rand()*9)
+  const count=1+Math.round((5+Math.floor(rand()*9))*vigour**2)
   const reach=1.684+rand()*1.417
   for(let i=0;i<count;i++) {
     const angle=a.yaw+i*2.399963+rand()*.89

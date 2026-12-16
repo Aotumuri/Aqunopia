@@ -24,7 +24,7 @@ export function gardenSubjects(eye:Vec,plants:Plant[],samples:Sample[]) {
   for(const a of plants) {
     if(forestPlant(a)) roots.push(a)
     else {
-      const host=a.tissue??a
+      const host=a.tissue??a.fringe??a
       items.push({p:offset(host.p,0,host.size*.35,0),subject:host.model,size:host.size})
     }
   }
