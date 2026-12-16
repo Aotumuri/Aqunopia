@@ -49,7 +49,7 @@ export function outlined(id) {
   return family>=60 && family<=90 || family===300
 }
 
-export function stand(library,id,rec,offset,yaw,size,tint,pitch,shadowOnly) {
+export function stand(library,id,rec,offset,yaw,size,tint,pitch,shadowOnly,branch) {
   const {records,frame,time,outlines}=library
   const entry=records.get(id)
   if(!entry) return false
@@ -68,13 +68,13 @@ export function stand(library,id,rec,offset,yaw,size,tint,pitch,shadowOnly) {
       rec.sway=base!==60
     }
   }
-  const track=entry.succession??={}
-  succession(track,frame,time,rec.id)
+  const track=branch??(entry.succession??={})
+  succession(track,frame,time,rec.id,branch && id)
   const a=records.get(track.front),b=records.get(track.next)
   if(!a?.assets || !b?.assets) {
     // An aborted request may have invalidated a former neighbour.
     track.front=track.next=rec.id
-    track.cut=0
+    track.progress=track.cut=0
     return library.submit(rec,offset,yaw,size,tint,pitch,shadowOnly)
   }
   a.used=b.used=frame

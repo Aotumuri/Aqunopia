@@ -144,6 +144,7 @@ export class Library {
   textureBytes=0
   instances=[]
   school=[]
+  shoots=new WeakMap()
   programs=new SkinPrograms()
   depth=new ArrivalDepth()
   populations=new Map()
@@ -339,8 +340,17 @@ export class Library {
     return this.submit(back,offset,yaw,size,tint,pitch,false,-cut)
   }
 
-  plant(id,offset,yaw,size,tint,sway=false) {
-    return this.instance(id,offset,yaw,size,tint,sway?'flow':'tissue')
+  // Residency is shared. Two shoots on the same holdfast can cross a
+  // level boundary in opposite directions. Let each keep its own cut.
+  // Dropping a garden releases its identities without a global index.
+  plant(id,offset,yaw,size,tint,sway=false,host,shoot=0) {
+    let track
+    if(host) {
+      let slots=this.shoots.get(host)
+      if(!slots) this.shoots.set(host,slots=[])
+      track=slots[shoot]??={}
+    }
+    return this.instance(id,offset,yaw,size,tint,sway?'flow':'tissue',0,false,track)
   }
 
   // A nearby rigid object can be the sole user of a detail surface.
@@ -352,10 +362,10 @@ export class Library {
     if(assets.masonry && contributes(parts,castSurface)) this.minerals.use(this.frame)
   }
 
-  instance(id,offset,yaw,size,tint,kind='rigid',pitch=0,shadowOnly=false) {
+  instance(id,offset,yaw,size,tint,kind='rigid',pitch=0,shadowOnly=false,track) {
     const outline=outlined(id)
     const rec=this.request(id,kind,outline)
-    if(outline && stand(this,id,rec,offset,yaw,size,tint,pitch,shadowOnly)) return true
+    if(outline && stand(this,id,rec,offset,yaw,size,tint,pitch,shadowOnly,track)) return true
     if(!rec) return false
     // Defer a rigid batch until the per-material frustum test. One
     // tall model can put only its upper part inside the colour pass.
@@ -483,6 +493,7 @@ export class Library {
   }
 
   reset() {
+    this.shoots=new WeakMap()
     if(this.finder) {
       this.finder.dispose()
       this.textureBytes-=this.finder.bytes

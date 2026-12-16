@@ -61,7 +61,7 @@ test('spaced and mature kelp retain anchors, coherent tiers and survey identitie
         assets:{plant(id:number){ids.push(id);return true}}}
       assert(fronds(r,a,1,1))
       const projection=anchor*768/(2*.62*Math.SQRT2)
-      assert.equal(ids[0],projection>175?60:61)
+      assert.equal(ids[0],projection>161?60:61)
       assert(ids.length>1)
       starts.add(Math.floor(ids[1]/10))
       assert(a.vigour!==undefined)

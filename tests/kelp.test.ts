@@ -46,6 +46,29 @@ test('the productive plume retains an interior and a gradual horizontal transiti
   assert(peak>.9 && steepest<.10)
 })
 
+test('the holdfast starts each resident blend early and keeps a slot separate from the shoots',()=>{
+  const a=giant.find(a=>a.size>12 && a.model==='canopy')!
+  for(const [pixels,expected] of [[17.99,0],[18.01,62],[53.99,62],[54.01,61],[160.99,61],[161.01,60]]) {
+    let anchor=0
+    const slots=new Set<number>()
+    const r={
+      sy:.63,canvas:{height:720},visible:()=>true,
+      eye:vec(a.p.x+anchorSize(a)*720/(2*.63*pixels),a.p.y+.31,a.p.z),
+      assets:{plant(id,p,yaw,size,tint,flex,host,branch=0){
+        assert.equal(host,a)
+        assert(!slots.has(branch))
+        slots.add(branch)
+        if(!flex) { assert.equal(branch,0);anchor=id }
+        else assert(branch>0)
+        return true
+      }},
+    }
+    assert(fronds(r,a,1,1))
+    assert.equal(anchor,expected)
+    assert(slots.size>1)
+  }
+})
+
 test('the canopy remains detailed when the holdfast is far beneath the eye',()=>{
   const a=giant.find(a=>a.size>14 && a.model==='canopy')!
   const reach=frondLength(a)

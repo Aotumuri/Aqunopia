@@ -50,7 +50,7 @@ export class Stage {
     plate(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch:number):boolean
     outcrop(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch?:number):boolean
     budding(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean,pitch?:number):boolean
-    plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean
+    plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean,host?:object,shoot?:number): boolean
     floe(model:BufferMesh,offset:Vec,visible:boolean):void
     readonly populations: ReadonlyMap<number,number>
     reset(): void

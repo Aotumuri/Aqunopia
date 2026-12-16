@@ -55,8 +55,8 @@ function bull(r:Renderer,a:Plant,base:Vec,scale:number,projection:number,limit:n
   const strand=Math.hypot(base.x+heading*dx,base.y+scale*h,base.z+cross*dx)
   const pixels=projection*scale/Math.max(.23,tip-.11*scale)
   const width=.0012*projection*scale/Math.max(.15,strand)
-  const tier=pixels>3440 || width>21?0:pixels>975 || width>3.5?1:2
-  return r.assets.plant(300+Math.max(limit,tier),base,a.yaw,scale,[a.tone,.942*a.tone,.73+.137*Math.sin(a.phase)],true)
+  const tier=pixels>3120 || width>19?0:pixels>884 || width>3.18?1:2
+  return r.assets.plant(300+Math.max(limit,tier),base,a.yaw,scale,[a.tone,.942*a.tone,.73+.137*Math.sin(a.phase)],true,a,1)
 }
 
 // Recruitment keeps each seed's original foothold and random stream.
@@ -136,10 +136,12 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
   const envelope=height*shootRadius+Math.sqrt(wake.radius2)
   if(!r.visible(mid,envelope) && !(r.shaded && r.casts(mid,envelope))) return true
   const projection=r.canvas.height/(2*r.sy)
+  // Start a little before a blade or root needs its next tier, so the
+  // incoming mesh can resolve while both levels share the same pose.
   const image=projection*radius/Math.sqrt(Math.max(.01,dist2(r.eye,foot)))
   if(image>18 && r.visible(foot,radius)) {
-    const lod=image>175?0:image>59?1:2
-    r.assets.plant(60+Math.max(limit,lod),sub(foot,r.eye),a.yaw,radius,[a.tone,.95,1.04])
+    const lod=image>161?0:image>54?1:2
+    r.assets.plant(60+Math.max(limit,lod),sub(foot,r.eye),a.yaw,radius,[a.tone,.95,1.04],false,a)
   } else if(image>18 && r.shaded && r.casts(foot,radius)) {
     r.assets.instance(62,sub(foot,r.eye),a.yaw,radius,[1,1,1],'tissue',0,true)
   }
@@ -163,11 +165,11 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
     // LOD is based on the width of a blade viewed from the nearest
     // point in the column, even when the holdfast lies far below.
     const pixels=projection*.0098*scale/Math.max(.23,distance)
-    const level=pixels>48 ? 0 : pixels>15 ? 1 : 2
+    const level=pixels>43 ? 0 : pixels>13.5 ? 1 : 2
     const warmth=Math.sin(a.phase+i*4.1)
     const tint=[a.tone*(1.07+.16*warmth),1.06*a.tone,.77+.23*warmth]
     requested=true
-    const ready=r.assets.plant(family+Math.max(level,distance<6?0:limit),base,yaw,scale*fade,tint,true)
+    const ready=r.assets.plant(family+Math.max(level,distance<6?0:limit),base,yaw,scale*fade,tint,true,a,i+1)
     submitted||=ready
   }
   return submitted || !requested

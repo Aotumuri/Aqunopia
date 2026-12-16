@@ -57,6 +57,68 @@ function fixture() {
   return {library,resident,draw}
 }
 
+test('two shoots of one plant can change tier in opposite directions without sharing a mask',()=>{
+  const {library,resident}=fixture()
+  const a={},b={}
+  library.shoots=new WeakMap()
+  for(const id of [70,71,72]) resident(id)
+  let rows:number[][]
+  library.submit=({id},p,yaw,scale,tint,pitch,hidden,cut=0)=>{
+    rows.push([id,cut])
+    return true
+  }
+  function present(time:number,levels:number[]) {
+    library.frame++
+    library.time=time
+    return levels.map((id,i)=>{
+      rows=[]
+      assert(library.plant(id,vec(1,0,-9),i,14,[1,1,1],true,i===2?b:a,i===2?1:i+1))
+      return rows
+    })
+  }
+  const start=[71,70,72],target=[70,71,72]
+  const initial=present(0,start)
+  assert.deepEqual(initial,[[[71,0]],[[70,0]],[[72,0]]])
+  assert.deepEqual(present(.02,target),initial)
+  const advance=present(.07,target)
+  const cut=advance[0][1][1]
+  assert(cut>.05 && cut<.49)
+  assert.deepEqual(advance,[[[71,-cut],[70,cut]],[[70,-cut],[71,cut]],[[72,0]]])
+  assert.deepEqual(present(.07,target),advance)
+  const retreat=present(.09,start)
+  assert.equal(retreat[0][0][0],71)
+  assert(retreat[0][0][1]<0 && retreat[0][0][1]>-cut)
+  assert.deepEqual(present(.14,start),initial)
+  present(.17,target)
+  library.frame++ // A plant that has left the frame does not replay an old approach.
+  assert.deepEqual(present(.18,target),[[[70,0]],[[71,0]],[[72,0]]])
+})
+
+test('eviction during a change leaves one complete shoot on later draws',()=>{
+  const {library,resident}=fixture()
+  library.shoots=new WeakMap()
+  resident(71)
+  resident(72)
+  const host={}
+  let rows=[]
+  library.submit=({id},p,yaw,scale,tint,pitch,hidden,cut=0)=>{
+    rows.push([id,cut])
+    return true
+  }
+  function present(id:number) {
+    rows=[]
+    library.frame++
+    library.time=library.frame/24
+    assert(library.plant(id,vec(),0,14,[1,1,1],true,host,1))
+    return rows
+  }
+  present(72)
+  present(71)
+  assert.equal(present(71).length,2)
+  library.records.delete(72)
+  for(let i=0;i<3;i++) assert.deepEqual(present(71),[[71,0]])
+})
+
 test('offscreen casters keep the lit material path without reporting a sighting',()=>{
   const {library,resident}=fixture()
   library.uniforms={uFixture:{value:-1}}
