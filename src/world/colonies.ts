@@ -1,3 +1,4 @@
+import { table,whorl } from './sections.ts'
 import { inStand } from './kelp.ts'
 import type { Bed } from './ocean.ts'
 import { frozenBoundary } from './frost.ts'
@@ -74,7 +75,8 @@ export function boundary(plant:Plant) {
   const base=family(model,phase)
   if(!base || (!plant.fixed && plant.size<.74)) return
   const variation=plant.fixed?1:1.085
-  return envelope(p,profiles[fields[base]],size*expansion(base,p)*variation,yaw,plant.pitch)
+  const field=base===40?whorl:base===230?table:undefined
+  return envelope(p,profiles[fields[base]],size*expansion(base,p)*variation,yaw,plant.pitch,field)
 }
 
 // Soft-bottom colonies occur in deep water beyond the reef. Keep the

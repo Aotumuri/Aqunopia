@@ -1,3 +1,4 @@
+import { clearance } from './canopy.ts'
 import { vec, type Vec } from '../core/math.ts'
 
 // Shared unit normals in local model space. The first six distances bound
@@ -26,11 +27,12 @@ export interface Envelope {
   r:Vec
   pitchCos:number
   pitchSin:number
+  field?:Float32Array
   planes:Float32Array
   size:number
 }
 
-export function envelope(p:Vec,shape:ReturnType<typeof profile>,size:number,yaw:number,pitch=0):Envelope {
+export function envelope(p:Vec,shape:ReturnType<typeof profile>,size:number,yaw:number,pitch=0,field?:Float32Array):Envelope {
   const {r}=shape
   const half=vec(size*r.x,size*r.y,size*r.z)
   const pitchCos=Math.cos(pitch),pitchSin=Math.sin(pitch)
@@ -39,7 +41,7 @@ export function envelope(p:Vec,shape:ReturnType<typeof profile>,size:number,yaw:
     half.z=size*(Math.abs(pitchSin)*r.y+Math.abs(pitchCos)*r.z)
   }
   return {form:'hull',p,r:half,c:Math.cos(yaw),s:Math.sin(yaw),
-    pitchCos,pitchSin,planes:shape.planes,size}
+    pitchCos,pitchSin,planes:shape.planes,size,field}
 }
 
 // A conservative signed clearance. Outside a corner the nearest plane
@@ -59,5 +61,6 @@ export function gap(shape:Envelope,dx:number,y:number,dz:number,limit=2) {
     const distance=x*planes[i]+y*planes[i+1]+z*planes[i+2]-size*planes[i+3]
     if(distance>d) d=distance
   }
+  if(shape.field && d<limit && size>0) return clearance(shape.field,x,y,z,size,d)
   return d
 }

@@ -1,0 +1,111 @@
+// Intersect every triangle with the local grid before taking its
+// vertical range. The rim of a large folded leaf crosses many cells.
+import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+import { writeFile } from 'node:fs/promises'
+import { load } from '../tools/skins.mjs'
+import { reefs } from '../src/geometry/reef.ts'
+import { STRIDE } from '../src/geometry/mesh.ts'
+
+function clip(loop,axis,edge,sign) {
+  const out=[]
+  let a=loop.at(-1)
+  for(const b of loop) {
+    const ahead=(b[axis]-edge)*sign>=0
+    if(ahead!==((a[axis]-edge)*sign>=0)) {
+      const t=(edge-a[axis])/(b[axis]-a[axis])
+      out.push(a.map((v,k)=>v+(b[k]-v)*t))
+    }
+    if(ahead) out.push(b)
+    a=b
+  }
+  return out
+}
+
+function columns(side,radius) {
+  const low=new Float64Array(side*side).fill(Infinity)
+  const high=new Float64Array(side*side).fill(-Infinity)
+  const width=2*radius/side
+  const start=i=>i*width-radius
+  const cell=x=>Math.floor((x+radius)/width)
+  function add(a,b,c) {
+    const x0=cell(Math.min(a[0],b[0],c[0])),x1=cell(Math.max(a[0],b[0],c[0]))
+    const z0=cell(Math.min(a[2],b[2],c[2])),z1=cell(Math.max(a[2],b[2],c[2]))
+    assert(x0>=0 && x1<side && z0>=0 && z1<side)
+    for(let z=z0;z<=z1;z++) {
+      const row=z0===z1?[a,b,c]:clip(clip([a,b,c],2,start(z),1),2,start(z+1),-1)
+      for(let x=x0;x<=x1;x++) {
+        const points=x0===x1?row:clip(clip(row,0,start(x),1),0,start(x+1),-1)
+        const i=z*side+x
+        for(const p of points) {
+          low[i]=Math.min(low[i],p[1])
+          high[i]=Math.max(high[i],p[1])
+        }
+      }
+    }
+  }
+  function rows() {
+    const result=[]
+    for(let z=0;z<side;z++){
+      const row=[]
+      for(let x=0;x<side;x++){
+        const i=z*side+x
+        if(Number.isFinite(low[i])) row.push(Math.floor(low[i]*1000)-1,Math.ceil(high[i]*1000)+1)
+        else row.push(0,0)
+      }
+      result.push(row)
+    }
+    return result
+  }
+  return {add,rows}
+}
+
+function visit(count,read,add) {
+  const points=Array.from({length:3},()=>[0,0,0])
+  for(let i=0;i<count;i+=3) {
+    for(let j=0;j<3;j++) read(i+j,points[j])
+    add(...points)
+  }
+}
+
+export async function shape(id,proxy,scale=1,side=16,radius=.624) {
+  const volume=columns(side,radius)
+  for(let j=0;j<3;j++){
+    const root=await load(id+j)
+    root.updateMatrixWorld(true)
+    root.traverse(part=>{
+      if(!part.isMesh) return
+      assert(!part.isInstancedMesh && part.matrixWorld.equals(part.matrix))
+      assert(part.position.lengthSq()===0 && part.quaternion.w===1)
+      const {index,attributes:{position:p}}=part.geometry
+      const s=part.scale
+      visit(index.count,(k,v)=>{
+        const i=index.getX(k)
+        v[0]=p.getX(i)*s.x
+        v[1]=p.getY(i)*s.y
+        v[2]=p.getZ(i)*s.z
+      },volume.add)
+    })
+    const {vertices,indices}=reefs[proxy](j)
+    visit(indices.length,(k,v)=>{
+      const i=indices[k]*STRIDE
+      for(let d=0;d<3;d++) v[d]=vertices[i+d]*scale
+    },volume.add)
+  }
+  return volume.rows()
+}
+
+export async function bake(side=16,radius=.624) {
+  const lines=['// Vertical limits in millimetres from node art/canopies.mjs.',
+    "import { canopy } from './canopy.ts'",'']
+  for(const [name,id,proxy,scale] of [['whorl',40,'duskScroll',1/.986],['table',230,'table',1]]) {
+    const rows=await shape(id,proxy,scale,side,radius)
+    lines.push('export const '+name+'=canopy('+radius+',[')
+    for(const row of rows) lines.push('  ['+row.join(',')+'],')
+    lines.push('])','')
+  }
+  return lines.join('\n')
+}
+
+if(process.argv[1]===fileURLToPath(import.meta.url))
+  await writeFile(new URL('../src/world/sections.ts',import.meta.url),await bake())
