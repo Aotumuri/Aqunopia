@@ -125,6 +125,13 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
   const pigment=[tint[0]*tone,tint[1]*tone*(1+.28*Math.sin(phase)),tint[2]*tone*(1+.31*Math.cos(phase))]
   const offset=sub(p,r.eye)
   if(cool && distanceSq<256*size*size) r.burrow(offset,2.61*extent)
+  if(foliose(base)) {
+    // Follow the bent lip at arm's length. Use one coarse silhouette
+    // for shade and a separate clock for each arriving colour layer.
+    const id=base+(coverage>190?0:coverage>77?1:2)
+    const cut=id===base?(coverage-190)/42:id===base+1?(coverage-77)/22:0
+    return r.assets.plate(id,cut>=1?0:cut,offset,yaw,extent,pigment,plant.pitch)
+  }
   const fan=model==='fan'
   if(fan || base===10 || base===230 || base===240) {
     // The near fan resolves individual feeding polyps. Keep the curved

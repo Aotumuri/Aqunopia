@@ -17,7 +17,7 @@ const hooks=registerHooks({
   },
 })
 const T=await import('three')
-const urls=Object.fromEntries([220,4120,4060,4070,4080,4090,4100,4110].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
+const urls=Object.fromEntries([40,4130,220,4120,4060,4070,4080,4090,4100,4110].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
 Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
@@ -29,7 +29,7 @@ function stone(base:number,pitch=0) {
   function frame(time:number,id=base,cut=0) {
     lib.begin(time)
     const branch=base===220 || base===4120
-    const method=branch?'bush':'outcrop'
+    const method=branch?'bush':base===40 || base===4130?'plate':'outcrop'
     assert(lib[method](id,cut,vec(0,0,-4),.35,1,[1,1,1],pitch))
     return [...lib.records.values()].filter(r=>r.group?.count).map(r=>{
       const g=r.group.parts[0].obj.geometry
@@ -39,8 +39,8 @@ function stone(base:number,pitch=0) {
   const arrive=(id:number)=>{
     const model=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
     const rec=lib.local(id,model)
-    rec.layered=base===220 || base===4120
-    rec.kind=rec.layered?'bush':'budding'
+    rec.layered=[40,4130,220,4120].includes(base)
+    rec.kind=rec.layered?'layered':'budding'
   }
   return {lib,frame,arrive}
 }
@@ -146,7 +146,7 @@ test('the lamp and sun follow the same arrival while the cheap caster is residen
 })
 
 test('inclined branches, shelves and their previews use identical local axes',()=>{
-  for(const base of [220,4120,4090,4100,4110]) {
+  for(const base of [40,4130,220,4120,4090,4100,4110]) {
     const pitch=base===4100?.252:-.324
     const {lib,frame,arrive}=stone(base,pitch)
     const expected=new T.Matrix4().makeRotationY(.35).multiply(new T.Matrix4().makeRotationX(pitch))
@@ -195,8 +195,43 @@ test('temporary crowns cover their measured axes at all three distances and expi
   }
 })
 
-test('distance and arrival coverage stay independent as each crown resolves',()=>{
-  for(const base of [220,4120]) {
+test('temporary plates have complete indices and normals at each stage of arrival',()=>{
+  for(const [base,key] of [[40,'whorl'],[4130,'plate']] as const) {
+    const {lib,frame}=stone(base,.43)
+    const shape=envelope(vec(),profiles[key],1,0)
+    let retired=0
+    for(let i=0;i<3;i++) {
+      frame(2+i/60,base+i)
+      const {geometry:g,material:m}=lib.records.get(base+3+i).assets.root
+      const {position:p,color,normal,uv}=g.attributes
+      if(!i) {
+        assert(lib.textureBytes>0)
+        assert(uv && uv.count===p.count)
+        assert(uv.array.every(Number.isFinite))
+        for(const map of [m.map,m.normalMap]) {
+          assert(map?.isDataTexture && map.generateMipmaps)
+          map.addEventListener('dispose',()=>retired++)
+        }
+      } else assert(!uv && !m.map && !m.normalMap)
+      assert(p.count<65535 && color.count===p.count && normal.count===p.count)
+      assert.equal(new Set(g.index.array).size,p.count)
+      for(let j=0;j<p.count;j++) {
+        const v=vec(p.getX(j),p.getY(j),p.getZ(j))
+        assert(separation(shape,v)<0)
+        assert(Math.abs(Math.hypot(normal.getX(j),normal.getY(j),normal.getZ(j))-1)<.009)
+        assert.equal(color.getW(j),1)
+      }
+      for(const j of g.index.array) assert(j<p.count)
+    }
+    lib.reset()
+    assert.equal(retired,2)
+    assert.equal(lib.meshBytes,0)
+    assert.equal(lib.textureBytes,0)
+  }
+})
+
+test('distance and arrival coverage stay independent as each coral resolves',()=>{
+  for(const base of [40,4130,220,4120]) {
     const {lib,frame,arrive}=stone(base,.733)
     const pair=(id:number)=>{
       const g=lib.records.get(base+id).group

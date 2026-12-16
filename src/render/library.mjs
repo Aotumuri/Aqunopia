@@ -10,7 +10,9 @@ import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
 import { IceCover } from './pack.mjs'
 import { Finder, hasFronds } from './finder.mjs'
-import { bush } from './branching.mjs'
+import { layeredPlant } from './branching.mjs'
+import { recruit } from './recruit.mjs'
+import { plate } from './plates.mjs'
 import { expose } from './precursor.mjs'
 import { Colonies } from './colonies.mjs'
 
@@ -258,7 +260,7 @@ export class Library {
     let rec=this.records.get(id)
     if(!rec || this.frame>=rec.retry) {
       const soft=kind==='tissue'||kind==='flow'
-      rec={id,kind,layered:kind==='bush',soft:soft||paired,paired,
+      rec={id,kind,layered:kind==='layered',soft:soft||paired,paired,
         objects:[],draws:0,controller:new AbortController(),retry:Infinity}
       this.records.set(id,rec)
       void this.load(rec)
@@ -290,7 +292,11 @@ export class Library {
   }
 
   bush(id,lens,offset,yaw,size,tint,pitch,hidden=false) {
-    return bush(this,id,lens,offset,yaw,size,tint,pitch,hidden)
+    return layeredPlant(this,recruit,id,lens,offset,yaw,size,tint,pitch,hidden)
+  }
+
+  plate(id,lens,offset,yaw,size,tint,pitch) {
+    return layeredPlant(this,plate,id,lens,offset,yaw,size,tint,pitch)
   }
 
   outcrop(id,cut,offset,yaw,size,tint,pitch=0) {

@@ -10,7 +10,7 @@ import { profiles } from '../src/world/profiles.ts'
 import { separation, Obstacles } from '../src/world/solids.ts'
 import { ground } from '../src/world/ground.ts'
 import { growTile } from '../src/world/garden.ts'
-import { smallGrowth, boundary } from '../src/world/colonies.ts'
+import { smallGrowth, boundary, colony } from '../src/world/colonies.ts'
 import { naturalBed, seedKey, OFFICIAL } from '../src/world/ocean.ts'
 
 test('a rotated envelope contains the full sculpture, its proxies and the other tiers',async()=>{
@@ -73,5 +73,29 @@ test('the tilted colony and its root stay at the surveyed site on the shelf',()=
     const far={...hosts[0],model:'indigo',phase,p:vec(400,-20,0)}
     assert.equal(smallGrowth(far).model,model)
     assert(Math.abs(smallGrowth(far).size*.986-far.size*1.27)<1e-6)
+  }
+})
+
+test('each folded skeleton keeps its scale, tilt and phase across the two detail bands',()=>{
+  const p=vec(41,-21,-77)
+  for(const [phase,base] of [[1,40],[2.61,4130]]) {
+    const plant={p,model:'indigo',yaw:.923,pitch:-.271,size:1.41,tone:1.117,phase}
+    const calls:number[][]=[]
+    const r={
+      eye:vec(),sy:.5,canvas:{height:1000},visible:()=>true,burrow:()=>{},
+      assets:{plate(id:number,cut:number,offset:typeof p,yaw:number,size:number,tint:number[],pitch:number){
+        assert.deepEqual(offset,p)
+        assert.equal(size,plant.size*.986)
+        assert.equal(yaw,plant.yaw)
+        assert.equal(pitch,plant.pitch)
+        assert(tint.every(k=>k>0))
+        calls.push([id,Math.round(cut*100)])
+        return true
+      }},
+    } as unknown as Parameters<typeof colony>[0]
+    for(const px of [320,211,149,88,62]) {
+      assert(colony(r,plant,1,(plant.size*.986*1000/px)**2))
+    }
+    assert.deepEqual(calls,[[base,0],[base,50],[base+1,0],[base+1,50],[base+2,0]])
   }
 })
