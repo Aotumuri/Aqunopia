@@ -1,5 +1,9 @@
 import type { Options } from '../state/session.ts'
 
+export const languages = {ja:'日本語',en:'English'} satisfies Record<Options['language'],string>
+const column = {ja:0,en:1} as const satisfies Record<Options['language'],number>
+export const localize=(words:readonly [string,string],settings:Options)=>words[column[settings.language]]
+
 const copy = {
   ocean:['海の探索','Explore the ocean'], tools:['探索ツール','Exploration tools'],
   options:['表示と音','View and sound'], worlds:['海の選択','Worlds'],
@@ -34,7 +38,7 @@ const copy = {
   helpLock:['ダブルクリックで視点を固定、Esc で解除','Double-click to capture the pointer, Esc to release'],
   helpSpeed:['速度を調節 / 押して加速','Change speed / hold to accelerate'],
   helpAuto:['自動遊泳を選ぶ / 止める','Choose or stop an automatic swim'],
-  helpHide:['表示の切替','Toggle display'], helpWorld:['海を選ぶ / セーブデータ','Worlds and saves'],
+  helpHide:['表示の切替・クリックで再表示','Toggle display or click to restore'], helpWorld:['海を選ぶ / セーブデータ','Worlds and saves'],
   helpCamera:['撮影 / 観測を記録','Take a photo / note a sighting'],
   hintWorld:['左上の Aqunopia から海を選び、記録を書き出せます。','Select Aqunopia at the top left to choose a world or export your observations.'],
   tabsVisual:['画質と操作','Display and movement'], tabsAudio:['音響','Audio'],
@@ -83,5 +87,5 @@ const copy = {
 
 export type Label = keyof typeof copy
 export type Translate = (key: Label)=>string
-export const translator = (settings: Options): Translate => key => copy[key][settings.language==='ja'?0:1]
+export const translator = (settings: Options): Translate => key => localize(copy[key],settings)
 export const labels = copy

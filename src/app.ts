@@ -143,7 +143,7 @@ export class App implements Host {
     this.hud.update(performance.now())
   }
 
-  tell=(key: Label)=>this.hud.show(this.tr(key))
+  tell=(key: Label)=>this.hud.show(key)
 
   configure=()=>{
     remember(this.options)
@@ -269,7 +269,7 @@ export async function start(c: Composition) {
       try { history.replaceState(null,'',location.href.split('#')[0]) }
       catch { /* The browser may restrict file URLs. */ }
     }
-    if(warning || !world.time) app.hud.show(tr(warning??'start'),6500)
+    if(warning || !world.time) app.hud.show(warning??'start',6500)
     return app
   } catch(err) {
     curtain(tr,'retry',()=>location.reload(),err instanceof Error && err.message==='WebGL 2'?'unsupported':'failed')

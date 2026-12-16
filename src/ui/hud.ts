@@ -1,6 +1,7 @@
 import { distance, heading, radians, sub, wrap } from '../core/math.ts'
 import { at, button, el, tool } from './dom.ts'
 import { icon } from './icons.ts'
+import type { Label } from './text.ts'
 import { nameOf } from './names.ts'
 import type { Host, Action } from './actions.ts'
 
@@ -58,6 +59,7 @@ export class Hud {
   last = -Infinity
   facing = NaN
   private automatic = false
+  private announcement?: Label
 
   constructor(host: Host) {
     this.host = host
@@ -68,6 +70,7 @@ export class Hud {
   build() {
     const {tr,action,options,paused} = this.host
     document.documentElement.lang = options.language
+    if(this.announcement && this.message.textContent) this.message.textContent=tr(this.announcement)
     at('#sea').setAttribute('aria-label',tr('ocean'))
     const bind = (key: Action)=>()=>action(key)
     const brand = at<HTMLButtonElement>('#brand')
@@ -89,11 +92,17 @@ export class Hud {
     this.auto = button(tr('auto'),bind('auto'),'auto')
     dock.replaceChildren(this.auto,this.lamp,button(tr('map'),bind('map'),'map'),
       button(tr('book'),bind('book'),'book'),button(tr('photo'),bind('photo'),'photo'))
-    Array.from(dock.querySelectorAll('button')).forEach((b,i)=>{ b.title=b.innerText+'  ·  '+'RLMJP'[i] })
+    Array.from(dock.querySelectorAll('button')).forEach((b,i)=>{
+      const text=b.textContent!
+      b.setAttribute('aria-label',text)
+      b.title=text+'  ·  '+'RLMJP'[i]
+    })
     this.use = button('F · '+tr('use'),bind('use'),'focus')
     at('#context').replaceChildren(this.use)
     at('#depth').replaceChildren(this.depth,el('small','','m'))
     at('#depth').setAttribute('title',tr('depth'))
+    this.temp.title=tr('temp')
+    this.coords.title=tr('position')+' (X / Y / Z)'
     at('#thermo').replaceChildren(icon('thermometer'),this.temp,this.coords)
     const speed = el('div','speed')
     speed.append(tool('minus',tr('slower'),bind('slower'),'-'),this.pace,
@@ -103,12 +112,13 @@ export class Hud {
     this.update(performance.now(),true)
   }
 
-  show(text: string,ms=3300) {
+  show(key: Label,ms=3300) {
     clearTimeout(this.timer)
+    this.announcement=key
     const destination = at<HTMLDialogElement>('#panel').open ? at('#notice') : this.message
     at('#notice').textContent = this.message.textContent = ''
-    destination.textContent = text
-    this.timer = window.setTimeout(()=>{destination.textContent=''},ms)
+    destination.textContent = this.host.tr(key)
+    this.timer = window.setTimeout(()=>{destination.textContent='';this.announcement=undefined},ms)
   }
 
   update(ms: number,force=false) {

@@ -1,7 +1,7 @@
 import { presets, type Tier } from '../render/quality.ts'
 import { at, button, el, field, range, toggle } from './dom.ts'
 import type { Host } from './actions.ts'
-import type { Label } from './text.ts'
+import { languages, type Label } from './text.ts'
 
 export function settingsPanel(host: Host, refresh: ()=>void) {
   const {tr,options:o} = host
@@ -9,14 +9,15 @@ export function settingsPanel(host: Host, refresh: ()=>void) {
   const apply = () => host.configure()
   const lang = el('select')
   lang.id='language'
-  for(const [code,name] of [['ja','日本語'],['en','English']]) {
+  for(const [code,name] of Object.entries(languages)) {
     const opt = new Option(name,code)
     opt.lang=code
     lang.add(opt)
   }
   lang.value=o.language
   lang.onchange=()=>{
-    o.language=lang.value==='ja'?'ja':'en'
+    if(!Object.hasOwn(languages,lang.value)) return
+    o.language=lang.value as keyof typeof languages
     apply()
     refresh()
   }

@@ -1,6 +1,7 @@
 import type { SpeciesKey } from '../life/species.ts'
 import type { Options } from '../state/session.ts'
 import type { Climate } from '../world/ocean.ts'
+import { localize } from './text.ts'
 
 type Pair = [string,string]
 export const places: Record<Climate,Pair> = {
@@ -21,7 +22,7 @@ export const wildlife: Record<SpeciesKey,Pair> = {
   silver:['氷海の銀魚','Shelf silverfish'],
   veil:['薄明の大翼','Twilight glider'],
 }
-const subjects: Record<string,Pair> = {
+export const subjects: Record<string,Pair> = {
   ...places,...wildlife, boulder:['転石','Boulder'],pillar:['岩柱','Rock spire'],
   eelgrass:['アマモ','Eelgrass'],ribbon:['リボン状の海草','Ribbon grass'],
   kelp:['カジメの仲間','Kelp'],bullKelp:['ブルケルプ','Bull kelp'],canopy:['オオウキモ','Giant kelp'],
@@ -38,5 +39,5 @@ const subjects: Record<string,Pair> = {
 }
 export function nameOf(key: string,options: Options): string {
   const pair = Object.hasOwn(subjects,key) ? subjects[key] : subjects.feature
-  return pair[options.language==='ja' ? 0 : 1]
+  return localize(pair,options)
 }

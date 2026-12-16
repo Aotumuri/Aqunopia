@@ -13,6 +13,7 @@ const motion = new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','Space','KeyC'
 export function input(host: Host) {
   const canvas = at<HTMLCanvasElement>('#sea')
   const dialog = at<HTMLDialogElement>('#panel')
+  const hud = at('#hud')
   const cover = at('#curtain')
   const keys = new Set<string>()
   let pointer: number | undefined, down = false
@@ -20,6 +21,12 @@ export function input(host: Host) {
     if(host.dive.pilot.mode) host.dive.pilot.start(null,host.dive.world)
   }
   const clear = () => { keys.clear(); pointer=undefined; down=false }
+  // Return Space to swimming after a pointer click. Tab and assistive
+  // activation still leave focus on the button for repeat activation.
+  hud.addEventListener('click',e=>{
+    const focus=document.activeElement
+    if(e.detail && focus instanceof HTMLButtonElement && hud.contains(focus)) focus.blur()
+  },true)
   window.addEventListener('blur',clear)
   window.addEventListener('keyup',e=>keys.delete(e.code))
   window.addEventListener('keydown',e=>{
@@ -37,7 +44,7 @@ export function input(host: Host) {
     }
   })
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0 || host.paused || dialog.open) return
+    if(e.button!==0 || dialog.open || (host.paused && !hud.hidden)) return
     pointer=e.pointerId
     down=true
     canvas.setPointerCapture(pointer)
@@ -51,8 +58,9 @@ export function input(host: Host) {
     rotate(host.dive.world.pose,e.movementX*k,-e.movementY*k)
   })
   canvas.addEventListener('pointerup',e=>{
-    if (pointer===e.pointerId) pointer=undefined
-    if (down && at('#hud').hidden) host.action('hide')
+    if (pointer!==e.pointerId) return
+    pointer=undefined
+    if (down && hud.hidden) host.action('hide')
     down=false
   })
   canvas.addEventListener('pointercancel',clear)
