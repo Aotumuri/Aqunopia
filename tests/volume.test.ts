@@ -98,3 +98,24 @@ test('approach activates a complete grid and departure allows a short return',()
   assert(withinRange([...field(1000),...sources],vec(),reach,false))
   assert(!withinRange(sources,vec(0,228,0),reach,true))
 })
+
+test('cropped rows match a full grid through the last nonzero rounding step',()=>{
+  for(const aim of [undefined,vec(2,3,6)]) {
+    for(const reach of [2.5,9.88,24.137]) {
+      const color:[number,number,number]=[.5/114,.033,.61]
+      const {data,width:w,height:h,depth:d,cell,origin}=lattice([{p:vec(),reach,color,aim}])!
+      for(let i=0;i<w;i++) for(let j=0;j<h;j++) for(let k=0;k<d;k++) {
+        const x=origin.x+(i+.5)*cell,y=origin.y+(j+.5)*cell,z=origin.z+(k+.5)*cell
+        const range=x*x+y*y+z*z
+        const t=range/(reach*reach)
+        const cosine=Math.max(0,(2*x+3*y+6*z)/7)/Math.sqrt(range+.36*cell*cell)
+        const gain=aim ? .707+1.46*cosine**4 : 1
+        const energy=t<1 ? 114*(1-t)**2*gain/(1+6.7*t) : 0
+        const offset=4*((k*h+j)*w+i)
+        for(let c=0;c<3;c++) assert.equal(data[offset+c],Math.round(color[c]*energy))
+      }
+    }
+  }
+  const quiet=lattice([{p:vec(),reach:10,color:[.499/114,0,0]}])!
+  assert(!quiet.data.some(Boolean))
+})
