@@ -24,17 +24,60 @@ class Thallus(Anatomy):
         return obj
 
 
-def cord(g,path,width,taper,phase,trail=False,bud=False):
+def internodes(path,nodes):
+    # Each lateral shoot already has its own point on the supporting
+    # chord. Place a ring there. Between nodes the older stipe bows
+    # away from these concentrated buoyant loads. Interpolate the
+    # material coordinate separately to keep taper and colour stable.
+    unit=len(path)-1
+    run=[(path[0],0.,0.)]
+    at=0.
+    for t,angle in nodes:
+        assert at<t<=1.
+        a,b=along(path,at),along(path,t)
+        span=b-a
+        tangent=span.normalized()
+        down=radial(angle)*(-.24 if t<1. else 0.)
+        down.y=-1.
+        drop=down-tangent*down.dot(tangent)
+        bow=drop*min(.000831,.142*span.length)
+        steps=max(1,min(9,5+math.ceil(unit*(t-at)),int(span.length/.000246)))
+        for i in range(1,steps+1):
+            part=i/steps
+            part=.617*part+.383*smooth(0.,1.,part)
+            s=at+(t-at)*part
+            p=along(path,s)
+            bend=math.sin(math.pi*part)**2
+            joint=span.length*min(part,1.-part)
+            thick=1.-smooth(.0,min(.00121,span.length*.51),joint)
+            if t==1.:
+                # The last chamber continues the stipe. Contract into
+                # its buried socket instead of leaving a blunt stump.
+                thick-=2.63*smooth(.312,1.,part)
+            run.append((p+bow*bend,unit*s,thick))
+        at=t
+    assert at==1.
+    return run
+
+
+def cord(g,path,width,taper,phase,trail=False,bud=False,nodes=()):
     # Parallel transport around the axis, with an uneven elliptical
     # cross section. Keep circumference continuous across the seam.
-    n=((10,6,3) if trail else (15,7,3))[g.lod]
+    n=((10,6,3) if trail else (13,7,3))[g.lod]
     last=lateral=None
     distance=0.
     count=len(path)-1
-    for i,p in enumerate(path):
+    run=[(p,i,0.) for i,p in enumerate(path)]
+    if nodes and not g.lod:
+        length,marks=nodes
+        first=count-length
+        arm=internodes(path[first:],marks)
+        run=run[:first]+[(p,first+i,r) for p,i,r in arm]
+        path=[p for p,_,_ in run]
+    for i,(p,station,joint) in enumerate(run):
         if i: distance+=(p-path[i-1]).length
-        t=i/count
-        heading=path[min(i+1,count)]-path[max(i-1,0)]
+        t=station/count
+        heading=path[min(i+1,len(path)-1)]-path[max(i-1,0)]
         lateral,across=basis(heading,lateral)
         old=0. if trail else 1.-smooth(.037,.47,t)
         pulse=.69*math.sin(t*16.61+phase)+.31*math.sin(t*41.8)
@@ -43,8 +86,9 @@ def cord(g,path,width,taper,phase,trail=False,bud=False):
         if bud:
             # Ease the final collar into the unbranched growing point.
             # Keep the coarse end wide enough to cover a quantization cell.
-            fresh=smooth(.951,1.,t)
-            r*=1.-(.356 if not trail else .138)*fresh
+            fresh=smooth(.748,1.,t)
+            r*=(1.+(.374 if trail else -.071)*fresh)*(1.+.229*joint)
+            if not nodes: r*=1.-.261*smooth(.972,1.,t)
             tone=blend(tone,(1.,.941,.661),fresh)
         loop=[]
         for j in range(n):
@@ -53,7 +97,7 @@ def cord(g,path,width,taper,phase,trail=False,bud=False):
             wrinkle=math.sin(5.*a+t*24.+phase)*.059+math.sin(3.*a-t*17.)*.033
             q=math.cos(a)*lateral+.921*math.sin(a)*across
             k,=g.points([p+r*q*(1.+wrinkle)])
-            stain=.783+.184*pulse+.091*math.sin(3.*a+54.*t+phase)
+            stain=.868+.112*pulse+.071*math.sin(3.*a+54.*t+phase)
             g.tint[k]=tuple(v*stain for v in tone)
             g.uv[k]=(u,distance*21.+phase*.63)
             loop.append(k)

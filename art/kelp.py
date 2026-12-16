@@ -33,7 +33,7 @@ def tendril(g,start,rng):
                              .012*math.sin(5.5*t)-.009*math.sin(13.1*t)))
     steps=(53,25,12)[g.lod]
     path=[at(i/steps) for i in range(steps+1)]
-    cord(g,path,.000314,.61,2.3,trail=True,bud=True)
+    nodes=[]
     for j in range(21):
         t=1.-(1.-(j+rng.uniform(.07,.94))/21)**1.25
         bud=smooth(.543,.983,t)
@@ -42,8 +42,10 @@ def tendril(g,start,rng):
         side=0 if j==20 else (1 if j%2 else -1)
         theta=side*rng.uniform(.84,1.85)*(1.07-.592*bud)
         theta+=math.atan2(heading.z,heading.x)*bud
+        nodes.append((t,theta))
         blade(g,along(path,t),theta,.74-.68*t,rng,afloat=True,bud=bud,side=side,
-              leading=heading if j==20 else None)
+              leading=heading if j==20 else None,runner=heading if j<20 else None)
+    cord(g,path,.000314,.61,2.3,trail=True,bud=True,nodes=(steps,nodes))
 
 
 def build(folder,kind,lod):

@@ -17,21 +17,26 @@ def bridge(g,first,second,slot):
             g.face(face[::-1] if reverse else face,slot,True)
 
 
-def float_base(g,origin,out,across,direction,size,age,slot):
+def float_base(g,origin,out,across,direction,size,age,slot,runner=None):
     # Smooth the short lateral branchlet into the gas sac. The tight
     # turn and narrow neck lie behind the round body. Put the blade's
     # single pivot inside its distal collar, even at the middle tier.
     if g.lod==2:
         return origin
-    width=size*.001293
-    bend=out*.00184*size
-    reach=direction*.00491*size
-    profile=[(0.,0.,0.,.191,.06),(.103,.562,.014,.133,.157),
-             (.193,.901,.071,.116,.197),(.29,1.,.18,.171,.41),
-             (.392,1.,.312,.454,.6),(.525,1.,.464,.786,.78),
-             (.63,1.,.586,.952,.941),(.72,1.,.705,1.,.971),
-             (.804,1.,.798,.944,1.),(.889,1.,.892,.776,.956),
-             (.956,1.,.96,.449,.853),(1.,1.,1.,.166,.617)]
+    width=size*.001218
+    bend=out*.00198*size
+    reach=direction*.00549*size
+    if runner is not None:
+        # A branchlet first emerges across the local supporting stem,
+        # then turns to follow the blade in the current.
+        wing=out-runner*out.dot(runner)
+        bend=bend.lerp(wing.normalized()*.00221*size,.817)
+    profile=[(0.,0.,0.,.211,.61),(.081,.364,.009,.181,.683),
+             (.19,.788,.056,.169,.772),(.286,.958,.152,.204,.836),
+             (.372,1.,.253,.348,.877),(.497,1.,.403,.664,.916),
+             (.613,1.,.543,.929,.94),(.712,1.,.664,1.,1.),
+             (.802,1.,.778,.921,1.),(.878,1.,.87,.714,.949),
+             (.941,1.,.941,.432,.903),(1.,1.,1.,.208,.824)]
     def centre(t):
         x,y,_,_=spline(profile,t)
         return origin+bend*x+reach*y
@@ -40,24 +45,25 @@ def float_base(g,origin,out,across,direction,size,age,slot):
     # Spend rings on changes of curvature. At the middle tier, the
     # bulb is roughly 4 to 13 pixels across, the neck often below one.
     if not g.lod:
-        sectors=max(6,min(10,int(14*size)))
-        steps=(0.,.075,.177,.247,.321,.427,.551,.659,.752,.844,.906,.953,.984,1.)
+        sectors=max(7,min(11,int(13*size)))
+        steps=(0.,.077,.169,.263,.358,.427,.508,.602,.687,.759,.832,.889,.937,.981,1.)
     else:
         sectors=4
         steps=(0.,.179,.321,.515,.717,.914,1.)
     last=None
     for t in steps:
         axis=(centre(t+.005)-centre(t-.005)).normalized()
-        over=axis.cross(across)
+        over=axis.cross(across).normalized()
+        cross=over.cross(axis)
         _,_,radius,light=spline(profile,t)
-        skin=blend((.528,.441,.206),(.985,.977-.19*age,.574),light)
+        skin=blend((.528,.441,.206),(.992,.983-.229*age,.591),light)
         n=2*sectors if .347<t<.982 else sectors
         loop=[]
         for j in range(n):
             u=j/n
             a=TAU*u
-            offset=across*math.cos(a)+over*(math.sin(a)*(.947+.036*age))
-            r=width*radius*(1.+.023*math.cos(3.*a+t)+.012*math.sin(5.*a-3.*t))
+            offset=cross*math.cos(a)+over*(math.sin(a)*(.947+.036*age))
+            r=width*radius*(1.+.013*math.cos(3.*a+t)+.007*math.sin(5.*a-3.*t))
             k,=g.points([centre(t)+offset*r])
             # A higher integer repeat identifies the thin chamber
             # in the shared stipe material. V follows its growth.
@@ -82,4 +88,4 @@ def float_base(g,origin,out,across,direction,size,age,slot):
     g.tint[k]=skin
     for j in range(n):
         g.face((last[j-1],last[j],k),slot,True)
-    return centre(.931)
+    return centre(.958)

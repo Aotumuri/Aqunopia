@@ -41,6 +41,7 @@ def shedding(g,path,rng):
 
 
 def floating(g,path,rng):
+    nodes=[]
     for j in range(58):
         rank=(j+rng.uniform(.12,.86))/58
         bud=smooth(.59,.982,rank)
@@ -56,8 +57,11 @@ def floating(g,path,rng):
             side=0
         theta+=side*(angle*(1.-bud)+(.313+.117*angle)*bud)
         age=min(1.,.08+(1.-t)*rng.uniform(.59,1.08))
+        nodes.append((t,theta))
         blade(g,along(path,t),theta,age,rng,afloat=True,bud=bud,side=side,
-              leading=(b-a).normalized() if j==57 else None)
+              leading=(b-a).normalized() if j==57 else None,
+              runner=(b-a).normalized() if j<57 else None)
+    return nodes
 
 
 def build(folder,lod):
@@ -68,11 +72,11 @@ def build(folder,lod):
     n,m=[(179,98),(72,41),(30,22)][lod]
     spine=[ascent(i/n) for i in range(n+1)]
     arm=[runner(i/m) for i in range(m+1)]
-    # A single swept tube shares its cross section through the crook.
-    cord(g,spine+arm[1:],.000467,.556,phase,bud=True)
     scars(g,spine,phase)
     shedding(g,spine,rng)
-    floating(g,arm,rng)
+    nodes=floating(g,arm,rng)
+    # A single swept tube shares its cross section through the crook.
+    cord(g,spine+arm[1:],.000467,.556,phase,bud=True,nodes=(m,nodes))
     g.publish([lamina(lod,127),stem(lod,127)],folder/('raft-'+str(lod)+'.glb'))
 
 

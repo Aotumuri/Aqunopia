@@ -63,24 +63,31 @@ def margin(g,first,n,m,phase,age):
             vein=pos(a).lerp(pos(b),.731)-pos(a+inward).lerp(pos(b+inward),.731)
             tangent=span.normalized()
             outward=(vein-tangent*vein.dot(tangent)).normalized()
-            h=(.000331+.000071*wave)*(.974-.32*age)
-            h*=.57+.43*smooth(.031,.18,j/m)*smooth(.977,.86,j/m)
-            if span.length<.00036 or h<.00019 or not outward.length:
+            h=(.000382+.000063*wave)*(.974-.32*age)
+            h*=.69+.31*smooth(.031,.18,j/m)*smooth(.977,.86,j/m)
+            if span.length<.00036 or h<.000247 or not outward.length:
                 continue
             growth=outward*h
-            base=pos(a)+span*.583+growth*.314
-            barb=pos(a)+span*.833+growth*.307
-            tip=pos(b)+span*(.011+.099*wave)+growth
-            if max(base.y,barb.y,tip.y)>.999: continue
-            c,d,k=g.points([base,barb,tip])
-            for v,f,t in [(c,.583,.019),(d,.833,.019),(k,1.011+.099*wave,.043)]:
+            # The young margin is thin and bends toward the tip. Narrow
+            # the hook at large internodal spacings, and leave enough
+            # surface for a stable normal after position quantization.
+            width=max(.131,min(.272,.000191/span.length))
+            start=.762+.047*math.sin(phase+j*.539)
+            arc=min(.392,.000275/span.length)
+            profile=[(start-width,.266,.009),(start,.427,.013),
+                     (start-.5*width+.258*arc,.699,.026),
+                     (start+.911*arc,1.,.042)]
+            points=[pos(a)+span*f+growth*q for f,q,_ in profile]
+            if max(p.y for p in points)>.999: continue
+            c,d,e,k=g.points(points)
+            for v,(f,q,t) in zip((c,d,e,k),profile):
                 g.uv[v]=(edge/n-inward*t,(j+f)/m)
                 g.tint[v]=(.986,.953,.81) if v!=k else (1.,1.,1.)
-            for face in [(a,b,c),(c,b,d),(c,d,k)]:
+            for face in [(a,b,c),(c,b,d),(c,d,e),(e,d,k)]:
                 g.face(face[::-1] if edge==n else face,BLADE,True)
 
 
-def blade(g,origin,theta,age,rng,afloat=False,weathered=False,bud=0.,side=0,leading=None):
+def blade(g,origin,theta,age,rng,afloat=False,weathered=False,bud=0.,side=0,leading=None,runner=None):
     length=rng.uniform(.032,.073)*(.702+.551*math.sqrt(age))
     width=rng.uniform(.00278,.00591)*(.849+.31*age)
     shade=rng.uniform(.699,1.)
@@ -126,11 +133,11 @@ def blade(g,origin,theta,age,rng,afloat=False,weathered=False,bud=0.,side=0,lead
     side=radial(theta+math.pi*.5)
     axis=out*math.cos(lift)+Y*math.sin(lift)
     neck=out if leading is None else leading
-    foot=float_base(g,origin,neck,side,axis,size,age,AXIS)
+    foot=float_base(g,origin,neck,side,axis,size,age,AXIS,runner)
     frame,path=blade_axis(foot,theta,phase,length,turn,lift,curl,twist,width)
     sunburn=blend((1.,.984,.601),(.678,.536,.248),age)
     # New growth is thinner, greener and less spotted than old tissue.
-    sunburn=blend(sunburn,(.548,.993,.721),bud*(.76+.22*math.sin(phase)))
+    sunburn=blend(sunburn,(.368,.976,.685),bud*(.846+.142*math.sin(phase)))
     frayed=smooth(.32,.93,age)*smooth(-.56,.24,math.sin(phase*1.6))
     def panel(u,v):
         # Preserve a growing neck and asymmetric erosion on older ends.
