@@ -14,10 +14,45 @@ const approved=Array.from(registry(readFileSync(manifest,'utf8')),([id,sha256])=
 }))
 const coast=JSON.parse(readFileSync(new URL('coast.json',manifest),'utf8'))
 assert(Array.isArray(coast) && coast.length===10 && coast.every(v=>/^[a-f0-9]{64}$/.test(v)))
+const instances='EXT_mesh_gpu_instancing'
 const extensions=new Set([
+  instances,
   'EXT_meshopt_compression','KHR_mesh_quantization','KHR_texture_transform',
   'KHR_materials_emissive_strength','KHR_materials_ior','KHR_materials_specular',
 ])
+
+// Only the closed numeric placement format written by the studio is
+// permitted. Extension-defined custom attributes have no runtime use.
+function validateInstances(g,total) {
+  const nodes=g.nodes.filter(n=>n.extensions?.[instances])
+  assert.equal(nodes.length,total,'Unexpected instance data')
+  for(const labels of [g.extensionsRequired,g.extensionsUsed])
+    assert.equal(!!labels?.includes(instances),!!total,'Invalid instance declaration')
+  for(const n of nodes) {
+    const ext=n.extensions[instances]
+    assert(Object.keys(ext).length===1 && Object.hasOwn(ext,'attributes'))
+    assert(Number.isInteger(n.mesh) && g.meshes[n.mesh]?.primitives.length===1 &&
+      !n.children && !n.matrix && !n.translation && !n.rotation && n.skin===undefined)
+    assert(n.scale?.length===3 && n.scale[0]>0 && n.scale.every(v=>v===n.scale[0] && Number.isFinite(v)))
+    const keys=Object.keys(ext.attributes).sort()
+    assert.deepEqual(keys,['ROTATION','SCALE','TRANSLATION'])
+    let count
+    for(const key of keys) {
+      const id=ext.attributes[key]
+      assert(Number.isInteger(id))
+      const a=g.accessors[id],turn=key==='ROTATION'
+      assert(a && !a.sparse && !a.byteOffset && a.type===(turn?'VEC4':'VEC3'))
+      assert(a.componentType===(turn?5122:5126) && !!a.normalized===turn)
+      assert(Number.isSafeInteger(a.count) && a.count>0)
+      count??=a.count
+      const view=g.bufferViews[a.bufferView],compressed=view.extensions?.EXT_meshopt_compression
+      assert(a.count===count && view.byteStride===(turn?8:12) && view.byteLength===view.byteStride*count)
+      assert(compressed?.mode==='ATTRIBUTES' && compressed.byteStride===view.byteStride &&
+        compressed.count===count && compressed.buffer===0 && compressed.byteLength>0 &&
+        compressed.byteOffset>=0 && compressed.byteOffset+compressed.byteLength<=g.buffers[0].byteLength)
+    }
+  }
+}
 
 // A production model is self-contained. Names identify resources and joints
 // only. Check parsed keys, including escaped characters, before packaging.
@@ -29,7 +64,9 @@ export function validateGlb(data) {
   assert(end%4===0 && end+8<=b.length && end+8+b.readUInt32LE(end)===b.length &&
     b.readUInt32LE(end+4)===0x004e4942,'Invalid GLB payload')
   const json=new TextDecoder('utf-8',{fatal:true}).decode(b.subarray(20,end))
+  let placements=0
   const g=JSON.parse(json,(key,value)=>{
+    if(key===instances) placements++
     assert(!['uri','extras','copyright','__proto__','constructor','prototype'].includes(key),'Unexpected GLB metadata')
     if(key==='extensions') assert(Object.keys(value).every(k=>extensions.has(k)),'Unapproved extension')
     if(key==='name') assert(/^(?:Scene|[a-z][0-9]{1,5})$/.test(value),'Unapproved model label')
@@ -41,6 +78,7 @@ export function validateGlb(data) {
   assert(g.buffers?.[0]?.byteLength>0 && Math.ceil(g.buffers[0].byteLength/4)*4===b.length-end-8,
     'Invalid GLB size')
   for(const label of [...g.extensionsRequired??[],...g.extensionsUsed??[]]) assert(extensions.has(label))
+  validateInstances(g,placements)
   for(const image of g.images??[]) {
     const v=g.bufferViews[image.bufferView]
     assert(v?.buffer===0 && image.mimeType==='image/png' && v.byteLength>0 &&

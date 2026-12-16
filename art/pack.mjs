@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { attachSites, instancing } from './placements.mjs'
 import { hinges } from './hinges.mjs'
 import { refilter } from './refilter.mjs'
 import { cleanPng } from '../tools/png.mjs'
@@ -66,6 +67,7 @@ function writer(g,codec,compact) {
     g.bufferViews=views
     g.buffers=[{byteLength:offset},{byteLength:decoded,extensions:{[meshopt]:{fallback:true}}}]
     g.extensionsRequired=[meshopt,quant,transform]
+    if(g.nodes.some(n=>n.extensions?.[instancing])) g.extensionsRequired.push(instancing)
     g.extensionsUsed=[...new Set([...(g.extensionsUsed??[]),...g.extensionsRequired])]
     const json=Buffer.from(JSON.stringify(g))
     const length=align(json.length)
@@ -110,6 +112,7 @@ function factors(source,primitives) {
   function limit(key) {
     let extent=0
     for(const {attributes:a} of primitives) {
+      if(key==='TEXCOORD_0' && a[key]===undefined) continue
       for(const x of source.array(a[key],Float32Array)) extent=Math.max(extent,Math.abs(x))
     }
     assert(Number.isFinite(extent) && extent>0)
@@ -237,7 +240,7 @@ function attribute(source,id,key,scale,uv,remap,encode) {
   return Math.sqrt(error)
 }
 
-export async function pack(data,compact=false) {
+export async function pack(data,compact=false,sites) {
   verifyLibraries()
   const { MeshoptEncoder:codec }=await import('../vendor/meshopt_encoder.module.js')
   await codec.ready
@@ -285,15 +288,23 @@ export async function pack(data,compact=false) {
   }
   assert.equal(seen.size,g.accessors.length)
   applyScale(g,scale,uv)
+  if(sites!==undefined) attachSites(g,sites,scale,sink.encode)
+  for(const node of g.nodes){
+    if(g.meshes[node.mesh]?.primitives.some(p=>g.materials[p.material].name==='m71'))
+      assert(node.extensions?.[instancing],'Missing placement data for crown template')
+  }
   return {...sink.finish(source.view),errors}
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const [, ,input,output,mode]=process.argv
-  assert(!mode || mode==='--refilter')
+  const [, ,input,output,...options]=process.argv
+  const compact=options[0]==='--refilter'
+  if(compact) options.shift()
+  assert(!options.length || (options.length===2 && options[0]==='--sites'))
   assert(input && output && input!==output)
   const t=performance.now()
-  const {bytes,decoded,errors}=await pack(await readFile(input),mode==='--refilter')
+  const sites=options.length?JSON.parse(await readFile(options[1],'utf8')):undefined
+  const {bytes,decoded,errors}=await pack(await readFile(input),compact,sites)
   await mkdir(dirname(output),{recursive:true})
   await writeFile(output,bytes)
   console.log({bytes:bytes.length,decoded,errors,ms:Math.round(performance.now()-t)})

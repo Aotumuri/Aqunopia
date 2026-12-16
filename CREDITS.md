@@ -547,3 +547,10 @@ code or media.
 consulted 2026-12-16 for per-request throughput and latency simulation.
 Technical reference only. No documentation text, protocol definitions
 or third-party implementations are distributed.
+
+The [Khronos glTF extension for GPU instancing](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing)
+and [Three.js GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html)
+were consulted on 2026-12-16 for the local order of transformations,
+attribute formats and loader support. Technical references only.
+All new template meshes, placements and code are original. No third-party
+examples, photographs or documentation are included.

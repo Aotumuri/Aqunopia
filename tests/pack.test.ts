@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
+import { validateGlb } from '../tools/assets.mjs'
 import { pack } from '../art/pack.mjs'
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js'
 
@@ -18,7 +19,7 @@ function fixture(mirrored=false) {
     return v
   })
   const meta={
-    asset:{version:'2.0'},buffers:[{byteLength:size}],bufferViews:views,nodes:[{mesh:0}],
+    asset:{version:'2.0'},buffers:[{byteLength:size}],bufferViews:views,nodes:[{mesh:0,name:'g01'}],
     meshes:[{primitives:[{attributes:{POSITION:0,NORMAL:1,TEXCOORD_0:2,TANGENT:3},indices:4,material:0}]}],
     materials:[{normalTexture:{index:0}}],
     accessors:data.map((a,i)=>({bufferView:i,componentType:i===4?5123:5126,
@@ -173,4 +174,46 @@ test('keep the loss field only on worn surfaces and preserve shared edges',async
   await assert.rejects(pack(empty),/Missing cover-loss/)
   raw.writeFloatLE(1.01,raw.length-4)
   await assert.rejects(pack(raw))
+})
+
+test('instance translations stay in metres when quantizing a template',async()=>{
+  const {bytes}=fixture()
+  const a=[.123,-.721,1.453,.00123,0,.6,.8,0]
+  const b=[0,0,0,.009,0,0,0,1]
+  const {bytes:out}=await pack(bytes,false,{g01:[a,b]})
+  const json=validateGlb(out)
+  const g=JSON.parse(json)
+  assert(g.extensionsRequired.includes('EXT_mesh_gpu_instancing'))
+  const node=g.nodes[0],keys=node.extensions.EXT_mesh_gpu_instancing.attributes
+  await MeshoptDecoder.ready
+  function decode(id:number) {
+    const v=g.bufferViews[g.accessors[id].bufferView]
+    const e=v.extensions.EXT_meshopt_compression
+    const data=new Uint8Array(v.byteLength)
+    const start=28+out.readUInt32LE(12)+e.byteOffset
+    MeshoptDecoder.decodeGltfBuffer(data,e.count,e.byteStride,out.subarray(start,start+e.byteLength),e.mode)
+    return data.buffer
+  }
+  const positions=new Float32Array(decode(keys.TRANSLATION))
+  const scales=new Float32Array(decode(keys.SCALE))
+  const quats=new Int16Array(decode(keys.ROTATION))
+  for(const [i,row] of [a,b].entries()){
+    for(let j=0;j<3;j++){
+      assert(Math.abs(positions[3*i+j]*node.scale[j]-row[j])<1.e-6)
+      assert(Math.abs(scales[3*i+j]-row[3])<1.e-8)
+    }
+    for(let j=0;j<4;j++)assert(Math.abs(quats[4*i+j]/32767-row[j+4])<.00002)
+  }
+  const altered=Buffer.from(out)
+  altered.write(json.replace('"ROTATION"','"_UNKNOWN"'),20)
+  assert.throws(()=>validateGlb(altered))
+  const template=Buffer.from(bytes)
+  const source=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))
+  source.materials=[{name:'m71'}]
+  template.write(JSON.stringify(source).padEnd(bytes.readUInt32LE(12)),20)
+  await assert.rejects(pack(template),/Missing placement/)
+  await assert.rejects(pack(bytes,false,{g01:[]}))
+  await assert.rejects(pack(bytes,false,{g01:[[0,0,0,-.1,0,0,0,1]]}))
+  await assert.rejects(pack(bytes,false,{g01:[[0,0,0,.1,0,0,0,0]]}))
+  await assert.rejects(pack(bytes,false,{g03:[a]}),/Unknown placement/)
 })
