@@ -14,6 +14,7 @@ const hooks=registerHooks({
   },
 })
 const {Colonies}=await import('../src/render/colonies.mjs')
+const {range}=await import('../src/render/radials.mjs')
 hooks.deregister()
 
 // Search a grid of anchors rather than comparing every triangle with
@@ -54,17 +55,18 @@ function attachments() {
   return {add,check}
 }
 
-test('all fan mouths sit on their own decimated and quantized host surface',async()=>{
-  for(const id of [20,21]){
+test('all fan and branching coral mouths sit on their own decimated and quantized host surface',async()=>{
+  for(const id of [10,20,21]){
+    const tissue=id===10?'m76':'m71'
     const root=await load(id)
     root.updateMatrixWorld(true)
     const matrix=new T.Matrix4(),p=new T.Vector3()
-    const main=root.children.find(o=>o.material.name!=='m71')
-    assert.deepEqual(main.scale.toArray(),[1.25,1.25,1.25])
+    const main=root.children.find(o=>o.material.name!==tissue)
+    assert.deepEqual(main.scale.toArray(),Array(3).fill(id===10?.75:1.25))
     const sites=attachments()
     for(const obj of root.children){
       if(obj===main) continue
-      assert(obj.isInstancedMesh && obj.material.name==='m71')
+      assert(obj.isInstancedMesh && obj.material.name===tissue)
       assert(obj.matrixWorld.equals(main.matrixWorld))
       for(let i=0;i<obj.count;i++){
         obj.getMatrixAt(i,matrix)
@@ -111,4 +113,85 @@ test('local rotations, scales and dissolve survive batch growth and a second hos
   assert.equal(bytes,8*(80*group.parts.length+32*organs))
   group.dispose()
   assert.equal(bytes,0)
+})
+
+test('only nearby colonies allocate radial tissue, with no shadow duplicates',async()=>{
+  const root=await load(10)
+  let bytes=0
+  const group=new Colonies(root,b=>bytes+=b,null,true)
+  const scene=new T.Scene()
+  for(let i=0;i<10;i++) group.plant(vec(0,-.36,3+i),0,1,[1,1,1])
+  assert.equal(group.submit(scene,null),10)
+  assert.equal(scene.children.length,1)
+  assert.equal(bytes,16*80)
+  group.begin()
+  scene.clear()
+  group.plant(vec(0,-.36,3),0,1,[1,1,1])
+  group.plant(vec(0,-.72,3),0,2,[.36,1,1],0,.75)
+  group.shadowCopies.push({offset:vec(0,-.36,1),yaw:0,size:1})
+  assert.equal(group.submit(scene,null),2)
+  assert.equal(scene.children.length,3)
+  let expected=16*80
+  assert.equal(group.parts[0].obj.userData.casters,3)
+  for(const bed of group.beds){
+    const {copies}=bed.part
+    const {obj}=bed.draws[0]
+    assert(obj.count>0 && obj.count<copies)
+    assert(!obj.castShadow && !obj.userData.casters)
+    assert.equal(obj.instanceColor.getX(0),Math.fround(.36))
+    assert.equal(obj.geometry.attributes.tierCut.getX(0),.75)
+    assert.equal(obj.instanceMatrix.meshPerAttribute,copies)
+    assert(obj.material.customProgramCacheKey().includes('-paired-radial-'))
+    expected+=80+32*copies
+  }
+  assert.equal(bytes,expected)
+  group.begin()
+  scene.clear()
+  group.plant(vec(0,-.36,3),0,1,[1,1,1])
+  group.submit(scene,null)
+  assert.equal(scene.children.length,1)
+  group.dispose()
+  assert.equal(bytes,0)
+})
+
+test('the close stream retains every visible cup through a turn and a return',async()=>{
+  const root=await load(10)
+  const group=new Colonies(root,()=>{},null,true)
+  const scene=new T.Scene()
+  const m=new T.Matrix4(),center=new T.Vector3()
+  const sphere=new T.Sphere(),p=new T.Vector3()
+  const camera=new T.PerspectiveCamera(54,1.44,.01,8)
+  const frustum=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  let earlier=0
+  for(const [step,sign] of [-1,1,-1].entries()){
+    scene.clear()
+    group.begin()
+    group.plant(vec(.31,-.684,sign*1.18),.516,1.91,[1,1,1])
+    group.submit(scene,null,frustum)
+    group.parts[0].obj.getMatrixAt(0,m)
+    let total=0
+    for(const {part,draws,count} of group.beds){
+      const {layout,source}=part
+      const {block}=draws[0]
+      const drawn=new Set()
+      for(let j=0;j<8*count;j+=8) drawn.add(block.array.slice(j,j+8).join(','))
+      assert.equal(drawn.size,count)
+      total+=count
+      const position=source.geometry.attributes.position
+      let radius=0
+      for(let j=0;j<position.count;j++){
+        p.fromBufferAttribute(position,j)
+        radius=Math.max(radius,Math.hypot(p.x*1.078,p.y,p.z*1.078))
+      }
+      for(let j=0;j<layout.length;j+=8){
+        center.fromArray(layout,j).applyMatrix4(m)
+        if(center.length()>=1.91*range(layout[j+3])) continue
+        sphere.set(center,radius*layout[j+3]*m.getMaxScaleOnAxis())
+        if(frustum.intersectsSphere(sphere)) assert(drawn.has(layout.slice(j,j+8).join(',')))
+      }
+    }
+    if(step===0) {assert(total>0);earlier=total}
+    else assert.equal(total,step===1?0:earlier)
+  }
+  group.dispose()
 })

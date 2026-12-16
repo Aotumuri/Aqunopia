@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { silhouette, visibleFirst } from './occlusion.mjs'
 import { dissolve } from './dissolve.mjs'
+import { radials } from './radials.mjs'
+import { RadialBeds } from './beds.mjs'
 import { flexible } from './fronds.mjs'
 import { collect,featherBounds,repeat } from './rosettes.mjs'
 
@@ -22,10 +24,28 @@ export class Colonies {
   constructor(root,account,sway,paired=false) {
     this.paired=paired
     this.account=account
-    this.parts=collect(root)
+    this.all=collect(root)
+    this.beds=[]
+    const prepared=new Set()
+    // Stationary lateral cups have the same frame as the skeleton.
+    // They resolve only in close colour views. The skeleton casts.
+    this.parts=this.all.filter(part=>{
+      const m=part.source.material
+      if(m.name!=='m76') return true
+      if(!paired || sway || !part.layout) throw Error('Invalid radial placement')
+      if(!prepared.has(m)) {
+        dissolve(m)
+        radials(m,part.source.scale.x)
+        prepared.add(m)
+      }
+      this.beds.push(new RadialBeds(part,account))
+      return false
+    })
+    if(this.beds.length && (this.parts.length!==1 ||
+        this.beds.some(b=>!b.part.matrix.equals(this.parts[0].matrix))))
+      throw Error('Host and radial transforms differ')
     this.stride=0
     this.depth=new Map()
-    const prepared=new Set()
     for(const part of this.parts){
       const {source,layout}=part
       if(sway) part.shadowBounds=featherBounds(part)
@@ -42,7 +62,7 @@ export class Colonies {
   // the persistent buffers unallocated until a complete batch is requested.
   sample() {
     const preview=new T.Group()
-    for(const {source} of this.parts) {
+    for(const {source} of this.all) {
       const obj=new T.InstancedMesh(source.geometry,source.material,1)
       obj.setColorAt(0,this.color)
       preview.add(obj)
@@ -112,9 +132,10 @@ export class Colonies {
     this.detail.length=0
   }
 
-  submit(scene,frustum) {
+  submit(scene,frustum,view=frustum) {
     this.visible=this.count
     for(const {offset,yaw,size,pitch} of this.shadowCopies) this.plant(offset,yaw,size,[1,1,1],pitch)
+    for(const bed of this.beds) bed.submit(scene,this.parts[0].obj,this.visible,view)
     if(!this.count) return 0
     for(const part of this.parts) {
       const {obj}=part
@@ -139,6 +160,7 @@ export class Colonies {
       obj?.removeFromParent()
       obj?.dispose()
     }
+    for(const bed of this.beds) bed.dispose()
     for(const depth of this.depth.values()) depth.dispose()
     this.account(-this.capacity*this.stride)
   }

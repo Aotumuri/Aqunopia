@@ -351,7 +351,7 @@ export class Library {
   populate(scene,frustum) {
     const before=scene.children.length
     for(const rec of this.records.values()) {
-      const n=rec.group?.submit(scene,rec.soft?null:frustum)
+      const n=rec.group?.submit(scene,rec.soft?null:frustum,frustum)
       if(!n) continue
       if(rec.group.detail.length) this.finish(rec.detailId,rec.assets,rec.group.parts)
       this.populations.set(rec.id,n)
