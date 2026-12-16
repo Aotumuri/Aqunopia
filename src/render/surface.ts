@@ -233,12 +233,12 @@ float caustic(vec3 p, float h) {
     // The projected solar disc grows with travel distance. Keep bright
     // folds narrow until either the disc or a screen pixel covers them.
     vec2 footprint=fwidth(ray)*float(textureSize(uFocus,0).x);
-    float spot=clamp(.24+.069*h,.34,2.9);
+    float spot=clamp(log2(max(1.29,h*.285)),.34,3.32);
     float blur=max(spot,log2(max(1.,max(footprint.x,footprint.y))));
-    float flux=textureLod(uFocus,ray,blur).r*7.4074;
+    float flux=projectedLight(ray,blur,h)*7.4074;
     float weight=smoothstep(.12,2.4,h)*exp(-.05*h);
     float fold=max(.0,flux-1.);
-    float energy=.29*clamp(flux-1.,-.74,.86)+.086*min(10.,fold*fold);
+    float energy=.337*clamp(flux-1.,-.74,1.02)+.088*fold*fold/(1.+.122*fold*fold);
     return energy*weight*(1.-smoothstep(36.,51.,depth));
   }
   vec2 q = (p.xz-uSun.xz*p.y*.57)*.125;

@@ -1,3 +1,4 @@
+import { lightAtDepth } from './projection.ts'
 import { smooth } from '../core/math.ts'
 
 // The daytime pass shares the quarter-size indirect light target. Keep
@@ -17,6 +18,7 @@ uniform highp int uShade;
 uniform float uShadeWeight,uSkylight;
 uniform vec3 uSun;
 uniform sampler2D uFocus;
+${lightAtDepth}
 uniform vec4 uZone;
 
 float litSegment(vec3 q) {
@@ -52,7 +54,7 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
   for(int i=0;i<28;i++) {
     float s=(float(i)+.5)*interval;
     float sky=textureLod(uAtlas,cloud+travel*s,1.27).r;
-    float lens=textureLod(uFocus,(origin+speed*s)*(1./16.),level).r;
+    float lens=projectedLight((origin+speed*s)*(1./16.),level,depth-dir.y*s);
     float source=.248+.786*smoothstep(.431,.697,sky);
     // Narrow lanes of light under a broken floating cover.
     source*=mix(1.,.29+1.53*smoothstep(.496,.697,sky),uZone.w);

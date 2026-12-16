@@ -73,19 +73,20 @@ vec3 film;
 // one. At grazing angles cooler water surrounds the bright tissue.
 float fertile=smoothstep(.02,.95,uZone.w);
 float buried=fertile*smoothstep(1.,18.,column);
-float sunPatch=sunlight*mix(.39+.61*visibility,.148+.852*visibility,fertile);
+float sunlit=sunlight*visibility*directSun(-vViewPosition);
+float sunPatch=mix(sunlight,sunlit,mix(.61,.852,fertile));
 ambient*=mix(vec3(1.),vec3(1.02,.79,.814),fertile);
 film*=mix(vec3(1.),vec3(1.163,.847,.624),fertile);
 film*=1.-.206*buried;
 light*=mix(vec3(1.),vec3(1.053,.853,.733),fertile);
 light*=1.-.287*buried;
-vec3 outgoingLight=diffuseColor.rgb*(ambient+sunlight*light*visibility+sunPatch*film);
+vec3 outgoingLight=diffuseColor.rgb*(ambient+sunlit*light+sunPatch*film);
 // Wet tissue reflects a broad patch of water as well as the small
 // direct solar glint. Suppress highlight aliasing on receding blades.
 float detail=1.-smoothstep(2.,14.,distanceToEye);
 float haze=sky*sky*(.163+.837*max(0.,sky));
 vec3 glaze=vec3(.063,.091,.103)*(.047+haze)*(.236+rim*1.81);
-vec3 glint=vec3(.278,.314,.257)*visibility*spec*(.613+.383*detail);
+vec3 glint=vec3(.278,.314,.257)*spec*(.613+.383*detail);
 #ifdef CHAMBER
   // Broad overhead return above a softer band of dark water.
   float opening=smoothstep(.527,.811,sky);
@@ -93,7 +94,7 @@ vec3 glint=vec3(.278,.314,.257)*visibility*spec*(.613+.383*detail);
   glaze+=body*varnish*(.13+.87*opening)*vec3(.127,.151,.164);
   glint*=1.+.697*body;
 #endif
-outgoingLight+=sunlight*(glaze+glint);
+outgoingLight+=sunlight*glaze+sunlit*glint;
 if(uFrame.y>0.) {
   vec3 point=-vViewPosition*mat3(viewMatrix);
   vec3 fromLamp=point-uEmitter;

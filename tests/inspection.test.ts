@@ -193,3 +193,32 @@ test('the pinned spot shader keeps fixture falloff and a separate light mask',()
   }
   u.uAtlas.value.dispose()
 })
+
+test('only the directional light carries surface focus before the shadow and BRDF',()=>{
+  const u=ocean()
+  for(const name of ['m02','m61','m62','m70']) {
+    const surface=new T.MeshStandardMaterial()
+    surface.name=name
+    immerse(surface,u,name!=='m70')
+    const shader={...T.ShaderLib.standard,uniforms:{}}
+    surface.onBeforeCompile(shader)
+    const s=shader.fragmentShader
+    const blade=name==='m61' || name==='m62'
+    const focus=blade?'sunlight*visibility*directSun(-vViewPosition)':'directLight.color *= directSun(geometryPosition);'
+    assert.equal(s.split(focus).length,2)
+    const position=s.indexOf(focus)
+    if(blade) {
+      assert(s.includes('sunlight*glaze+sunlit*glint'))
+      assert(position<s.indexOf('vec3 fromLamp='))
+    } else {
+      const input=s.indexOf('getDirectionalLightInfo( directionalLight, directLight );')
+      assert(input>=0 && input<position)
+      assert(position<s.indexOf('directionalLightShadow = directionalLightShadows[ i ];'))
+    }
+    const path=s.slice(s.indexOf('vec3 underWater('),s.indexOf('void main() {'))
+    assert(path.includes('daylightPath('))
+    assert(!path.includes('caustic('))
+    surface.dispose()
+  }
+  u.uAtlas.value.dispose()
+})

@@ -27,23 +27,33 @@ const lobes=T.ShaderChunk.lights_fragment_begin.replace(
   old=>'abs(spotLight.decay-'+exponent+')<.0001 ? poolShadow(spotShadowMap[ i ],'+
     '1./spotLightShadow.shadowMapSize,vSpotLightCoord[ i ],spotLightShadow.shadowBias,spotLight.coneCos) : '+old)
 
+// Modulate just the directional source. Ambient return, bioluminescence
+// and local lights should remain independent of a passing surface fold.
+const directional=lobes.replace('getDirectionalLightInfo( directionalLight, directLight );',
+  line=>line+'\n\t\tdirectLight.color *= directSun(geometryPosition);')
+
 const opticalPass=`
 ${spotVisibility}
 ${uniforms}
 ${optics}
 ${lighting}
 ${focusLight}
+float directSun(vec3 viewPos) {
+  if(day<=.12) return 1.;
+  vec3 p=viewPos*mat3(viewMatrix);
+  float h=max(0.,depth-p.y);
+  if(h>=84.) return 1.;
+  return 1.+2.18*caustic(p+uEye,h)*day*(1.-.96*blocked(p,h));
+}
 vec3 underWater(vec3 light,vec3 viewPos,float presence,out float waterLength) {
   vec3 p=viewPos*mat3(viewMatrix);
   float d=max(.001,length(p));
   vec3 dir=p/d;
   waterLength=daylightPath(d,p.y);
   float h=max(0.,depth-p.y);
-  float f=h<84. && day>.12 ? caustic(p+uEye,h)*day : 0.;
   float cover=blocked(p,h);
   float cone=illumination(p)*uFrame.y;
   light*=1.-vec3(.865,.73,.618)*cover*(1.-cone);
-  light*=1.+f*1.36*(1.-.96*cover);
   // Smooth shoulder with linear shadows before encoding the display value.
   vec3 c=max(vec3(0.),light);
   c=(c*(2.05*c+.14))/(c*(2.14*c+.67)+.179);
@@ -225,7 +235,7 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
       eye?cornea:fin?web:polyp?polypTissue:fan?fanTissue:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <lights_pars_begin>',beam)
-      .replace('#include <lights_fragment_begin>',lobes)
+      .replace('#include <lights_fragment_begin>',directional)
       .replace('void main() {',opticalPass+'\nvoid main() {')
       .replace('#include <tonemapping_fragment>','')
       .replace('#include <colorspace_fragment>',

@@ -1,3 +1,4 @@
+import { lightAtDepth } from './projection.ts'
 import { turbidity } from './turbidity.ts'
 import { sunLimit } from './sunbeams.ts'
 import { shelfTransfer } from './daylight.ts'
@@ -35,6 +36,7 @@ float wave(float f){return cycles(f/6.2831853)*6.2831853;}
 `
 
 export const optics = `
+${lightAtDepth}
 float daylightPath(float metres,float rise) {
   // Fraction of the illuminated path up to the nearer of the surface
   // or the integration limit. Alpha resolves across sample coverage.
@@ -129,7 +131,9 @@ vec3 shafts(vec3 dir, float d) {
     vec2 origin=(uEye.xz+uSun.xz*(depth/uSun.y))*(1./16.);
     vec2 stepUV=(dir.xz-uSun.xz*(dir.y/uSun.y))*(min(d,19.)/48.);
     for(int i=0;i<3;i++) {
-      float f=textureLod(uFocus,origin+stepUV*(float(i)+.57),3.67).r;
+      float stepIndex=float(i)+.57;
+      float h=depth-dir.y*min(d,19.)*(stepIndex/3.);
+      float f=projectedLight(origin+stepUV*stepIndex,3.67,h);
       flux+=max(.0,f-.127);
     }
     flux=(1.-uMoon.w)*min(.168,flux*1.34)*(1.-smoothstep(26.,54.,depth));

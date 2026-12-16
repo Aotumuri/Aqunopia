@@ -693,3 +693,10 @@ and [Perron et al. (2018)](https://doi.org/10.1130/G45463.1).
 Viewed on 2026-12-16 for the shapes of split crests, terminations
 and channels. Reference only. No figures, source data or measurements
 are redistributed.
+
+The two-depth sunlight approximation is original work. Read on
+2026-12-16 for the dependence of underwater light fluctuations on
+wave scale and depth, [the 2010 open ocean study](https://jeos.edpsciences.org/articles/jeos/pdf/2010/01/jeos20100510019s.pdf)
+and [the 2011 study of irradiance distributions](https://doi.org/10.1029/2011JC007156).
+These are research references only. No images, code, fitted
+coefficients or measured time series are imported.
