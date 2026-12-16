@@ -219,3 +219,28 @@ test('instance translations stay in metres when quantizing a template',async()=>
   await assert.rejects(pack(bytes,false,{g01:[[0,0,0,.1,0,0,0,0]]}))
   await assert.rejects(pack(bytes,false,{g03:[a]}),/Unknown placement/)
 })
+
+test('world-mapped surfaces keep positions without fabricating texture coordinates',async()=>{
+  const {bytes}=fixture()
+  const n=bytes.readUInt32LE(12)
+  const g=JSON.parse(bytes.toString('utf8',20,20+n))
+  const p=g.meshes[0].primitives[0]
+  p.attributes={POSITION:0,NORMAL:1}
+  p.indices=2
+  g.accessors.splice(2,2)
+  const input=()=>{
+    const data=Buffer.from(bytes)
+    data.write(JSON.stringify(g).padEnd(n),20)
+    return data
+  }
+  await assert.rejects(pack(input()),/Textures require/)
+  g.materials=[{pbrMetallicRoughness:{baseColorTexture:{index:0}}}]
+  await assert.rejects(pack(input()),/Textures require/)
+  g.materials=[{name:'m77'}]
+  const {bytes:b,errors}=await pack(input())
+  const mesh=JSON.parse(validateGlb(b))
+  assert(errors.POSITION<.0001)
+  assert.deepEqual(mesh.meshes[0].primitives[0].attributes,p.attributes)
+  for(const list of [mesh.extensionsRequired,mesh.extensionsUsed])
+    assert(!list.includes('KHR_texture_transform'))
+})

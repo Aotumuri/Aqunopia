@@ -66,7 +66,9 @@ function writer(g,codec,compact) {
     }
     g.bufferViews=views
     g.buffers=[{byteLength:offset},{byteLength:decoded,extensions:{[meshopt]:{fallback:true}}}]
-    g.extensionsRequired=[meshopt,quant,transform]
+    g.extensionsRequired=[meshopt,quant]
+    if(g.meshes.some(m=>m.primitives.some(p=>p.attributes.TEXCOORD_0!==undefined)))
+      g.extensionsRequired.push(transform)
     if(g.nodes.some(n=>n.extensions?.[instancing])) g.extensionsRequired.push(instancing)
     g.extensionsUsed=[...new Set([...(g.extensionsUsed??[]),...g.extensionsRequired])]
     const json=Buffer.from(JSON.stringify(g))
@@ -118,7 +120,15 @@ function factors(source,primitives) {
     assert(Number.isFinite(extent) && extent>0)
     return Math.ceil(extent*4)/4
   }
-  return [source.g.skins?1:limit('POSITION'),limit('TEXCOORD_0')]
+  let textured=false
+  for(const p of primitives) {
+    if(p.attributes.TEXCOORD_0!==undefined) { textured=true;continue }
+    const m=source.g.materials[p.material]
+    const slots=[...Object.keys(m),...Object.keys(m.pbrMetallicRoughness??{})]
+    assert(!slots.some(s=>s.endsWith('Texture')),'Textures require a coordinate set')
+  }
+  if(!textured) assert(!source.g.textures?.length,'Textures require a coordinate set')
+  return [source.g.skins?1:limit('POSITION'),textured?limit('TEXCOORD_0'):1]
 }
 
 function color(source,id,remap,encode) {
