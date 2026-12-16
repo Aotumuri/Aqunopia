@@ -126,13 +126,16 @@ def publish(obj, folder, name, material, color, limits, scale, decorate=None, un
             raise RuntimeError('Mesh validation failed after collapse')
         mesh.materials.append(material(lod))
         bake(obj,color,exposure)
-        if decorate:
-            decorate(mesh,lod)
+        release=decorate(mesh,lod) if decorate else None
         unwrap(mesh,scale)
         path=Path(folder)/(name+'-'+str(lod)+'.glb')
         if mesh.validate(verbose=True):
             raise RuntimeError('Invalid data after baking')
-        export(path,vertex_color=True)
+        try:
+            export(path,vertex_color=True)
+        finally:
+            if release:
+                release()
         print('LOD',lod,'triangles',len(mesh.polygons), 'time',round(time.monotonic()-start,2),
               'bytes',path.stat().st_size,flush=True)
         obj.data=master

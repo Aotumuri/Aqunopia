@@ -294,7 +294,7 @@ test('both fan tiers bend in phase and cast one moving shadow',()=>{
     assert.match(surface,/tierCut/)
     for(const program of [surface,depth,surfaceVS]) assert(program.includes(fanCurrent))
     for(const program of [surface,depth]){
-      assert.match(program,/warp=fanWarp\(position,instanceMatrix/)
+      assert.match(program,/warp=fanWarp\(axis,instanceMatrix/)
       assert.match(program,/transformed.z\+=warp.x/)
     }
     assert.match(surfaceVS,/warp=fanWarp\(p\*\.8,center.xz/)

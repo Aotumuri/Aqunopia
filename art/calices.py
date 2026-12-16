@@ -1,10 +1,15 @@
-"""Project small octocoral buds onto the decimated branch at each level."""
+"""Project octocoral colonies onto their decimated surface at each level."""
+import json
 import math
+from pathlib import Path
 from random import Random
+import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 from mathutils.bvhtree import BVHTree
-from form import TAU, basis
+from form import TAU, Y
+from finish import surface
+from corolla import UNIT, template
 
 sin,cos=math.sin,math.cos
 
@@ -15,6 +20,7 @@ def local(p):
 
 def candidates(shoots):
     rng=Random(89631)
+    ends=Random(63142)
     for path,radii,rank in shoots:
         # Most mouths occur beside the axis, with a looser arrangement
         # on the sheltered side and gaps concentrated along older limbs.
@@ -22,73 +28,51 @@ def candidates(shoots):
             continue
         twist=rng.uniform(-.96,.96)
         side=rng.choice((-1,1))
+        if ends.random()<.708:
+            tip=local(path[-1]-path[-3]).normalized()
+            yield local(path[-1]),tip,ends.randrange(1<<29)
         for i in range(2,len(path)-2):
             p=local(path[i])
-            if rng.random()<.084 or p.z<.18:
+            if rng.random()<.056 or p.z<.18:
                 continue
             tangent=local(path[i+1]-path[i-1]).normalized()
             edge=Vector((tangent.z,0,-tangent.x)).normalized()
             side=-side
             normal=(side*edge+tangent.cross(edge)*(twist+rng.uniform(-.88,.88))).normalized()
             yield p+normal*radii[i],normal,rng.randrange(1<<29)
-            if rng.random()<.57:
+            if rng.random()<.825:
                 other=(-side*edge+.441*tangent.cross(edge)).normalized()
                 yield p+other*radii[i]-.002*tangent,other,rng.randrange(1<<29)
 
 
-def flower(bm,colors,p,normal,seed,lod):
-    rng=Random(seed)
-    s=rng.uniform(.00107,.00228)
-    bud=rng.random()
-    if lod and (s<.0021 or bud<.63):
+def upright(p):
+    return Vector((p.x,p.z,-p.y))
+
+
+def placement(tree,q,direction,seed,lod):
+    p,n,_,_=tree.find_nearest(q,.0035)
+    if p is None or n.dot(direction)<.48:
         return
-    u,v=basis(normal)
-    base=p-normal*(s*.47)
-    k=rng.uniform(.41,.86)
-    stem=(.34*k,.042*k,.061*k,1.)
-    lip=(.76*k,.313*k,.241*k,1.)
-    tip=(.916*k,.743*k,.613*k,1.)
-    height=rng.uniform(.68,1.37)
-    # Expanded polyps have eight tentacles. Folded mouths sit lower and
-    # have a denser dark centre, flush with the outer tissue.
-    open_mouth=not lod and bud>.748 and s>.00162
-    count=8 if open_mouth else 5
-    twist=rng.random()*TAU
-    rings=[]
-    for h,r,tint in [(0,1.05,stem),(height+.33,.87,lip if bud<.45 else tip)]:
-        ring=[]
-        for j in range(count):
-            a=j*TAU/count+twist+h*.23
-            x=base+s*(normal*h+r*(u*cos(a)+v*sin(a)))
-            vertex=bm.verts.new(x)
-            vertex[colors]=tint
-            ring.append(vertex)
-        if rings:
-            for j in range(count):
-                face=bm.faces.new([rings[0][j-1],rings[0][j],ring[j],ring[j-1]])
-                face.smooth=True
-        rings.append(ring)
-    center=bm.verts.new(base+normal*s*(height+.34))
-    center[colors]=stem
-    for j in range(count):
-        if not open_mouth:
-            bm.faces.new([ring[j-1],ring[j],center]).smooth=True
-        else:
-            a=(j-.5)*TAU/count+twist+(height+.33)*.23
-            arm=(u*cos(a)+v*sin(a))
-            t=rng.uniform(1.33,2.21)
-            end=bm.verts.new(center.co+s*(arm*t+normal*rng.uniform(1.326,2.737)))
-            end[colors]=tip
-            ridge=bm.verts.new(center.co+s*(arm*1.262+normal*1.12))
-            ridge[colors]=lip
-            bm.faces.new([ring[j-1],ring[j],end])
-            bm.faces.new([ring[j],ridge,end])
-            bm.faces.new([ridge,ring[j-1],end])
-            bm.faces.new([ring[j-1],ridge,center])
-            bm.faces.new([ridge,ring[j],center])
+    rng=Random(seed)
+    radius=rng.uniform(.00132,.00239)
+    # Adjacent branches can be feeding or resting together. Avoid
+    # identical states all along a branch, or uniform independent noise.
+    patch=sin(19*p.x+13*p.z)+.42*cos(47*p.z-9*p.y)
+    feeding=rng.random()+.41*patch
+    kind=1 if feeding<.504 else 2 if feeding>.73 else 3
+    if lod and (kind==1 or radius<.00163):
+        return
+    d=(.72*n+.28*direction).normalized()
+    if tree.ray_cast(p+n*.00023,d,radius*(1.36 if kind==1 else 3.4))[0] is not None:
+        return
+    normal=upright(d)
+    rotation=Y.rotation_difference(normal) @ Quaternion(Y,rng.random()*TAU)
+    rotation.normalize()
+    row=(*upright(p),radius/UNIT,rotation.x,rotation.y,rotation.z,rotation.w)
+    return 0 if lod else kind,row
 
 
-def polyps(shoots):
+def polyps(shoots,folder):
     sites=list(candidates(shoots))
 
     def cover(mesh,lod):
@@ -97,13 +81,26 @@ def polyps(shoots):
         bm.from_mesh(mesh)
         bm.normal_update()
         tree=BVHTree.FromBMesh(bm)
-        colors=bm.verts.layers.float_color['Color']
+        groups={}
         for q,direction,seed in sites:
-            p,n,_,_=tree.find_nearest(q,.0035)
-            if p is None or n.dot(direction)<.48: continue
-            flower(bm,colors,p,n,seed,lod)
-        print('LOD buds',lod,len(sites),len(bm.verts)-len(mesh.vertices),flush=True)
-        bm.to_mesh(mesh)
+            result=placement(tree,q,direction,seed,lod)
+            if result:
+                kind,row=result
+                groups.setdefault(kind,[]).append(row)
         bm.free()
-        mesh.update()
+        material=surface('m71',(1.,1.,1.),0.,.586)
+        objects=[template(kind,material) for kind in sorted(groups)]
+        records={obj.name:groups[int(obj.name[-1])] for obj in objects}
+        path=Path(folder)/('lacewing-'+str(lod)+'.json')
+        path.write_text(json.dumps(records,separators=(',',':')))
+        print('LOD crowns',lod,len(sites),{k:len(v) for k,v in groups.items()},flush=True)
+
+        def release():
+            for obj in objects:
+                geometry=obj.data
+                bpy.data.objects.remove(obj,do_unlink=True)
+                bpy.data.meshes.remove(geometry)
+            bpy.data.materials.remove(material)
+
+        return release
     return cover

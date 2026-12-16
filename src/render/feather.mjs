@@ -26,7 +26,7 @@ export function photocytes(shader) {
   `)
 }
 
-const linked=`
+export const linked=`
 attribute vec4 localSite;
 attribute vec4 localTurn;
 vec3 spin(vec3 p){

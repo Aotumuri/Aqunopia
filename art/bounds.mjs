@@ -34,25 +34,55 @@ function stone(family,add) {
   }
 }
 
+function stream(g,b,start,id,stride) {
+  const a=g.accessors[id]
+  const v=g.bufferViews[a.bufferView].extensions.EXT_meshopt_compression
+  assert(!a.byteOffset && v.count===a.count && v.buffer===0 && v.byteStride===stride)
+  const bytes=Buffer.alloc(v.count*stride)
+  MeshoptDecoder.decodeGltfBuffer(bytes,v.count,stride,
+    b.subarray(start+v.byteOffset,start+v.byteOffset+v.byteLength),v.mode)
+  return bytes
+}
+
+function crownBounds(g,b,start,attributes,radius,scale,add) {
+  const xyz=stream(g,b,start,attributes.TRANSLATION,12)
+  const sizes=stream(g,b,start,attributes.SCALE,12)
+  for(let i=0;i<xyz.length;i+=12) {
+    const x=xyz.readFloatLE(i),y=xyz.readFloatLE(i+4),z=xyz.readFloatLE(i+8)
+    const k=sizes.readFloatLE(i)
+    assert(k>0 && sizes.readFloatLE(i+4)===k && sizes.readFloatLE(i+8)===k)
+    // A box around the full rotating crown contains every orientation,
+    // including tentacle motion. Take both extrema of the branch bend.
+    const r=radius*k+.00001
+    const spread=r+.089*Math.max(0,y+r)**2
+    for(const u of [x-r,x+r]) for(const v of [y-r,y+r])
+      add(u*scale[0],v*scale[1],z*scale[2],spread*scale[2])
+  }
+}
+
 export function sculpture(id,add) {
   const b=readFileSync(new URL('../assets/'+id+'.glb',import.meta.url))
   const g=JSON.parse(validateGlb(b)),start=28+b.readUInt32LE(12)
-  assert(g.nodes.length===1 && g.nodes[0].mesh===0)
-  const {scale}=g.nodes[0]
-  assert(scale && !g.nodes[0].rotation && !g.nodes[0].translation && !g.nodes[0].matrix)
-  for(const part of g.meshes[0].primitives) {
-    const a=g.accessors[part.attributes.POSITION]
-    assert(a.normalized && a.componentType===5122 && !a.byteOffset && a.type==='VEC3')
-    const v=g.bufferViews[a.bufferView].extensions.EXT_meshopt_compression
-    assert(v.count===a.count && v.buffer===0 && v.byteStride===8)
-    const bytes=Buffer.alloc(v.count*v.byteStride)
-    MeshoptDecoder.decodeGltfBuffer(bytes,v.count,v.byteStride,
-      b.subarray(start+v.byteOffset,start+v.byteOffset+v.byteLength),v.mode)
-    for(let j=0;j<bytes.length;j+=8) {
-      const x=bytes.readInt16LE(j)/32767, y=bytes.readInt16LE(j+2)/32767, z=bytes.readInt16LE(j+4)/32767
-      // Bound every phase of the displacement used by fronds.mjs.
-      const flex=id>=20 && id<30 ? .089*Math.max(0,y)**2*scale[2] : 0
-      add(x*scale[0],y*scale[1],z*scale[2],flex)
+  assert(g.nodes.length===g.meshes.length)
+  for(const node of g.nodes) {
+    const {scale}=node
+    const sites=node.extensions?.EXT_mesh_gpu_instancing?.attributes
+    assert(scale && !node.rotation && !node.translation && !node.matrix && !node.children)
+    assert(sites ? id===20 || id===21 : node.mesh===0)
+    for(const part of g.meshes[node.mesh].primitives) {
+      const attr=part.attributes.POSITION,a=g.accessors[attr]
+      assert(a.normalized && a.componentType===5122 && a.type==='VEC3')
+      const bytes=stream(g,b,start,attr,8)
+      let radius=0
+      for(let j=0;j<bytes.length;j+=8) {
+        const x=bytes.readInt16LE(j)/32767,y=bytes.readInt16LE(j+2)/32767,z=bytes.readInt16LE(j+4)/32767
+        if(sites) radius=Math.max(radius,Math.hypot(x*1.078,y,z*1.078))
+        else {
+          const flex=id>=20 && id<30 ? .089*Math.max(0,y)**2*scale[2] : 0
+          add(x*scale[0],y*scale[1],z*scale[2],flex)
+        }
+      }
+      if(sites) crownBounds(g,b,start,sites,radius,scale,add)
     }
   }
 }

@@ -9,6 +9,24 @@ export function collect(root) {
   root.updateMatrixWorld(true)
   root.traverse(source=>{
     if(!source.isMesh) return
+    if(source.isInstancedMesh){
+      // GLTFLoader composed each local TRS. Preserve the parent's scale
+      // separately so the branch and attachments share a bend field.
+      const layout=new Float32Array(source.count*8)
+      const local=new T.Matrix4()
+      for(let i=0;i<source.count;i++) {
+        source.getMatrixAt(i,local)
+        local.decompose(p,q,s)
+        if(!(s.x>0) || Math.max(Math.abs(s.x-s.y),Math.abs(s.x-s.z))>.00001)
+          throw Error('Invalid template scale')
+        q.normalize()
+        p.toArray(layout,i*8)
+        layout[i*8+3]=s.x
+        q.toArray(layout,i*8+4)
+      }
+      parts.push({source,matrix:source.matrixWorld.clone(),copies:source.count,layout})
+      return
+    }
     if(source.material.name!=='m60'){
       parts.push({source,matrix:source.matrixWorld.clone(),copies:1})
       return

@@ -62,10 +62,14 @@ async function groundMap(url,signal) {
 
 function inventory(root,u,soft,lease) {
   const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set()
+  const instances=[]
   let meshBytes=0,textureBytes=0
   root.traverse(o=>{
     if(!o.isMesh) return
     o.castShadow=o.receiveShadow=true
+    // GLTFLoader's template matrices are CPU source data. Only the
+    // repeated local streams are uploaded and counted by Colonies.
+    if(o.isInstancedMesh) instances.push(o)
     const g=o.geometry,m=o.material
     if(!geometries.has(g)) {
       geometries.add(g)
@@ -88,6 +92,7 @@ function inventory(root,u,soft,lease) {
     alloy:[...materials].some(m=>oxidizes(m.name)),
     masonry:[...materials].some(m=>castSurface(m.name)),
     dispose(programs){
+      for(const obj of instances) obj.dispose()
       for(const g of geometries) g.dispose()
       for(const m of materials) if(!programs?.hold(m,textures)) m.dispose()
       for(const tex of textures) tex.dispose()

@@ -32,7 +32,7 @@ def pigments(axis):
         vein=math.exp(-5437*axis.find(p)[2]**2)
         tips=saturate(.27+.61*p.z+.32*mottled-.36*vein)
         k=(.116+.84*e)*(.916+.47*mottled-.132*worn)
-        flesh=(.238+.321*tips,.041+.086*tips+.058*worn,.069+.053*worn+.061*tips)
+        flesh=(.293+.357*tips,.027+.061*tips+.041*worn,.056+.047*worn+.052*tips)
         crust=(.127+.14*worn,.077+.106*worn,.048+.052*worn)
         return tuple(k*(a+(b-a)*age) for a,b in zip(flesh,crust))
     return color
@@ -45,5 +45,5 @@ if __name__=='__main__':
     axis,shoots,branches=grow(form)
     record(Path(args[0])/'sprigs.ts',*branches)
     if '--axes-only' not in args:
-        obj=fuse(form,.00198)
-        publish(obj,args[0],'lacewing',tissue,pigments(axis),[89700,28400,9350],6.34,decorate=polyps(shoots))
+        obj=fuse(form,.00158)
+        publish(obj,args[0],'lacewing',tissue,pigments(axis),[131400,28400,9350],6.34,decorate=polyps(shoots,args[0]))

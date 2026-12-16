@@ -13,6 +13,7 @@ import { pigment } from './pigment.mjs'
 import { glacial } from './glacial.mjs'
 import { gelatin } from './gel.mjs'
 import { illuminateBlade } from './blades.mjs'
+import { fanTissue, polypTissue } from './gorgonian.ts'
 import { photocytes } from './feather.mjs'
 import { focusLight } from './surface.ts'
 import { linkedSkin } from './programs.mjs'
@@ -77,25 +78,6 @@ outgoingLight+=diffuseColor.rgb*vec3(1.,.57,.36)*uSea.y
 
 // Thin coenenchyme catches skylight along the rims. Keep the shadowed
 // side of a broad branch dark and let the near lamp recover its pigment.
-const fanTissue=`
-vec3 N=normal*mat3(viewMatrix);
-vec3 V=normalize(vViewPosition)*mat3(viewMatrix);
-float h=max(0.,uSea.x+(vViewPosition*mat3(viewMatrix)).y);
-float back=pow(max(0.,dot(-V,uSun)),3.);
-float edge=1.-max(0.,dot(normalize(vViewPosition),normal));
-float facing=max(0.,dot(N,uSun));
-float sky=clamp(.47+.51*N.y,0.,1.);
-float aloft=.5+.5*reflect(-V,N).y;
-float sun=uSea.y*exp(-.037*h);
-float scatter=(.053+.224*facing+.128*sky+.36*back*edge)*sun;
-float recovery=smoothstep(.823,.982,dot(-V,uForward))*uFrame.y;
-vec3 down=mix(vec3(.61,.88,1.),vec3(1.),max(recovery,exp(-.06*h)));
-outgoingLight*=down;
-outgoingLight+=diffuseColor.rgb*vec3(.957,.667,.527)*scatter
-  +vec3(.014,.027,.031)*sun*aloft*aloft*edge*edge;
-#include <opaque_fragment>
-`
-
 // The smooth cornea carries a narrow, mobile image of the bright surface.
 // Eye and iris share a curved cap. Derivatives widen subpixel glints.
 const cornea=`
@@ -175,6 +157,7 @@ export function immerse(m,u,soft=false,swimming=false) {
   const ledge=m.name==='m63'
   if(m.name==='m08' || ledge) soft=false
   const pen=soft && (m.name==='m59' || m.name==='m60')
+  const polyp=soft && m.name==='m71'
   const fan=soft && /^m5[4-6]$/.test(m.name)
   const leaf=soft && /^m(0[67]|6[125])$/.test(m.name)
   const solid=!soft && !swimming && solidFinish(m.name)
@@ -221,6 +204,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     Object.assign(shader.uniforms,u)
     if(swimming && this===m) linkedSkin(m,shader.uniforms)
     fixtures(shader,solid)
+    if(polyp) shader.fragmentShader='varying vec4 vCalyx;\n'+shader.fragmentShader
     if(ledge) rind(shader)
     else if(solid) weather(shader,m.name)
     else if(ice) glacial(shader,m.name)
@@ -233,7 +217,7 @@ export function immerse(m,u,soft=false,swimming=false) {
     else if(pen) photocytes(shader)
     else if(leaf) illuminateBlade(shader,m.name)
     else if(soft || swimming) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-      eye?cornea:fin?web:fan?fanTissue:soft?tissue:cavity)
+      eye?cornea:fin?web:polyp?polypTissue:fan?fanTissue:soft?tissue:cavity)
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <lights_pars_begin>',beam)
       .replace('#include <lights_fragment_begin>',lobes)
@@ -243,7 +227,7 @@ export function immerse(m,u,soft=false,swimming=false) {
         'float waterLength; gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+',waterLength);'+
         '\n#ifdef OPAQUE\ngl_FragColor.a=waterLength;\n#endif\n')
   }
-  m.customProgramCacheKey=()=>ledge?'rind01':reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':fan?'fan01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>ledge?'rind01':reef?'reef-'+m.name:mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':polyp?'polyp01':fan?'fan01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

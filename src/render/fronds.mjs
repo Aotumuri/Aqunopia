@@ -3,23 +3,50 @@ import * as T from 'three'
 import { bendAttributes, curl, curledNormal, swivel, swivelNormal } from './curl.mjs'
 import { palmCurrent } from './palm.mjs'
 import { fanCurrent } from './gorgonian.ts'
-import { flexAxis } from './feather.mjs'
+import { flexAxis, linked } from './feather.mjs'
 
 // Apply the same lateral deflection to both faces and their cast shadow.
 // The holdfast stays put. Use the instance origin to keep an individual
 // in phase through camera travel, tile wrapping and changes of tier.
-function modify(shader,u) {
+function modify(shader,u,crown) {
   shader.uniforms.uFrame=u.uFrame
   shader.uniforms.uEye=u.uEye
-  shader.vertexShader='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+fanCurrent+'\n'+shader.vertexShader
+  const head='uniform vec4 uFrame;\nuniform vec3 uEye;\n'+fanCurrent+'\n'
+  shader.vertexShader=head+(crown?linked+'varying vec4 vCalyx;\n':'')+shader.vertexShader
   shader.vertexShader=shader.vertexShader.replace('void main() {',`
     void main() {
-      vec3 warp=fanWarp(position,instanceMatrix[3].xz+uEye.xz,uFrame.x);
+      ${crown?`
+      // Open and fold above the lip. No radial displacement at the
+      // attachment even while the supporting branch is in motion.
+      float cycle=1.48*uFrame.x+dot(localSite.xyz,vec3(87.,-61.,14.))
+        +dot((instanceMatrix[3].xz+uEye.xz)*.001533980788,vec2(311.,-73.));
+      float pulse=.078*sin(cycle);
+      float h=clamp((position.y-.275)/.392,0.,1.);
+      float spread=1.+pulse*h*h*(3.-2.*h);
+      vec2 gradient=position.xz*(6./.392*pulse*h*(1.-h));
+      vec3 axis=localSite.xyz+spin(position*vec3(spread,1.,spread))*localSite.w;
+      `:'vec3 axis=position;'}
+      vec3 warp=fanWarp(axis,instanceMatrix[3].xz+uEye.xz,uFrame.x);
+      ${crown?`
+      vec3 aperture=spin(vec3(0.,1.,0.));
+      aperture.z+=dot(aperture.xy,warp.yz);
+      float pigment=.916+.139*sin(dot(localSite.xyz,vec3(116.,133.,-63.)));
+      vCalyx=vec4(normalize(mat3(instanceMatrix)*aperture),pigment);
+      `:''}
   `).replace('#include <begin_vertex>',`
     #include <begin_vertex>
+    transformed=axis;
     transformed.z+=warp.x;
   `).replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
+    ${crown?`
+    objectNormal.xz/=spread;
+    objectNormal.y-=dot(gradient,objectNormal.xz);
+    objectNormal=spin(objectNormal);
+    #ifdef USE_TANGENT
+      objectTangent.xz=objectTangent.xz*spread+objectTangent.y*gradient;
+      objectTangent=spin(objectTangent);
+    #endif`:''}
     objectNormal.xy-=objectNormal.z*warp.yz;
     #ifdef USE_TANGENT
       objectTangent.z+=dot(objectTangent.xy,warp.yz);
@@ -135,6 +162,7 @@ export function flexible(material,u) {
   const solitary=material.name==='m61' || material.name==='m62'
   const stipe=solitary || material.name==='m06' || material.name==='m07'
   const blade=material.name==='m06'||material.name==='m61'
+  const crown=material.name==='m71'
   const tips=material.name==='m60'
   const colony=material.name==='m59' || tips
   const palm=material.name==='m65' || material.name==='m66'
@@ -142,10 +170,10 @@ export function flexible(material,u) {
     if(palm) return palmCurrent(shader,u,material.name==='m65')
     if(colony) return flexAxis(shader,u,tips)
     if(stipe) return current(shader,u,solitary,blade)
-    modify(shader,u)
+    modify(shader,u,crown)
   }
   const family=colony?tips?'-feeding':'-axis':solitary?'-crown':stipe?'-flow':'-flex'
-  const key=palm?'-'+material.name:family+(blade?'-blade':'')
+  const key=palm || crown?'-'+material.name:family+(blade?'-blade':'')
   const apply=material.onBeforeCompile
   const program=material.customProgramCacheKey()
   material.onBeforeCompile=(shader,r)=>{

@@ -22,9 +22,9 @@ function point(row:number[],i:number,level:number) {
 
 export function plume(level:number) {
   const mesh=new Mesh()
-  const color:Color=[.542,.222,.217]
+  const color:Color=[.599,.169,.2]
   const sides=[6,4,3][level]
-  const opts={light:(_u:number,v:number)=>.838+.245*v}
+  const opts={light:(_u:number,v:number)=>.826+.351*v}
   pipe(mesh,[vec(0,-.032,0),vec(),vec(0,.09,0)],[.052,.064,.021],color,Mat.plume,sides,opts)
   let parents:Vec[][]=[]
   for(let rank=0;rank<4-level;rank++) {
