@@ -12,6 +12,12 @@ export const solitaryWake={
   support:.162, span:2.46,
 }
 
+// Maximum motion of the support in metres. The swept extent of each
+// blade around its moving attachment is included in the shoot radius.
+export const shootRadius=.845
+export const displacement=Math.max(...[solitaryWake,branchingWake].map(w=>
+  w.release*Math.hypot(1,w.lift)))+.01
+
 // Contact searches the three moving segments of the midrib. Extent
 // bounds the search points. Lever bounds the deformation of any vertex.
 // Both are fractions of the full stipe. Squared influence radii use m².

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { load,T } from '../tools/skins.mjs'
 import { vec,smooth } from '../src/core/math.ts'
-import { bladeTurn,branchingWake,solitaryWake } from '../src/geometry/wake.ts'
+import { bladeTurn,branchingWake,shootRadius,solitaryWake } from '../src/geometry/wake.ts'
 import { frondVisible } from '../src/world/kelp.ts'
 
 const whole=vec(0,.5,0)
@@ -30,7 +30,7 @@ function checkSpan([pin,a,b,tip],scale,envelopes) {
     (j>=1?.127*v.distanceTo(pin):0)+(j>=2?.205*v.distanceTo(a):0)+(j>=3?.26*v.distanceTo(b):0)))
   const far=p=>Math.max(...knots.map((q,i)=>q.distanceTo(p)+supplements[i]))
   assert(far(pin)<bladeTurn.extent)
-  assert(far(whole)+drift(pin.y)<.845)
+  assert(far(whole)+drift(pin.y)<shootRadius)
   assert(envelopes.some(({p,r})=>far(p)+drift(pin.y)<=r))
 }
 
@@ -68,7 +68,7 @@ function blades(part,id,envelopes) {
     assert(v.y+rise+pitch*length<1)
     const distance=p=>sweptDistance(v,pin,p,bladeTurn.angle)+turn+drift(pin.y)
     assert(envelopes.some(({p,r})=>distance(p)<=r))
-    assert(distance(whole)<.845)
+    assert(distance(whole)<shootRadius)
   }
   assert.equal(leaves.size,counts[id-id%10])
   for(const {start,end} of leaves.values()) assert(start && end)
@@ -90,7 +90,7 @@ test('articulated fronds preserve their span, surface limit and visibility at ev
       if(a._hinge) return blades(part,id,envelopes)
       for(let i=0;i<a.position.count;i++) {
         const v=new T.Vector3().fromBufferAttribute(a.position,i).applyMatrix4(part.matrixWorld)
-        assert(v.y<=1 && v.distanceTo(whole)+drift(v.y)<.845)
+        assert(v.y<=1 && v.distanceTo(whole)+drift(v.y)<shootRadius)
         assert(envelopes.some(({p,r})=>v.distanceTo(p)+drift(v.y)<=r))
       }
     })

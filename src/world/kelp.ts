@@ -1,5 +1,5 @@
 import { frondRange } from '../geometry/frond-range.ts'
-import { branchingWake, solitaryWake } from '../geometry/wake.ts'
+import { branchingWake, shootRadius, solitaryWake } from '../geometry/wake.ts'
 import { clamp, dist2, offset, smooth, sub, type Vec } from '../core/math.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Plant } from './garden.ts'
@@ -113,7 +113,7 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
   const reach=height*.39
   const mid=offset(root,0,.5*height,0)
   const wake=a.model==='kelp'?solitaryWake:branchingWake
-  const envelope=height*.845+Math.sqrt(wake.radius2)
+  const envelope=height*shootRadius+Math.sqrt(wake.radius2)
   if(!r.visible(mid,envelope) && !(r.shaded && r.casts(mid,envelope))) return true
   const projection=r.canvas.height/(2*r.sy)
   const image=projection*radius/Math.sqrt(Math.max(.01,dist2(r.eye,foot)))

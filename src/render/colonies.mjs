@@ -97,6 +97,7 @@ export class Colonies {
       obj.onAfterShadow=()=>{obj.count=part.visible}
       obj.customDepthMaterial=this.depth.get(material)
       if(part.shadowBounds) obj.userData.shadowBounds=part.shadowBounds
+      if(obj.customDepthMaterial?.userData.stipe) obj.userData.stipe=true
       obj.frustumCulled=false
       obj.matrixAutoUpdate=false
       obj.instanceMatrix.setUsage(T.DynamicDrawUsage)

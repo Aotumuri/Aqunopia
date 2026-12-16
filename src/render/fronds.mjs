@@ -197,6 +197,7 @@ export function flexible(material,u) {
   }
   material.customProgramCacheKey=()=>program+key
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  depth.userData.stipe=stipe
   depth.onBeforeCompile=shader=>deform(shader,u)
   depth.customProgramCacheKey=()=>key+'-shadow'
   return depth

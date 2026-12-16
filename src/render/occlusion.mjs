@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { displacement, shootRadius } from '../geometry/wake.ts'
 import { shadeLimit } from './penumbra.ts'
 
 const local=new T.Matrix4(), box=new T.Box3(), sphere=new T.Sphere()
@@ -73,6 +74,44 @@ function describe(entries,id,m,origin) {
     metric(a[12]-origin.x),metric(a[13]-origin.y),metric(a[14]-origin.z)].join(','))
 }
 
+// The moving blades and stipe stay inside a sphere in shoot heights
+// about mid-stalk. Add the largest wake displacement in world metres.
+// Work backwards so an early visible copy can keep casting without
+// sending any trailing distant forest to the light.
+export function stipeLimit(obj,frustum) {
+  const a=obj.instanceMatrix.array
+  for(let n=obj.userData.casters;n;n--) {
+    const i=(n-1)*16
+    const height=Math.hypot(a[i+4],a[i+5],a[i+6])
+    const x=a[i+12]+.5*a[i+4],y=a[i+13]+.5*a[i+5],z=a[i+14]+.5*a[i+6]
+    const radius=height*shootRadius+displacement
+    let hit=true
+    for(const {normal:v,constant} of frustum.planes) {
+      if(v.x*x+v.y*y+v.z*z+constant < -radius) {hit=false;break}
+    }
+    if(hit) return n
+  }
+  return 0
+}
+
+// The mirror has already read the full stream. The lamp and the sun
+// keep independent prefix lengths until the next colour submission.
+export function sunStipes(scene,sun,inspection) {
+  let volume
+  for(const obj of scene.children) {
+    if(!obj.castShadow || !obj.userData.stipe) continue
+    if(!volume) {
+      sun.updateMatrixWorld()
+      sun.target.updateMatrixWorld()
+      sun.shadow.updateMatrices(sun)
+      volume=sun.shadow.getFrustum()
+    }
+    const data=obj.userData
+    data.casters=stipeLimit(obj,volume)
+    obj.castShadow=data.casters>0 || !!(inspection && data.inspection)
+  }
+}
+
 function castInstances(object,frustum,source,entries,range) {
   const g=object.geometry
   if(!g.boundingBox) g.computeBoundingBox()
@@ -130,7 +169,7 @@ export function localSignature(scene,light,eye,sample,keepTorch=false) {
     if(!object.castShadow || object.isLight) continue
     if(object.isInstancedMesh) {
       const data=object.userData,moving=object.customDepthMaterial
-      const count=moving && !data.shadowBounds?data.casters:
+      const count=data.stipe?stipeLimit(object,volume):moving && !data.shadowBounds?data.casters:
         castInstances(object,volume,p,moving?null:entries,range)
       if(moving && count) dynamic=true
       // The lamp and fixture share the matrix stream. Preserve a separate

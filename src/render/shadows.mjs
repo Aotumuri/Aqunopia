@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sunStipes } from './occlusion.mjs'
 import { surfaceVS } from './surface.ts'
 import { occluderFS } from './shade.ts'
 
@@ -83,6 +84,7 @@ export class Shadows {
     this.values.uSource.value.copy(light)
     // Stationary inspection and paused worlds can reuse a map exactly.
     // Refresh on any changed stream or transform, also at animation cadence.
+    sunStipes(scene,sun,this.inspection)
     const t=u.uFrame.value.x
     let key=0
     for(const o of scene.children) {
