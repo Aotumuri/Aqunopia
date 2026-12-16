@@ -10,6 +10,7 @@ import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
 import { IceCover } from './pack.mjs'
 import { Finder, hasFronds } from './finder.mjs'
+import { expose } from './precursor.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
@@ -170,6 +171,7 @@ export class Library {
   }
 
   begin(time) {
+    this.time=time
     this.ice.plates.length=0
     this.frame++
     this.surfaces.expire(this.frame)
@@ -267,6 +269,20 @@ export class Library {
     return rec
   }
 
+  local(id,root) {
+    const assets=inventory(root,this.uniforms,true)
+    const rec={id,assets,kind:'local',paired:true,soft:true,objects:[],
+      controller:new AbortController(),used:this.frame}
+    this.records.set(id,rec)
+    this.meshBytes+=assets.meshBytes
+    this.textureBytes+=assets.textureBytes
+    return rec
+  }
+
+  outcrop(id,cut,offset,yaw,size,tint) {
+    return this.budding(id,cut,offset,yaw,size,tint,false,0,expose)
+  }
+
   shelf(cold,depth,clearance,detail) {
     if(detail && cold<.48 && depth<42 && clearance<30) {
       this.shore.use(this.frame)
@@ -283,16 +299,16 @@ export class Library {
 
   // Each side requests its tier once. Draw a complete resident model
   // while either is pending. Submit just one shadow for a blended pair.
-  budding(id,cut,offset,yaw,size,tint,sway=false,pitch=0) {
+  budding(id,cut,offset,yaw,size,tint,sway=false,pitch=0,preview=null) {
     const kind=sway?'flow':'budding'
     const front=this.request(id,kind,true)
-    if(!cut) return !!front && this.submit(front,offset,yaw,size,tint,pitch,false)
-    const back=this.request(id+1,kind,true)
-    if(front?.id!==id || back?.id!==id+1) {
-      const ready=front??back
+    const back=cut?this.request(id+1,kind,true):undefined
+    const ready=front??back
+    if(preview?.(this,id,ready,offset,yaw,size,tint)) return true
+    if(!cut || front?.id!==id || back?.id!==id+1) {
       return !!ready && this.submit(ready,offset,yaw,size,tint,pitch,false)
     }
-    this.submit(front,offset,yaw,size,tint,pitch,false,cut,true)
+    this.submit(front,offset,yaw,size,tint,pitch,false,cut,'colour')
     return this.submit(back,offset,yaw,size,tint,pitch,false,-cut)
   }
 
@@ -326,25 +342,28 @@ export class Library {
     return this.submit(rec,offset,yaw,size,tint,pitch,shadowOnly)
   }
 
-  submit(rec,offset,yaw,size,tint,pitch,shadowOnly,cut=0,colourOnly=false) {
+  submit(rec,offset,yaw,size,tint,pitch,shadowOnly,cut=0,mode='both') {
     const {kind}=rec,sway=kind==='flow'
     const group=this.group(rec,sway)
     if(!shadowOnly) group.plant(offset,yaw,size,tint,pitch,cut)
-    if(colourOnly) {
+    if(mode==='colour') {
       group.casts=false
       return true
     }
     // The local shadow spans 36 m. A millimetre-scale rim can't resolve
     // there. Reuse a resident coarse silhouette without issuing another load.
     const base=rec.id-rec.id%10
-    let coarse=this.records.get(base+2)
+    let coarse=kind==='local'?undefined:this.records.get(base+2)
     if(!coarse?.assets && rec.paired && rec.id===base) coarse=this.records.get(base+1)
     const solidContact=kind==='rigid' && rec.id%10===0 && (this.uniforms.uFixture.value>=0 || this.uniforms.uFrame?.value.y>0)
     if(!solidContact && coarse?.assets && coarse!==rec) {
       coarse.used=this.frame
       group.casts=false
-      this.group(coarse,sway).shadowCopies.push({offset,yaw,size,pitch})
+      const shadow=this.group(coarse,sway)
+      shadow.shadowCopies.push({offset,yaw,size,pitch,cut:mode==='arrival'?cut:0})
+      if(mode==='arrival') shadow.arriving=true
     } else if(shadowOnly) group.shadowCopies.push({offset,yaw,size,pitch})
+    else if(mode==='arrival') group.arriving=true
     return true
   }
 

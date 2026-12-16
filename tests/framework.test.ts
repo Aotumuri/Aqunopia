@@ -43,7 +43,7 @@ test('shelf tiers use the same world placement through overlap, shade and a cold
     let ready=false,front=false
     const calls:unknown[][]=[]
     const r={eye,canvas:{height:105},sy:1,visible:()=>front,
-      assets:{budding(...values:unknown[]){calls.push(values);return ready}}}
+      assets:{outcrop(...values:unknown[]){calls.push(values);return ready}}}
     const draw=()=>framework(r as unknown as Renderer,foot,.5)
     assert(!draw())
     front=true

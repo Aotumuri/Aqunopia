@@ -15,9 +15,9 @@ export function framework(r:Renderer,foot:Instance,fade:number) {
   if(pixels<53) return false
   const tint=[tone,tone,tone]
   const offset=sub(p,r.eye)
-  if(pixels>=382) return r.assets.budding(base,0,offset,yaw,extent,tint)
-  if(pixels>316) return r.assets.budding(base,(pixels-316)/66,offset,yaw,extent,tint)
+  if(pixels>=382) return r.assets.outcrop(base,0,offset,yaw,extent,tint)
+  if(pixels>316) return r.assets.outcrop(base,(pixels-316)/66,offset,yaw,extent,tint)
   if(pixels>113 && pixels<136)
-    return r.assets.budding(base+1,(pixels-113)/23,offset,yaw,extent,tint)
-  return r.assets.budding(base+(pixels>=136?1:2),0,offset,yaw,extent,tint)
+    return r.assets.outcrop(base+1,(pixels-113)/23,offset,yaw,extent,tint)
+  return r.assets.outcrop(base+(pixels>=136?1:2),0,offset,yaw,extent,tint)
 }

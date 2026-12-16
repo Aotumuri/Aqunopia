@@ -13,6 +13,7 @@ export class Colonies {
   count=0
   visible=0
   casts=true
+  arriving=false
   shadowCopies=[]
   detail=[]
   capacity=0
@@ -128,19 +129,27 @@ export class Colonies {
   begin() {
     this.count=this.visible=0
     this.casts=true
+    this.arriving=false
     this.shadowCopies.length=0
     this.detail.length=0
   }
 
   submit(scene,frustum,view=frustum) {
     this.visible=this.count
-    for(const {offset,yaw,size,pitch} of this.shadowCopies) this.plant(offset,yaw,size,[1,1,1],pitch)
+    for(const {offset,yaw,size,pitch,cut} of this.shadowCopies) this.plant(offset,yaw,size,[1,1,1],pitch,cut)
     for(const bed of this.beds) bed.submit(scene,this.parts[0].obj,this.visible,view)
     if(!this.count) return 0
+    // During the short arrival, the light sees the same complementary
+    // coverage as the camera. Restore reusable rigid depth afterwards.
+    if(this.arriving && !this.transition) {
+      this.transition=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+      dissolve(this.transition)
+    }
     for(const part of this.parts) {
       const {obj}=part
       obj.count=part.visible=part.copies*visibleFirst(obj,part.layout?null:frustum,this.visible,this.detail)
       if(!obj.count && !this.casts) continue
+      if(this.transition) obj.customDepthMaterial=this.arriving?this.transition:this.depth.get(obj.material)
       obj.castShadow=this.casts
       obj.userData.casters=this.casts?this.count*part.copies:0
       const streams=[obj.instanceMatrix,obj.instanceColor]
@@ -161,6 +170,7 @@ export class Colonies {
       obj?.dispose()
     }
     for(const bed of this.beds) bed.dispose()
+    this.transition?.dispose()
     for(const depth of this.depth.values()) depth.dispose()
     this.account(-this.capacity*this.stride)
   }

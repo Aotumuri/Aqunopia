@@ -12,7 +12,11 @@ const grow=`
 vec3 rel=-vViewPosition*mat3(viewMatrix);
 vec3 place=uEye+rel;
 vec3 up=normal*mat3(viewMatrix);
-vec3 w=up*up;
+// A smooth normal can point across a large triangle. Reject planes
+// whose projected area vanishes even where the normal still faces us.
+vec3 dx=dFdx(rel),dy=dFdy(rel);
+vec3 face=abs(normalize(cross(dx,dy)));
+vec3 w=(up*up+.058)*smoothstep(vec3(.061),vec3(.585),face);
 w*=w;
 w/=max(.001,dot(w,vec3(1.)));
 vec4 ground=pores(uAtlas,place*cycles(.741),w);
@@ -36,7 +40,6 @@ diffuseColor.rgb*=stone*.377*pale*(1.-.746*mouth);
 roughnessFactor=mix(.861,.518,coat)+.063*(grit.r-.5);
 float bump=.014*rind.g+.0062*shard.r+.00147*grit.g+.00047*grit.a
   -.00487*mouth+.00193*coat+.00123*newRim+.00142*chalk;
-vec3 dx=dFdx(rel),dy=dFdy(rel);
 vec3 s=cross(dy,up),tangentU=cross(up,dx);
 float area=dot(dx,s);
 vec3 slope=(s*dFdx(bump)+tangentU*dFdy(bump))*(sign(area)/max(.00000007,abs(area)));

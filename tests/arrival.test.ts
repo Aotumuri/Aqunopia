@@ -1,0 +1,138 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { pathToFileURL } from 'node:url'
+import { aliases } from '../tools/libraries.mjs'
+import { vec } from '../src/core/math.ts'
+import { envelope } from '../src/world/envelope.ts'
+import { profiles } from '../src/world/profiles.ts'
+import { separation } from '../src/world/solids.ts'
+
+const hooks=registerHooks({
+  resolve(key,context,next) {
+    if(Object.hasOwn(aliases,key))
+      return {url:pathToFileURL(aliases[key]).href,shortCircuit:true}
+    return next(key,context)
+  },
+})
+const T=await import('three')
+const urls=Object.fromEntries([4060,4070,4080].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
+Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
+const { Library }=await import('../src/render/library.mjs')
+Reflect.deleteProperty(globalThis,'MODEL_JSON')
+hooks.deregister()
+
+function stone(base:number) {
+  const lib=new Library({})
+  lib.load=()=>{}
+  function frame(time:number,id=base,cut=0) {
+    lib.begin(time)
+    assert(lib.outcrop(id,cut,vec(0,0,-4),.35,1,[1,1,1]))
+    return [...lib.records.values()].filter(r=>r.group?.count).map(r=>{
+      const g=r.group.parts[0].obj.geometry
+      return [r.id,g.attributes.tierCut.getX(0)]
+    })
+  }
+  const arrive=(id:number)=>{
+    const model=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
+    const rec=lib.local(id,model)
+    rec.kind='budding'
+  }
+  return {lib,frame,arrive}
+}
+
+test('interpolated supports fill the same contact and release without a network response',()=>{
+  for(const [base,name] of [[4060,'rubble'],[4070,'spur'],[4080,'talus']] as const) {
+    const {lib,frame}=stone(base)
+    assert.deepEqual(frame(15),[[base+3,0]])
+    const ref=lib.records.get(base+3)
+    const mesh=ref.assets.root
+    const g=mesh.geometry,p=g.attributes.position
+    const shape=envelope(vec(),profiles[name],1,0)
+    assert(p.count<65535 && g.attributes.color.count===p.count)
+    assert.equal(g.attributes.color.itemSize,4)
+    assert(g.index.array.every((v:number)=>v>=0 && v<p.count))
+    for(let i=0;i<p.count;i++) {
+      const v=vec(p.getX(i),p.getY(i),p.getZ(i))
+      assert(separation(shape,v)<0)
+      assert.equal(g.attributes.color.getW(i),1)
+    }
+    const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+    for(const x of [-.052,0,.052]) for(const z of [-.052,0,.052]) {
+      ray.ray.origin.set(x,1,z)
+      const hit=ray.intersectObject(mesh)[0]
+      assert(hit && hit.point.y>.013 && hit.point.y<.078)
+    }
+    const bytes=lib.meshBytes
+    assert(bytes>0 && lib.textureBytes===0)
+    frame(15.1,base+1,.71)
+    assert.equal(lib.meshBytes,bytes)
+    assert.equal(ref,lib.records.get(base+3))
+    for(let i=0;i<301;i++) lib.begin(15.1+i/60)
+    assert.equal(lib.records.size,0)
+    assert.equal(lib.meshBytes,0)
+  }
+})
+
+test('the first complete shelf replaces an uninterrupted preview with complementary coverage',()=>{
+  const {lib,frame,arrive}=stone(4060)
+  assert.deepEqual(frame(1),[[4063,0]])
+  arrive(4060)
+  assert.deepEqual(frame(1.05),[[4063,0]])
+  const half=frame(1.185)
+  assert.equal(half.length,2)
+  assert.deepEqual(half.find(([id])=>id===4060),[4060,.5])
+  assert.deepEqual(half.find(([id])=>id===4063),[4063,-.5])
+  assert.deepEqual(frame(1.33),[[4060,0]])
+  arrive(4061)
+  assert.deepEqual(frame(1.471,4060,.25),[[4060,.25],[4061,-.25]])
+  lib.reset()
+  assert.equal(lib.meshBytes,0)
+})
+
+test('paused or revisited views present the settled shelf immediately',()=>{
+  for(const time of [3.5,3.57,28]) {
+    const {lib,frame,arrive}=stone(4070)
+    frame(3.5)
+    if(time===3.57) lib.begin(3.55)
+    arrive(4070)
+    assert.deepEqual(frame(time),[[4070,0]])
+    lib.reset()
+    assert.equal(lib.meshBytes,0)
+  }
+})
+
+test('the lamp and sun follow the same arrival while the cheap caster is resident',()=>{
+  const {lib,frame,arrive}=stone(4080)
+  const preview=4083,coarse=4082
+  frame(1)
+  arrive(4080)
+  arrive(coarse)
+  frame(1.03)
+  frame(1.165)
+  const scene=new T.Scene()
+  lib.populate(scene,null)
+  const obj=(k:number)=>lib.records.get(k).group.parts[0].obj
+  const cut=(k:number)=>obj(k).geometry.attributes.tierCut.getX(0)
+  assert(obj(preview).castShadow && obj(coarse).castShadow)
+  assert(!obj(4080).castShadow)
+  assert.equal(cut(preview),-.5)
+  assert.equal(cut(4080),.5)
+  assert.equal(cut(coarse),.5)
+  let retired=0
+  for(const k of [coarse,preview]){
+    const m=obj(k).customDepthMaterial
+    assert(m.isMeshDepthMaterial)
+    assert(m.customProgramCacheKey().endsWith('-paired'))
+    m.addEventListener('dispose',()=>retired++)
+  }
+  frame(1.35)
+  scene.clear()
+  lib.populate(scene,null)
+  assert(!obj(coarse).customDepthMaterial)
+  assert.equal(cut(coarse),0)
+  assert(!scene.children.includes(obj(preview)))
+  lib.reset()
+  assert.equal(retired,2)
+  assert.equal(lib.meshBytes,0)
+})
