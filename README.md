@@ -17,6 +17,12 @@ Press **H** to hide the display and **?** for the full controls.
 The interface supports Japanese and English. Saves live in this browser.
 Use **B** to export a copy before switching browsers or clearing site data.
 
+Use **B** to share a seed or a position. Open a link in your browser
+or paste it into **Open a shared link**. This also works with a link
+beginning with `#` from an offline copy. Coordinates set a destination.
+Swim there by hand or select a course with **R**. Your own observations
+and starting position stay with your dive.
+
 ## Run locally
 
 Use Node.js 24 and a browser with WebGL 2. From this directory, run

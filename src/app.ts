@@ -13,6 +13,7 @@ import type { Action, Host } from './ui/actions.ts'
 import { curtain, snapshot } from './ui/curtain.ts'
 import { at } from './ui/dom.ts'
 import { Hud } from './ui/hud.ts'
+import { watchInvitations } from './ui/invitation.ts'
 import { input } from './ui/input.ts'
 import { observe } from './ui/journal.ts'
 import { present } from './ui/panels.ts'
@@ -48,6 +49,7 @@ export class App implements Host {
     this.hud=new Hud(this)
     this.controls=input(this)
     this.bind()
+    watchInvitations(this,this.dialog)
     this.draw()
     at('#curtain').hidden=true
     this.resume()

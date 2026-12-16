@@ -1,4 +1,5 @@
 import { fresh, identifier, type Session } from '../state/session.ts'
+import { invitationPanel } from './invitation.ts'
 import { share } from '../state/share.ts'
 import { backup, importFile } from '../state/backup.ts'
 import { GENERATION, OFFICIAL } from '../world/ocean.ts'
@@ -81,7 +82,7 @@ export function worlds(host: Host) {
   box.append(name,el('p','hint',tr('generation')+'  '+GENERATION+'   ·   '+(shelf.db?tr('local'):tr('localOnly'))),
     row(button(tr('shareSeed'),()=>copyPoint(host),'share'),
         button(tr('sharePoint'),()=>copyPoint(host,dive.position),'marker')),
-    actions(host,w),el('p','hint',tr('importHelp')))
+    invitationPanel(host),actions(host,w),el('p','hint',tr('importHelp')))
   if(location.protocol==='file:') box.append(el('p','hint',tr('copyFile')))
   box.append(el('h2','',tr('create')),create(host),el('h2','',tr('previous')),saved)
   async function refresh() {
