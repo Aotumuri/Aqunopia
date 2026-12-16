@@ -85,20 +85,53 @@ diffuseColor.a=clamp(.34+.248*strip-.215*outer+.057*fold,.059,.713);
 `:'')
 }
 
+const keel=`
+// Rays lie inside the last scale rows. Blend both surfaces towards
+// the same diffuse flesh at their overlap, preserving lamplight.
+float weight=clamp(3.1*sunlit,0.,1.)*(1.-.91*uFrame.y);
+float ridges=cos(6.283185*channel)*(1.-smoothstep(.144,.496,fwidth(channel)));
+float lobe=smoothstep(.53,.88,offset);
+vec3 blue=mix(vec3(.017,.116,.084),vec3(.026,.093,.21),lobe);
+float mark=1.-smoothstep(.069,.266,abs(offset-.242+.057*ridges));
+vec3 base=mix(blue,vec3(.123,.026,.099),mark);
+vec3 ink=mix(base,vec3(.018,.297,.233),blade);
+vec3 muscle=ink*sunlit*(.885+.187*lateral+.153*ridges);
+outgoingLight=mix(outgoingLight,muscle,weight*peduncle*(.889-.108*ridges));
+`
 // The more silvered flank returns a narrow band of sky between the
 // tilted plates. Grazing light shifts the return from green to blue.
 const iridescence=`
 float silver=smoothstep(.113,.236,metalness);
 float glass=softEdge*softEdge;
-float facet=smoothstep(.057,.427,diffuseColor.g-diffuseColor.r);
-float turn=clamp(.617*lateral+.84*glass,0.,1.);
-vec3 pearl=mix(vec3(.317,.791,.542),vec3(.214,.58,.946),turn);
-float direct=pow(max(0.,dot(reflection,uSun)),22.);
-float trough=exp(-12.*(reflection.y-.071)*(reflection.y-.071));
-float sheen=(.016+.057*skylight+.061*trough+.197*direct+.082*glass);
-vec3 scatter=diffuseColor.rgb*(.082+.038*nSea.y);
-vec3 returnLight=pearl*sheen*(.32+.68*facet)*(.42+1.62*silver);
-outgoingLight=exposure*(.904*outgoingLight+sunlit*(scatter+returnLight));
+float facet=smoothstep(-.043,.233,diffuseColor.g-diffuseColor.r);
+float dye=smoothstep(.03,.344,diffuseColor.r-diffuseColor.g);
+float turn=clamp(.73*lateral+.78*glass,0.,1.);
+vec3 pearl=mix(vec3(.086,.941,.447),vec3(.039,.519,.963),turn);
+float direct=pow(max(0.,dot(reflection,uSun)),18.);
+float trough=exp(-10.*(reflection.y-.071)*(reflection.y-.071));
+float sheen=(.086+.143*skylight+.081*trough+.27*direct+.076*glass);
+float flank=1.-abs(nSea.y);
+float up=.5+.5*nSea.y;
+float mantle=smoothstep(.29,.481,vMapUv.x);
+float ridge=1.-smoothstep(.753,.91,vMapUv.x);
+float layer=clamp(2.31*length(normal-nonPerturbedNormal),0.,1.);
+float opacity=exposure*(.964+.036*flank);
+vec3 diff=diffuseColor.rgb;
+vec3 bright=vec3(.49,1.,.94)*diff;
+vec3 tissue=diff*vec3(.106,.293,.363)*(.74+.37*flank+.24*up);
+tissue+=dye*vec3(.052,.013,.033)*(.51+.49*up);
+vec3 scaleColor=pearl*(.19+.81*facet)*(.434+1.17*silver);
+float glitter=mix(.096,.391,silver)*layer*ridge*mantle;
+vec3 shell=(sheen*(.73+.27*up)+glitter)*scaleColor;
+vec3 diffuseBounce=vec3(.104,.161,.154)*max(0.,-nSea.y)*bright;
+outgoingLight=opacity*(outgoingLight*mix(vec3(.71,.849,.965),vec3(.737,.764,.958),silver)
+  +sunlit*(shell+tissue+diffuseBounce));
+float angle=cos(6.283185*vMapUv.y);
+float offset=abs(angle)*.84;
+float blade=silver;
+float channel=angle*(6.+blade)+.623*vMapUv.x;
+float peduncle=1.-smoothstep(.003,.071+.014*sin(6.283185*channel),vMapUv.x);
+${keel}
 `
 
 function folds(small) {
@@ -119,13 +152,32 @@ float fibre=cos(6.283185*rayNumber)*visibility;
 float segment=abs(fract(t*23.+.14*fibre)-.5);
 float joint=(1.-smoothstep(.027,.171,segment))*(1.-smoothstep(.01,.04,fwidth(t)));
 float forward=smoothstep(-.114,.886,dot(-nSea,uSun));
-vec3 tissue=diffuseColor.rgb*(.126+.388*forward+.074*fibre);
-vec3 bone=vec3(.123,.204,.197)*(.38+.46*skylight)*ray*(1.-.36*joint);
+vec3 tissue=diffuseColor.rgb*(.084+.283*forward+.037*fibre);
+float spindle=(.64+.316*fibre-.129*joint)*(.78+.22*skylight);
+vec3 bone=vec3(.051,.143,.166)*spindle*ray*(1.-.42*wing);
 outgoingLight=(.417+.583*exposure)*(.843*outgoingLight+sunlit*(tissue+bone));
 float fin=${small?'.346':'.61'}-.127*wing+.113*tail;
 float vane=fin+.217*ray+.054*fibre-.151*t;
 float root=1.-smoothstep(.056,.587,t+.028*fibre);
-diffuseColor.a=clamp(mix(vane,.884+.113*tail,root),.079,.996);
+float stem=tail*(1.-smoothstep(.21,.74,t));
+float veinMask=(1.-smoothstep(.106,.357,t))*(1.-wing);
+float blade=${small?'1.':'0.'};
+vec3 tint=mix(vec3(.028,.197,.231),vec3(.026,.281,.177),blade);
+vec3 light=tint*(.619+.182*ray+.125*fibre+.173*skylight);
+outgoingLight*=mix(vec3(.47,.68,.91),vec3(.63,.83,.93),blade);
+outgoingLight+=sunlit*(light*(.47+.24*wing+.187*stem)+diffuseColor.rgb*.154);
+vane+=.086+.112*stem+.071*veinMask-.113*blade;
+vane+=.172*(1.-blade)*wing;
+float span=abs((vUv.x-.25)*256./(14.+2.*blade)-1.);
+float stump=(1.-smoothstep(.0,1.,span))*mix(.334,.379,blade)+mix(.203,.064,blade);
+float offset=span;
+float channel=rayNumber;
+float peduncle=tail*(1.-smoothstep(.01,.325,t-stump+.039*fibre));
+vane+=.36*peduncle;
+float wingRib=(.753+.102*ray+.041*fibre)*(.94-.184*t);
+outgoingLight*=mix(1.,wingRib,wing);
+diffuseColor.a=clamp(mix(vane,.884+.113*tail,root),.079,.998);
+${keel}
 `
 }
 

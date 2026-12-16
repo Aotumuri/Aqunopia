@@ -11,7 +11,7 @@ def field(g,group,count,point,color,radius=.00131):
     g.patch(n,m,FIN,point,color,uv=lambda u,v:((group+u*count/32)*.25,v))
     # Tubular edges remain visible along the fin in profile and end on.
     for u in (0.,1.):
-        g.color=blend(color(u,.39),(.521,.643,.504),.147)
+        g.color=blend(color(u,.39),(.427,.589,.513),.057)
         path=[point(u,i/m) for i in range(m+1)]
         g.tube(path,[radius*(1.-.893*i/m) for i in range(m+1)],EDGE,6)
     g.color=(1.,1.,1.)
@@ -71,7 +71,7 @@ def caudal(g,b):
         if b.small:
             hue=blend((.026,.405,.305),(.008,.19,.239),v*v)
             return blend(hue,(.052,.123,.143),smooth(.68,.13,q)*smooth(.26,.86,v))
-        hue=blend((.046,.362,.181),(.043,.142,.374),smooth(.234,.921,v))
+        hue=blend((.034,.284,.195),(.013,.176,.312),smooth(.234,.921,v))
         if b.initial:
             return blend((.126,.397,.219),(.252,.093,.109),smooth(.118,.351,q)*smooth(.948,.314,q))
         stripe=smooth(.284,.061,abs(q-.584+.038*sin(31*u)))
@@ -120,7 +120,7 @@ def paired(g,b,i,s):
             return blend((.156,.397,.259),(.057,.162,.147),v*.896)
         base=blend((.057,.436,.424),(.021,.118,.243),smooth(.148,.987,v))
         base=blend(base,(.037,.206,.133),smooth(.392,.804,u))
-        return blend(base,(.617,.089,.158),exp(-543*(v-.053)**2))
+        return blend(base,(.516,.114,.181),exp(-543*(v-.053)**2))
     def weights(p):
         distal=smooth(.016,.098,a.x-p.x)
         trailing=distal*smooth(.024,-.034,p.y-a.y)

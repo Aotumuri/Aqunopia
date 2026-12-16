@@ -90,7 +90,7 @@ for(const kind of ['wrasse','chromis','surge'] as const) for(const lod of [0,1,2
     let tail=0
     const v=mesh.vertices
     for(let i=0;i<v.length;i+=STRIDE) {
-      assert.equal(v[i+13],small?13:12)
+      assert.equal(v[i+13],small?13:kind==='surge'?14:12)
       for(const [j,c] of flexAt(v[i],small).entries()) assert(Math.abs(v[i+10+j]-c)<1e-6)
       if(v[i+9]===Mat.fin && v[i]<-.47) tail++
     }

@@ -1,3 +1,4 @@
+import { shoalLight } from './shoal.ts'
 import { fanCurrent } from './gorgonian.ts'
 import { sway, blade } from './grass.ts'
 import { substrate } from './substrate.ts'
@@ -41,7 +42,7 @@ void main() {
   if(uInstanced) {
     float cycle = t*(2.35 + 2.6/(.18+center.w)) + pose.z;
 #if defined(SCHOOL) || defined(OCCLUDER) || defined(REFLECTION)
-    bool silver=mat>=5 && mat<=7 && (flex.y==6. || (flex.y>=11. && flex.y<=13.));
+    bool silver=mat>=5 && mat<=7 && (flex.y==6. || (flex.y>=11. && flex.y<=14.));
 #else
     const bool silver=false;
 #endif
@@ -73,7 +74,7 @@ void main() {
           power=packedThrust/128.;
         }
         if(flex.y>=12. && mat==6 && abs(point.z)>.048 && point.y>-.128) {
-          float ext=smoothstep(.018,.147,(flex.y==12. ? .155:.281)-p.x);
+          float ext=smoothstep(.018,.147,(flex.y==13. ? .281:.155)-p.x);
           float lift=1.-.56*smoothstep(.39,1.13,power);
           p.y-=ext*(.018+.074*beat.x*lift);
           p.z+=sign(point.z)*ext*(.034+.022*beat.y);
@@ -384,54 +385,7 @@ void main() {
   vec3 col = color * mix(light,vec3(1.),glow)*min(vUv.z,1.1);
   col += gloss*(glint*(1.-.97*shelter)+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
-#ifdef SCHOOL
-  {
-    vec3 ray=reflect(dir,n);
-    float fill=day*exp(-.033*h);
-    float sky=fill*(1.-.74*shelter);
-    float window=smoothstep(.45,.81,ray.y);
-    float line=ray.y-.28;
-    float horizon=exp(-10.*line*line);
-    float direct=pow(max(0.,dot(ray,uSun)),45.);
-    float sheen=.237+.34*horizon+.45*window+.93*direct;
-    if(vUv.z>=12.) {
-      if(vMat==5) {
-        if(vUv.z==12.) {
-          float ridge=vUv.y-.013-.013*sin(vUv.x*6.);
-          float stripe=min(abs(ridge),abs(ridge+.061+.014*sin(vUv.x*5.)));
-          float w=max(.003,fwidth(vUv.y));
-          float fore=1.-smoothstep(.133,.182,vUv.x);
-          float band=(1.-smoothstep(.005-w,.012+w,stripe))*fore;
-          col=mix(col,vec3(.323,.046,.09)*(.62*fill+.51*light),.77*band);
-        }
-        col=col*.823+sky*(.018+.084*window+.068*direct)*vec3(.41,.85,.91);
-      } else if(vMat==6) col=mix(col*.72,seaHue(dir),.28);
-      else col+=sky*(.038+.077*window+.447*direct);
-    } else if(vUv.z==11.) {
-      if(vMat==5) {
-        float pale=smoothstep(.07,.58,vColor.g);
-        float stripe=1.-smoothstep(-.03,.023,vUv.y);
-        vec3 sheen=vec3(.68,.88,.965);
-        col*=vec3(.29,.335,.36);
-        col+=sheen*sky*(.019+.117*window+.109*horizon+
-          (.122+.236*stripe)*pale+.098*direct);
-        col+=vColor*fill*.127+sky*vec3(.082,.069,.04)*(1.-pale);
-      } else if(vMat==6) {
-        col=mix(.591*col,seaHue(dir),.36)+fill*vec3(.167,.17,.131);
-        col+=fill*.124*smoothstep(.057,.146,vUv.x)*(1.-smoothstep(.018,.075,abs(vUv.y)));
-      } else col+=fill*(.138+.58*window+.73*direct);
-    } else if(vMat==5) {
-      float side=cos(6.2831853*vUv.x);
-      float cheek=smoothstep(-.89,-.46,side)*(1.-smoothstep(.18,.91,side));
-      float plate=cheek*smoothstep(.023,.23,vUv.y)*(1.-smoothstep(.891,.977,vUv.y));
-      col*=vec3(.39,.393,.42);
-      float bands=.69+.31*cos(side*5.3);
-      col+=sky*(.034+plate*bands*sheen)*vec3(.71,.91,1.);
-      col+=fill*vec3(.149,.212,.213)*(.29+.39*side+.62*plate);
-    } else if(vMat==6) col=mix(.62*col,seaHue(dir),.33)+fill*vec3(.117,.169,.187);
-    else col+=fill*(.21+.23*window+.78*direct);
-  }
-#endif
+${shoalLight}
   float scatter = max(.32,1.-.61*glow);
   col = visibility(col,dir,d,dim,scatter,1.);
   col += vHaze;

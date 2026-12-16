@@ -14,14 +14,14 @@ def face(x,y,brow,grain):
     hood=ramp(.352,.382,x)*ramp(.021,.064,y+.023*np.cos(98*x))
     lip=ramp(.024,.009,abs(x-.447+.586*y))*ramp(-.041,.012,y)
     mask=np.maximum.reduce([stem,fork,bib,hood,lip,brow])
-    return ramp(.28,.76,mask+.417*grain)
+    return ramp(.138,.936,mask+.537*grain)
 
 
 def wrasse(x,y,up,scale,a,b,c):
-    hue=paint((.039,.318,.169),(.033,.134,.141),ramp(.264,.931,up+.17*a))
+    hue=paint((.024,.381,.176),(.019,.197,.169),ramp(.264,.931,up+.17*a))
     hue=paint(hue,(.072,.443,.381),ramp(.11,-.781,up))
     hue=paint(hue,(.216,.461,.384),ramp(-.754,-.981,up+.028*b))
-    pigment=(.539,.065,.142)
+    pigment=(.56,.041,.174)
     # Two longitudinal fields on the plates, with a line of broken
     # commas between the upper field and the saddle on the back.
     wave=.008*np.sin(11*x+1.23)+.0037*a+.002*b+.0015*c
@@ -33,7 +33,7 @@ def wrasse(x,y,up,scale,a,b,c):
     hook=ramp(.003,.187,upper)*ramp(.617,.292,upper)*ramp(.489,.883,barb+.677*a+.401*b)
     dorsal=ramp(.493,.711,up+.18*barb+.062*b+.053*a)
     stripe=np.maximum.reduce([lines,hook,dorsal])*stops
-    hue=paint(hue,paint(pigment,(.224,.042,.108),dorsal),stripe)
+    hue=paint(hue,paint(pigment,(.224,.056,.166),dorsal),stripe)
     hue=paint(hue,(.065,.316,.226),ramp(.063,.143,x)*ramp(.279,.18,x)*.743)
     throat=ramp(.18,.297,x)*ramp(.047,-.061,y)
     hue=paint(hue,(.039,.342,.381),throat)
@@ -46,7 +46,19 @@ def wrasse(x,y,up,scale,a,b,c):
     spots=ramp(.29,.531,c+.269*b)*ripple*throat
     hue=paint(hue,(.099,.489,.471),.548*spots)
     hue=paint(hue,(.037,.108,.163),.576*orbit)
-    return hue
+    # Thinner pigment along the jaw, a dark orbital recess, and
+    # irregular short blue striae radiating out from the gill cover.
+    fan=np.arctan2(y-.084,x-.379)
+    radius=np.hypot(y-.084,x-.379)
+    arc=ramp(.294,.137,radius)*ramp(.051,.116,radius)
+    seam=ramp(-.11,-.048,y)*ramp(.073,.02,y)
+    broken=ramp(.038,.328,c+.37*b+.12*a)
+    brush=ramp(.59,.966,np.sin(41*fan-39*radius+.68*b+.52*c))
+    hue=paint(hue,(.119,.497,.421),arc*brush*seam*(.107+.571*broken))
+    cheek=ramp(.175,.226,x)*ramp(.454,.336,x)*ramp(.027,-.091,y)
+    hue=paint(hue,(.021,.408,.381),cheek*(.209+.098*b))
+    lip=ramp(.028,.006,abs(y+.041-.516*(x-.401)))*ramp(.392,.453,x)
+    return paint(hue,(.122,.334,.329),lip*.66)
 
 
 def initial(x,y,up,scale,a,b,c):
@@ -121,8 +133,21 @@ def pigment(body,lod):
     contour=.249+.263*np.sin(u*5.15-.66)-.032*np.cos(11*u)+.024*b
     canal=np.exp(-2147*(up-contour)**2)*ramp(-.114,.866,np.cos(TAU*span))
     hue*=(1.+.241*grain+.182*a+.123*b+layer*(.172*glint+.112*roll-.285*edge-.275*canal))[:,:,None]
-    relief=.053*grain+.035*b+.029*c+layer*(.079*roll+.047*glint-.089*edge-.064*canal+.046*ds)
+    # Limit the visible relief to the overlapping edge. On a wrasse the
+    # little scales are buried beneath a continuous layer of mucus.
+    if not body.small:
+        head=ramp(.718,.862,u)
+        feather=np.exp(-11*dt**2-69*(line+.07+.224*dt)**2)
+        hue*=1.+(.47*layer*feather*(.46+.413*a+b+.43*c)+.296*head*grain)[:,:,None]
+        tint=ramp(.172,.336,x)*ramp(.487,.362,x)
+        pore=grain*.15+tint*(.037*b+.16*c)
+        relief=.011*grain+.014*b+.017*c+.174*pore
+        relief+=layer*(.026*roll+.026*glint-.026*edge-.035*canal+.013*ds)
+    else:
+        facet=np.exp(-4.1*dt**2-78*(line+.092+.241*dt)**2)
+        hue=paint(hue,(.145,.782,.613),layer*facet*ramp(-.457,.518,up)*.734)
+        relief=.041*grain+.021*b+.022*c+layer*(.072*facet+.033*glint-.059*edge-.055*canal+.023*ds)
     normal=np.round(normal_map(relief,n/479)*128)/128
     hue=np.round(np.sqrt(np.maximum(0.,hue))*127)**2/16129
     return surface('m73' if body.small else 'm72',image('t00',hue,False),
-                   .246 if body.small else .104,.383,image('t01',normal),.813)
+                   .246 if body.small else .104,.462,image('t01',normal),.813)

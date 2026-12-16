@@ -27,7 +27,7 @@ function paired(mesh:Mesh,lod:number,small:boolean,tint:Color,light:()=>number) 
       const angle=(small?.377:.469)-(small?.739:.593)*u
       return vec((small?.281:.155)-.023*u-span*Math.cos(angle),
         -.011-.044*u+span*Math.sin(angle),side*((small?.071:.079)+.418*span))
-    },tint,Mat.fin,{light})
+    },(u,v)=>blend(tint,small?[.142,.518,.424]:[.084,.36,.316],.81-.32*v+.11*u),Mat.fin,{light})
     const x=small?.418:.327,y=small?.029:.062,r=small?.0282:.0147,z=small?.046:.065
     const iris:Color=small?[.106,.488,.542]:[.562,.418,.146]
     oval(mesh,vec(x,y,z*side),vec(r,r,.008),iris,Mat.eye,lod?6:9,{light})
@@ -38,7 +38,7 @@ function paired(mesh:Mesh,lod:number,small:boolean,tint:Color,light:()=>number) 
 // Continue the same authored spine and spread into the instanced shoal.
 export function lagoon(lod:number,kind:Fish,initial=false) {
   const mesh=new Mesh(),small=kind==='chromis'
-  const light=()=>small?13:12
+  const light=()=>small?13:initial?14:12
   const {back,flank,belly}=bodies[kind]
   const fin:Color=initial?[.118,.287,.188]:bodies[kind].fin
   const section=profile(small?chromis:wrasse)

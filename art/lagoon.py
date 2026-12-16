@@ -84,9 +84,9 @@ def head(g,b,i,s):
     center=b.flank(x,y,s)
     center.z+=.001*s
     axis=Vector((.544 if b.small else .258,.153,s)).normalized()
-    ocular(g,center,axis,r,(.096,.755,.838) if b.small else (.824,.562,.142),
-           (.009,.031,.064),(.048,.241,.296) if b.small else (.252,.153,.069),
-           1.304 if b.small else .993)
+    ocular(g,center,axis,r,(.096,.755,.838) if b.small else (.851,.627,.224),
+           (.009,.031,.064),(.048,.241,.296) if b.small else (.094,.261,.228),
+           1.304 if b.small else 1.073)
     if g.lod==2:
         return
     # An arched supraorbital ridge fades back into the forehead.
@@ -122,13 +122,13 @@ def head(g,b,i,s):
 
 def muzzle(g,b):
     small=b.small
-    pink=(.459,.325,.274) if small else (.239,.081,.079)
-    blue=(.184,.461,.501) if small else (.054,.301,.327)
-    bottom=(.393,.498,.406) if small else (.041,.305,.317)
+    pink=(.459,.325,.274) if small else (.093,.221,.237)
+    blue=(.184,.461,.501) if small else (.041,.271,.285)
+    bottom=(.393,.498,.406) if small else (.031,.344,.317)
     upper=.035 if small else .009
     reach=.049 if small else .098
     deep=.034 if small else .054
-    thickness=.0034 if small else .0063
+    thickness=.0034 if small else .0051
     def lip(u):
         q=2*u-1
         x=.496-reach*q*q
