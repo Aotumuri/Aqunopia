@@ -7,22 +7,37 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from form import Form, Y, TAU, begin
 from colony import fuse, publish
-from axes import Axes, radial
+from axes import radial
+from antlers import Antlers
+from calyx import rosettes
 from shingles import cortex, radial_skin
 
 
 def thicket(seed):
     rng=Random(seed)
     u=rng.uniform
-    axes=Axes(Form())
+    axes=Antlers(Form())
+    buds=Random(seed+203)
     current=radial(1.36)
-    axes.g.revolve((0,0,0),Y,[(.107,-.116),(.141,-.049),(.128,.032),(.062,.099)],0)
+    axes.g.revolve((0,0,0),Y,[(.108,-.094),(.128,-.044),(.097,.018),(.014,.056)],0)
 
     def sprig(p,d,reach,width,a):
-        q=p+d.normalized()*reach
+        direction=d.normalized()
+        q=p+direction*reach*buds.uniform(.751,1.234)
         if any((other-q).length<.043 for other in axes.tips):
             return
-        axes.crown(p,q,width,.272,a,reach/.0126)
+        width*=buds.uniform(.736,1.07)
+        axes.shoot(p,q,width,a,buds)
+        if reach<.113 or width<.009 or buds.random()>.64:
+            return
+        # A radial bud sometimes becomes a new terminal. Its parent
+        # continues to extend while the short branch turns obliquely.
+        start=p.lerp(q,buds.uniform(.24,.657))
+        side=a+buds.choice((-1,1))*buds.uniform(.773,2.19)
+        out=direction*.803+radial(side)+Y*buds.uniform(.083,.815)
+        end=start+out.normalized()*reach*buds.uniform(.28,.61)
+        if all((end-k).length>.029 for k in axes.tips):
+            axes.shoot(start,end,width*buds.uniform(.561,.831),side,buds)
 
     def elbow(p,a,d,length,width):
         # Horizontal arms turn abruptly into new growth after each fork.
@@ -46,8 +61,8 @@ def thicket(seed):
         run=radial(a,reach)+Y*rise+current*u(.009,.068)
         q=p+run
         mid=p+run*.431+radial(a+1.571,u(-.05,.053))-Y*.02
-        r=u(.024,.037)
-        axes.support([p,mid,q],[1.317*r,1.04*r,.823*r],16)
+        r=u(.018,.031)
+        axes.support([p,mid,q],[1.263*r,.976*r,.795*r],16)
         elbow(q,a,run.normalized()+Y*u(.02,.818),u(.118,.198),r*.805)
         wing=rng.choice((-1,1))
         for k in range(rng.choice((1,2,2,3))):
@@ -60,12 +75,21 @@ def thicket(seed):
             sprig(mid,radial(a+1.43)+Y*u(.57,1.22),u(.09,.174),r*.537,a)
 
     for j in range(12):
-        angle=TAU*j/12+u(-.193,.193)
-        foot=radial(angle,u(.021,.079))-Y*u(.016,.067)
-        if j%4==1:
-            limb(foot,angle,u(.076,.141),u(.243,.358))
+        angle=TAU*j/12+u(-.297,.297)
+        foot=radial(angle,u(.019,.073))-Y*u(.009,.043)
+        if j%4==1 or j==8:
+            limb(foot,angle,u(.051,.183),u(.241,.363))
         else:
-            limb(foot,angle,u(.197,.29),u(.095,.206))
+            limb(foot,angle,u(.161,.297),u(.088,.227))
+    # Sinuous lower stems can be partly buried. New growth along
+    # an old recumbent stem is usually clustered at the exposed end.
+    for j in range(3):
+        a=1.6+1.79*j
+        p=radial(a,.036)+Y*.011
+        q=radial(a,u(.098,.137))+Y*u(.052,.095)
+        v=radial(a+u(-.68,.49),u(.079,.211))+Y*u(.144,.238)
+        axes.support([p,q,v],[.028,.018,.015])
+        elbow(v,a,(v-q).normalized()+Y*.314,u(.12,.186),.018)
     print('LOD terminal count',len(axes.tips),'skeleton axes',len(axes.axes),flush=True)
     return axes
 
@@ -74,6 +98,6 @@ if __name__=='__main__':
     begin()
     args=sys.argv[sys.argv.index('--')+1:]
     axes=thicket(int(args[1]) if len(args)>1 else 4982)
-    obj=fuse(axes.g,.00251)
+    obj=fuse(axes.g,.00194)
     publish(obj,args[0],'acropora',radial_skin,cortex(axes,'fork'),
-            [63000,11900,2280],14.,unwrap=axes.unwrap)
+            [96300,15330,2560],21.,decorate=rosettes(axes,args[0]),unwrap=axes.unwrap)

@@ -44,7 +44,7 @@ function stream(g,b,start,id,stride) {
   return bytes
 }
 
-function crownBounds(g,b,start,attributes,radius,scale,add) {
+function crownBounds(g,b,start,attributes,radius,scale,add,fan) {
   const xyz=stream(g,b,start,attributes.TRANSLATION,12)
   const sizes=stream(g,b,start,attributes.SCALE,12)
   for(let i=0;i<xyz.length;i+=12) {
@@ -54,7 +54,7 @@ function crownBounds(g,b,start,attributes,radius,scale,add) {
     // A box around the full rotating crown contains every orientation,
     // including tentacle motion. Take both extrema of the branch bend.
     const r=radius*k+.00001
-    const spread=r+.089*Math.max(0,y+r)**2
+    const spread=fan?r+.089*Math.max(0,y+r)**2:r
     for(const u of [x-r,x+r]) for(const v of [y-r,y+r])
       add(u*scale[0],v*scale[1],z*scale[2],spread*scale[2])
   }
@@ -68,7 +68,7 @@ export function sculpture(id,add) {
     const {scale}=node
     const sites=node.extensions?.EXT_mesh_gpu_instancing?.attributes
     assert(scale && !node.rotation && !node.translation && !node.matrix && !node.children)
-    assert(sites ? id===20 || id===21 : node.mesh===0)
+    assert(sites ? id===10 || id===20 || id===21 : node.mesh===0)
     for(const part of g.meshes[node.mesh].primitives) {
       const attr=part.attributes.POSITION,a=g.accessors[attr]
       assert(a.normalized && a.componentType===5122 && a.type==='VEC3')
@@ -82,7 +82,7 @@ export function sculpture(id,add) {
           add(x*scale[0],y*scale[1],z*scale[2],flex)
         }
       }
-      if(sites) crownBounds(g,b,start,sites,radius,scale,add)
+      if(sites) crownBounds(g,b,start,sites,radius,scale,add,id!==10)
     }
   }
 }

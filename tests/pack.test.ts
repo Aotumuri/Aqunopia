@@ -209,9 +209,11 @@ test('instance translations stay in metres when quantizing a template',async()=>
   assert.throws(()=>validateGlb(altered))
   const template=Buffer.from(bytes)
   const source=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))
-  source.materials=[{name:'m71'}]
-  template.write(JSON.stringify(source).padEnd(bytes.readUInt32LE(12)),20)
-  await assert.rejects(pack(template),/Missing placement/)
+  for(const name of ['m71','m76']){
+    source.materials=[{name}]
+    template.write(JSON.stringify(source).padEnd(bytes.readUInt32LE(12)),20)
+    await assert.rejects(pack(template),/Missing placement/)
+  }
   await assert.rejects(pack(bytes,false,{g01:[]}))
   await assert.rejects(pack(bytes,false,{g01:[[0,0,0,-.1,0,0,0,1]]}))
   await assert.rejects(pack(bytes,false,{g01:[[0,0,0,.1,0,0,0,0]]}))

@@ -290,7 +290,7 @@ export async function pack(data,compact=false,sites) {
   applyScale(g,scale,uv)
   if(sites!==undefined) attachSites(g,sites,scale,sink.encode)
   for(const node of g.nodes){
-    if(g.meshes[node.mesh]?.primitives.some(p=>g.materials[p.material].name==='m71'))
+    if(g.meshes[node.mesh]?.primitives.some(p=>['m71','m76'].includes(g.materials[p.material].name)))
       assert(node.extensions?.[instancing],'Missing placement data for crown template')
   }
   return {...sink.finish(source.view),errors}

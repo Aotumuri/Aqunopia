@@ -631,3 +631,11 @@ and sand. Consulted on 2026-12-16. The photographs and text are
 reference only. No third-party data from them is redistributed.
 The substrate, its eroded ledges, growth and relief use original geometry
 and the surface materials already credited here.
+
+The [NMITA staghorn description](https://nmita.rsmas.miami.edu/idkeycorals/Acroporacervicornis2.htm),
+the [UF/IFAS field guide, figures 3 and 4](https://ask.ifas.ufl.edu/publication/FA210/pdf#page=3)
+and [H. S. Pratt's invertebrate manual, Acropora](https://upload.wikimedia.org/wikipedia/commons/9/9b/A_manual_of_the_common_invertebrate_animals%2C_exclusive_of_insects_%28IA_manualofcommonin1923prat%29.pdf#page=166)
+were consulted on 2026-12-16 for branch growth, lateral openings and
+polyp anatomy. Spacing, pigmentation and life stages are an original
+interpretation. Reference only. No text, photographs or other assets
+from these sources are distributed.

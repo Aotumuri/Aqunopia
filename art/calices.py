@@ -88,19 +88,23 @@ def polyps(shoots,folder):
                 kind,row=result
                 groups.setdefault(kind,[]).append(row)
         bm.free()
-        material=surface('m71',(1.,1.,1.),0.,.586)
-        objects=[template(kind,material) for kind in sorted(groups)]
-        records={obj.name:groups[int(obj.name[-1])] for obj in objects}
-        path=Path(folder)/('lacewing-'+str(lod)+'.json')
-        path.write_text(json.dumps(records,separators=(',',':')))
         print('LOD crowns',lod,len(sites),{k:len(v) for k,v in groups.items()},flush=True)
-
-        def release():
-            for obj in objects:
-                geometry=obj.data
-                bpy.data.objects.remove(obj,do_unlink=True)
-                bpy.data.meshes.remove(geometry)
-            bpy.data.materials.remove(material)
-
-        return release
+        path=Path(folder)/('lacewing-'+str(lod)+'.json')
+        return cluster(groups,template,'m71',path)
     return cover
+
+
+def cluster(groups,template,material_id,path):
+    material=surface(material_id,(1.,1.,1.),0.,.586)
+    objects=[template(kind,material) for kind in sorted(groups)]
+    records={obj.name:groups[int(obj.name[-1])] for obj in objects}
+    path.write_text(json.dumps(records,separators=(',',':')))
+
+    def release():
+        for obj in objects:
+            geometry=obj.data
+            bpy.data.objects.remove(obj,do_unlink=True)
+            bpy.data.meshes.remove(geometry)
+        bpy.data.materials.remove(material)
+
+    return release

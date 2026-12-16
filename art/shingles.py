@@ -45,18 +45,18 @@ def cortex(axes,kind):
     pigment={
         'table':((.424,.211,.161),(.951,.722,.661),.027),
         'digits':((.193,.154,.312),(.704,.728,.938),.047),
-        'fork':((.414,.227,.092),(.941,.767,.574),.084),
+        'fork':((.481,.302,.055),(.976,.856,.57),.047),
     }
     base,tip,span=pigment[kind]
     def color(p,n,exposure):
         distance=tips.find(p)[2]
         young=math.exp(-(distance/span)**2)
-        hole=math.exp(-(pores.find(p)[2]/(.091*span))**2)
+        hole=math.exp(-(pores.find(p)[2]/((.044 if kind=='fork' else .091)*span))**2)
         h=max(0,min(1,(p.z-.015)*3.8))
         mottled=.7*math.sin(24*p.x+50*p.z)+.46*math.cos(39*p.y-13*p.x)
         bloom=.61+.23*math.sin(14*p.x-11*p.y+1.87*math.sin(13*p.z))+.13*mottled
         k=(.133+.897*exposure**.711)*(.693+.274*h+.114*mottled)*(1.-.86*hole)
-        live=young*(.662+.486*bloom)
+        live=young*(.638+.431*bloom) if kind=='fork' else young*(.662+.486*bloom)
         age=min(.91,(1-h)**1.213*.812*(1.+.11*mottled))
         return tuple(k*((1-age)*((1-live)*b+live*t)+age*rock)
                      for b,t,rock in zip(base,tip,(.19,.151,.09)))
