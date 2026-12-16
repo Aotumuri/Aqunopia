@@ -1,3 +1,4 @@
+import { Bedforms } from './bedding.ts'
 import { dot, sub, vec, type Vec } from '../core/math.ts'
 import { TILE, type Bed } from '../world/ocean.ts'
 import { generate, type TileRequest, type Result } from '../world/baker.ts'
@@ -37,6 +38,7 @@ export function tilePlan(eye: Vec,forward: Vec,reach: number) {
 
 export class TerrainStream {
   entries = new Map<string,Entry>()
+  readonly bedforms=new Bedforms()
   seed: number
   bed: Bed
   r: Renderer
@@ -115,7 +117,7 @@ export class TerrainStream {
     }
   }
 
-  draw() {
+  draw(shallows=false) {
     const { eye,forward,reach } = this.r
     if (Math.hypot(eye.x-this.mark.x,eye.z-this.mark.z)>5 ||
         (this.mark.y> -117)!==(eye.y> -117) || this.range !== reach || dot(this.heading,forward)<.74) this.plan()
@@ -135,6 +137,8 @@ export class TerrainStream {
       while (this.queue.length && performance.now()<deadline)
         this.accept(generate(this.seed,this.bed,this.queue.shift()!))
     }
+    if(shallows) this.bedforms.draw(this.r,this.seed,this.bed)
+    else if(this.bedforms.patches.size) this.bedforms.dispose()
     // Tighten the forward bound for tiles immediately behind the camera.
     // Their horizontal bounding circles overlap at the four-tile junction.
     const horizontal = TILE*.5*(Math.abs(forward.x)+Math.abs(forward.z))
@@ -148,6 +152,7 @@ export class TerrainStream {
   }
 
   dispose() {
+    this.bedforms.dispose()
     this.worker?.terminate()
     for (const entry of this.entries.values()) {
       entry.ice?.dispose()

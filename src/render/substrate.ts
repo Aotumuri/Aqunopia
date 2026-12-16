@@ -1,8 +1,10 @@
+import { ridges } from './bedforms.ts'
 import { coastalRock, rubble } from './coast.ts'
 
 // Slopes, erosion and plants share world coordinates with the bed.
 // Each spatial frequency closes at the floating-origin seam.
 export const substrate=`
+${ridges}
 ${coastalRock}
 ${rubble}
 uniform int uStems;
@@ -116,29 +118,28 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   vec4 c=strata(p*cycles(2.387)+.032*b.ggr,weights);
   float rock=vMat==1?1.:smoothstep(.43,.82,vUv.y+.22*vUv.x+.56*a.g+.19*b.r-.193);
 
-  // Crossing pulses of bedload. Let the trailing fronts break into
-  // shorter ridges, and fall away on the shoulders of the channel.
-  float shear=p.x*wave(3.2)-p.z*wave(2.78)+.83*sin(p.x*wave(1.73)+a.g*4.);
-  float phase=p.x*wave(10.14)+p.z*wave(24.52)+.93*sin(shear)+6.3*a.g+1.41*b.r;
-  float counter=p.x*wave(-4.86)+p.z*wave(32.15)+8.12*a.r+.63*b.g;
-  float direction=smoothstep(.49,.715,a.g*.71+b.r*.29+.105*sin(shear));
-  float swell=sin(phase)+.23*sin(2.*phase-1.18);
-  float oblique=sin(counter)+.126*sin(2.*counter-.93);
-  float ripple=mix(swell,oblique,direction);
-  float bedload=smoothstep(.364,.696,a.g*.38+a.r*.62);
-  float fine=1.-smoothstep(.32,2.58,max(fwidth(phase),fwidth(counter)));
+  // As a crest projects below a pixel, fade the short waves first.
+  vec3 trains=waveTrains(p.xz);
+  float ripple=waveform(trains);
+  vec2 footprint=fwidth(trains.xy);
+  float fine=1.-smoothstep(.48,2.65,max(footprint.x,footprint.y));
+  float rake=reliefWeight(n.y,vUv.y,depth-vPoint.y);
+  float bedload=smoothstep(.33,.72,a.g*.38+a.r*.62);
   float settled=smoothstep(47.,192.,depth);
-  float sorted=fine*(1.-.912*fragmentsAt(a,b,c)*(1.-smoothstep(13.,29.,length(vPoint))));
-  float ridge=.0022+.0064*bedload;
-  float trough=smoothstep(.16,.69,.52*b.g+.48*a.r);
-  float rake=smoothstep(.631,.944,n.y)*(.21+.79*trough);
-  float dunes=sorted*ridge*ripple*rake*(1.-.79*settled);
+  float sorted=fine*(.32+.68*rake)*(1.-.912*fragmentsAt(a,b,c)*(1.-smoothstep(13.,29.,length(vPoint))));
+  float ridge=mix(.006,.0137,bedload);
+  float dunes=sorted*ridge*ripple*smoothstep(.604,.89,n.y)*(1.-.79*settled);
+  float lee=sorted*rake*clamp(.39-.59*ripple,-.17,1.);
   float fragments=smoothstep(.57,.83,c.r+.35*(b.g-.5));
   float shell=smoothstep(.53,.86,c.g+.38*(c.a-.5));
   float fines=clamp(.809+.12*b.a+.121*c.a+.094*b.r,.78,1.19);
   vec3 sand=mix(vec3(1.07,.89,.705),vec3(1.018,.982,.851),a.r+.135*c.g);
   sand*=fines*(.814+.132*b.g+.085*c.r+.087*bedload-.12*fragments+.021*ripple*sorted*rake);
   sand+=vec3(.12,.074,.044)*shell;
+  float high=smoothstep(.51,1.1,ripple)*rake*sorted;
+  float troughline=smoothstep(.39,.912,lee+.471*(c.g-.5));
+  sand=mix(sand,vec3(.563,.548,.437),troughline*.214);
+  sand*=1.+.054*high-.061*lee-.092*rake;
   // At depth quiet water leaves fines, detritus and isolated grains
   // on top of the coarser mobile bed.
   float openBed=smoothstep(.286,.751,a.g*.63+b.r*.37);
@@ -182,7 +183,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
     float shore=smoothstep(.06,.519,uZone.w)*(1.-smoothstep(34.,44.,depth));
     color=weathered(p,weights,n,gloss,color,cycles(1.37),shore*rock*.863);
   }
-  if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock);
+  if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock,lee);
   return scree(p,color,n,gloss,a,b,c,rock)*(1.-min(.88,root.y));
 }
 `

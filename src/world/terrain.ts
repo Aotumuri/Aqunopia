@@ -13,11 +13,11 @@ const sand: Color = [.93,.875,.71]
 
 // A one-sample halo makes normals agree across independently produced tiles.
 // Mesh x,z are local. The vertical datum remains absolute until draw submission.
-export function terrain(seed: number, bed: Bed, tx: number, tz: number, lod: number): Terrain {
+export function terrain(seed: number, bed: Bed, tx: number, tz: number, lod: number, span=TILE): Terrain {
   const step = STEP * (1 << lod)
-  const n = TILE / step, stride = n + 3, side = n+1
+  const n = span / step, stride = n + 3, side = n+1
   const samples = new Float32Array(stride * stride)
-  const ox = tx*TILE, oz = tz*TILE
+  const ox = tx*span, oz = tz*span
   for (let z = -1; z <= n+1; z++) for (let x = -1; x <= n+1; x++)
     samples[(z+1)*stride+x+1] = bed(ox + x*step,oz + z*step)
 

@@ -107,7 +107,7 @@ export class Stage {
   buffer(data,instanced) {
     const mesh=buffer(data,instanced,this.material[data.school?2:+instanced],delta=>{this.bytes+=delta})
     mesh.object.customDepthMaterial=this.shadows.depth[+instanced]
-    mesh.object.castShadow=true
+    mesh.object.castShadow=data.castShadow!==false
     return mesh
   }
 

@@ -10,6 +10,7 @@ export const Mat = {
 } as const
 
 export interface Geometry {
+  castShadow?: boolean
   school?: boolean
   vertices: Float32Array
   indices: Uint32Array

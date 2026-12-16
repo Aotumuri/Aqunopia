@@ -1,3 +1,4 @@
+import { ridges } from './bedforms.ts'
 import { shoalLight } from './shoal.ts'
 import { fanCurrent } from './gorgonian.ts'
 import { sway, blade } from './grass.ts'
@@ -26,6 +27,7 @@ out vec3 vPoint, vNormal, vColor, vHaze;
 out vec3 vUv;
 flat out int vMat;
 ${fanCurrent}
+${ridges}
 
 vec3 place(vec3 p, vec2 a, vec2 b) {
   vec3 q = vec3(b.x*p.x-b.y*p.y,b.y*p.x+b.x*p.y,p.z);
@@ -184,6 +186,16 @@ void main() {
     }
   }
   p += modelMatrix[3].xyz;
+  // Each fine vertex sits on the exact substrate diagonal. Only the
+  // thin upper layer of loose grains can rise above the firm surface.
+  if(!uInstanced && mat==0 && flex.x>.5) {
+    float weight=reliefWeight(n.y,info.z,depth-p.y)*(1.-smoothstep(2.13,3.94,length(p)));
+    if(weight>0.) {
+      vec3 field=waveTrains(p.xz+uEye.xz);
+      p.y+=weight*(.013+.0118*waveform(field));
+    }
+  }
+
 #if defined(OCCLUDER) || defined(REFLECTION)
   vPoint=p;
   vNormal=n;

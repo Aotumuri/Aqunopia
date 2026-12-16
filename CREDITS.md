@@ -602,3 +602,13 @@ see [reef fish fast starts](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068342/)
 and [wave motion and escape performance](https://doi.org/10.1242/jeb.234351).
 Reference only. The simulated burst includes subsequent propulsion.
 No measurements or third-party files were imported.
+
+## Shallow channels
+
+The [NOAA field guide, figure 19](https://repository.library.noaa.gov/view/noaa/9061/noaa_9061_DS1.pdf#page=26)
+and [reef rubble deposits](https://www.mdpi.com/2072-4292/5/1/1)
+were consulted on 2026-12-16 for channel profiles, sand ripples and
+deposition. The bright channel and darker flanks are qualitative
+references. No photographs, traces, text or samples are included.
+The wave fields and mesh subdivision are original. The two shared
+sand maps remain the CC0 Coast Sand 04 pair credited above.
