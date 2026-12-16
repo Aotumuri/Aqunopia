@@ -802,3 +802,9 @@ The Corning Museum of Glass [lehr entry](https://allaboutglass.cmog.org/definiti
 and the City of Alexandria's [Virginia Glass Company site report, volume 1](https://media.alexandriava.gov/docs-archives/historic/info/archaeology/sitereportpfanstiehlvirginiaglasscoax181.pdf)
 informed the distinction between controlled heat treatment and later
 inspection. Treat both as rights reserved. No text, plan or image was imported.
+
+The National Geodetic Survey's [Bilby tower history](https://geodesy.noaa.gov/INFO/history/bilby-tower.shtml)
+and the National Park Service's [Old Point Loma lantern room](https://www.nps.gov/places/old-point-loma-lighthouse-watch-room-and-lantern-room.htm)
+informed studies of independent instrument supports and maintenance
+access. Treat the sources as rights reserved. No text, plan or image
+was imported.
