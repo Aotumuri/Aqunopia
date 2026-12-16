@@ -31,32 +31,38 @@ def lamina(lod,seed):
     v/=h
     a,b,c,d,e=[field(h,m,seed+m)[:,:w] for m in (9,37,97,317,h)]
     edge=abs(u-.5)*2.
-    # Long channels and shallow saddles alternating down the blade.
-    # Interrupt the ridges with crooked transverse folds and allow
-    # them to converge as they approach a lifted margin.
-    axis=u+.039*np.sin(21.*v+.7*a+3.782*u)+.05*(a-.5)
-    fold=17.4*axis+1.36*b+.493*c+.11*d+1.43*np.sin(4.*u+7.*v)
-    furrow=.5+.5*np.cos(6.2832*fold)
-    steps=67.*v+1.68*a+.653*b+.263*c+.133*d+.213*furrow+1.73*edge**2
-    saddle=.5+.5*np.cos(6.2832*steps)
-    tight=ramp(.213,.72,.57*a+.31*b+.12*c)
-    paths=ramp(.103,.371,v)*ramp(.981,.68,v)
-    corrugation=(.21+.79*tight)*(.59*furrow**1.386+.372*saddle+.056*furrow*saddle)
-    foldline=ramp(.648,.977,furrow)*ramp(.27,.637,.67*b+.33*c)
-    fringe=ramp(.938,.994,edge+.014*(c-.5))
-    cap=ramp(.838,.03,edge)*ramp(.31,.11,v)
-    scar=ramp(.68,.826,.391*c+.19*b+.246*d+.173*e)
-    damage=ramp(.481,.932,v)*ramp(.49,.81,.47*a+.236*b+.211*c+.083*d)
-    stain=ramp(.17,.738,.528*a+.219*b+.137*c+.116*d)
-    pigment=paint((.078,.047,.009),(.257,.217,.058),stain)
-    pigment=paint(pigment,(.376,.289,.063),cap*.413)
-    pigment=paint(pigment,(.107,.033,.006),damage*.823)
-    pigment=paint(pigment,(.442,.382,.158),scar*.671)
-    pigment*=(1.296-.862*corrugation+.121*foldline+.067*e-.131*c)[:,:,None]
-    pigment=paint(pigment,(.612,.52,.154),fringe*.734)
-    relief=.103*a+.041*b+.018*c+.012*d+.004*e-.087*scar
-    relief+=(.648+.352*paths)*(.314*corrugation+.04*foldline)+.064*fringe
-    return tissue(lod,'m06',0,pigment,normal_map(relief,3.43),.414,.934)
+    # Long folds split as one side stretches faster than the other.
+    # Blend nearby frequencies in phase, so a ridge can die or divide.
+    # Keep transverse saddles short and far below the main ridges.
+    tau=np.float32(2.*np.pi)
+    wind=.024*np.sin(9.6*v+1.1*a+4.13*u)+.058*(a-.5)
+    station=u+wind+.037*(b-.5)+.009*(c-.5)
+    station+=.012*np.sin(tau*(13.1*v+1.299*a+.123*b+.482*u))
+    station+=.006*np.sin(tau*(28.*v+.628*b+2.62*u))
+    axis=15.4*station+.062*d+1.31*np.sin(5.*u+5.74*v)
+    fellow=19.9*station-.139*c+1.759*np.sin(4.8*u-4.19*v+.311*a)
+    soft=ramp(.303,.661,.491*a+.342*b+.167*c)
+    wave=np.cos(tau*axis)*(1.-soft)+np.cos(tau*fellow)*soft
+    furrow=.5+.5*wave
+    channels=furrow**1.43
+    saddle=ramp(.704,.941,.61*b+.283*c+.107*d)
+    pocket=.5+.5*np.cos(tau*(43.*v+.942*a+.191*b+.183*edge+.141*wave))
+    loose=(.397+.603*ramp(.258,.643,.46*a+.21*b+.33*c))
+    fringe=ramp(.936,.997,edge+.018*(c-.5))
+    cap=ramp(.871,.094,edge)*ramp(.417,.077,v)
+    scar=ramp(.689,.817,.426*c+.187*b+.253*d+.134*e)
+    damage=ramp(.442,.941,v)*ramp(.493,.819,.49*a+.279*b+.192*c+.039*d)
+    stain=ramp(.153,.762,.456*a+.334*b+.133*c+.077*d)
+    pigment=paint((.091,.072,.012),(.239,.206,.052),stain)
+    pigment=paint(pigment,(.322,.276,.05),cap*.361)
+    pigment=paint(pigment,(.103,.034,.009),damage*.817)
+    pigment=paint(pigment,(.472,.372,.119),scar*.54)
+    pigment*=(1.069-.198*loose*channels-.129*saddle*pocket+.051*e-.064*c)[:,:,None]
+    pigment=paint(pigment,(.621,.659,.371),fringe*.646)
+    thin=ramp(.062,.259,v)*ramp(.974,.667,v)
+    relief=.176*a+.051*b+.012*c+.005*d+.003*e-.095*scar
+    relief+=(.471+.529*thin)*loose*(.279*channels+.194*saddle*pocket)+.048*fringe
+    return tissue(lod,'m06',0,pigment,normal_map(relief,3.43),.458,.937)
 
 
 def stem(lod,seed):

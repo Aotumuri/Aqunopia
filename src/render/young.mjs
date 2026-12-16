@@ -6,7 +6,7 @@ import { succession } from './succession.mjs'
 // and wrinkles load. Keep the lit and transmitted sides on the normal
 // underwater shader. The first three surfaces belong to the holdfast.
 const root=[['m06',.393,.128,.111,.024],['m07',.437,.301,.162,.055],['m08',.748,.113,.086,.072]]
-const beds=[['m06',.414,.209,.166,.039],['m07',.361,.283,.164,.028]]
+const beds=[['m06',.458,.194,.166,.043],['m07',.361,.283,.164,.028]]
 const solitary=[['m61',.393,.128,.111,.024],['m62',.325,.411,.324,.047]]
 
 function unpack(source,count,type,dim,stride=dim,index=false) {
