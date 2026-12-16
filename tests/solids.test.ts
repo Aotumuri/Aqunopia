@@ -114,3 +114,27 @@ test('a slanting seam permits forward motion without exceeding the requested ste
     release()
   }
 })
+
+test('early exits preserve the nearest surface in either order, including inside and at ties',()=>{
+  const solids=[
+    beam(vec(-1,0,0),vec(1,0,0),.47),
+    facet(vec(-1,-.25,-1),vec(.4,.32,1),vec(1,.23,-1)),
+    beam(vec(0,0,0),vec(.34,-.8,.4),.47),
+    beam(vec(.72,.7,-.22),vec(.72,.7,-.22),.285),
+    facet(vec(.1,-1,.15),vec(.1,1,.15),vec(.1,-1,-.21)),
+    facet(vec(),vec(),vec()),
+  ]
+  const field=new Obstacles()
+  for(const items of [solids,[...solids].reverse()]) {
+    const release=field.include(items)
+    for(let i=0;i<1100;i++) {
+      const radius=i%11===0?3.4:2,host=i%5===0?items[i%items.length].p:undefined
+      const q=i<40?vec(0,.47+(i-20)*Number.EPSILON,0):
+        vec(1.85*Math.sin(i),1.89*Math.cos(.71*i),1.8*Math.sin(i*5.36))
+      const full=items.filter(s=>s.p!==host).map(s=>separation(s,q))
+      assert.equal(field.clearance(q,radius,host),Math.min(radius,...full))
+    }
+    release()
+    assert.equal(field.bins.size,0)
+  }
+})

@@ -37,11 +37,11 @@ function edgeGap(a:Vec,b:Vec,p:Vec) {
   return dist2(madd(a,ab,k),p)
 }
 
-function faceGap(face: Face,p:Vec) {
+function faceGap(face: Face,p:Vec,limit=2) {
   const {p:a,r:b,q:c,normal:n}=face
   const ap=sub(p,a)
   const gap=Math.abs(dot(n,ap))
-  if(gap>2) return gap
+  if(gap>limit) return gap
   if(dot(n,n)>.99 && dot(cross(sub(b,a),ap),n)>=0 &&
     dot(cross(sub(c,b),sub(p,b)),n)>=0 && dot(cross(sub(a,c),sub(p,c)),n)>=0) return gap
   return Math.sqrt(Math.min(edgeGap(a,b,p),edgeGap(b,c,p),edgeGap(c,a,p)))
@@ -49,14 +49,10 @@ function faceGap(face: Face,p:Vec) {
 
 export function separation(solid: Solid, p: Vec,limit=2) {
   if(solid.form==='face') return faceGap(solid,p)
+  if(solid.form==='beam') return beamGap(p,solid.p,solid.r,solid.c,solid.s,Infinity)
   const {p:o,r,c,s,form} = solid
   const dx = p.x-o.x, y = p.y-o.y, dz = p.z-o.z
   if (solid.form==='hull') return gap(solid,dx,y,dz,limit)
-  if (form === 'beam') {
-    const a = r.x-o.x, b = r.y-o.y, d = r.z-o.z
-    const f = clamp((a*dx+b*y+d*dz)*s)
-    return Math.hypot(dx-a*f,y-b*f,dz-d*f) - c
-  }
   if (form === 'oval') {
     const x2 = (dx/r.x)**2, y2 = (y/r.y)**2, z2 = (dz/r.z)**2
     const k = Math.sqrt(x2+y2+z2)
@@ -113,13 +109,30 @@ class Cluster {
 }
 type Entry=Solid|Cluster
 
+function beamGap(p:Vec,o:Vec,r:Vec,c:number,s:number,best:number) {
+  const dx=p.x-o.x,y=p.y-o.y,dz=p.z-o.z
+  const a=r.x-o.x,b=r.y-o.y,d=r.z-o.z
+  const f=clamp((a*dx+b*y+d*dz)*s)
+  const x=dx-a*f,h=y-b*f,z=dz-d*f,t=best+c
+  // For a running minimum the sphere around the closest point has
+  // radius best + c. Give ties and roundoff to the full norm.
+  if(t<0 || x*x+h*h+z*z>t*t*(1+16*Number.EPSILON)) return best
+  return Math.hypot(x,h,z)-c
+}
+
 function nearest(items:Set<Entry>,p:Vec,best:number,host?:Vec) {
   for(const item of items) {
     if(item.form==='cluster') {
       if(item.outside(p,best)) continue
       for(const child of item.children) if(child.p!==host)
         best=Math.min(best,separation(child,p,Math.min(best,2)))
-    } else if(item.p!==host) best=Math.min(best,separation(item,p,Math.min(best,2)))
+    } else if(item.p!==host) {
+      // Only a face with a closer supporting plane can win this minimum.
+      const limit=Math.min(best,2)
+      const gap=item.form==='face'?faceGap(item,p,limit):
+        item.form==='beam'?beamGap(p,item.p,item.r,item.c,item.s,best):separation(item,p,limit)
+      best=Math.min(best,gap)
+    }
   }
   return best
 }
