@@ -22,7 +22,8 @@ export class Colonies {
   color=new T.Color()
   size=new T.Vector3()
 
-  constructor(root,account,sway,paired=false) {
+  constructor(root,account,sway,paired=false,layered=false) {
+    this.layered=layered
     this.paired=paired
     this.account=account
     this.all=collect(root)
@@ -50,11 +51,11 @@ export class Colonies {
     for(const part of this.parts){
       const {source,layout}=part
       if(sway) part.shadowBounds=featherBounds(part)
-      this.stride+=(paired?80:76)+(layout?.length??0)*4
+      this.stride+=(layered?84:paired?80:76)+(layout?.length??0)*4
       const m=source.material
       if(prepared.has(m)) continue
       prepared.add(m)
-      if(paired) dissolve(m)
+      if(paired) dissolve(m,layered)
       if(sway) this.depth.set(m,flexible(m,sway))
     }
   }
@@ -80,7 +81,8 @@ export class Colonies {
         // A paired batch owns its geometry and tier stream. Release
         // the old VAO and its cut buffer before replacing the stream.
         const old=geometry.getAttribute('tierCut')
-        const cuts=new T.InstancedBufferAttribute(new Float32Array(capacity),1)
+        const size=this.layered?2:1
+        const cuts=new T.InstancedBufferAttribute(new Float32Array(capacity*size),size)
         if(old) {
           cuts.array.set(old.array)
           geometry.dispose()
@@ -112,7 +114,7 @@ export class Colonies {
     this.capacity=capacity
   }
 
-  plant(offset,yaw,size,tint,bank=0,cut=0) {
+  plant(offset,yaw,size,tint,bank=0,cut=0,lens=0) {
     if(this.count===this.capacity) this.resize()
     this.frame.makeRotationY(yaw)
     if(bank) this.frame.multiply(this.transform.makeRotationX(bank))
@@ -121,7 +123,8 @@ export class Colonies {
     for(const {obj,matrix} of this.parts) {
       obj.setMatrixAt(this.count,this.transform.multiplyMatrices(this.frame,matrix))
       obj.setColorAt(this.count,this.color)
-      if(this.paired) obj.geometry.attributes.tierCut.setX(this.count,cut)
+      if(this.layered) obj.geometry.attributes.tierCut.setXY(this.count,cut,lens)
+      else if(this.paired) obj.geometry.attributes.tierCut.setX(this.count,cut)
     }
     this.count++
   }
@@ -143,7 +146,7 @@ export class Colonies {
     // coverage as the camera. Restore reusable rigid depth afterwards.
     if(this.arriving && !this.transition) {
       this.transition=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
-      dissolve(this.transition)
+      dissolve(this.transition,this.layered)
     }
     for(const part of this.parts) {
       const {obj}=part

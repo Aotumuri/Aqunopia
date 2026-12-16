@@ -35,34 +35,38 @@ function standIn(base) {
   return new T.Mesh(geo,mat)
 }
 
+// Start the clock only if the viewer saw this substitute immediately
+// before the stream arrived. Paused and revisited views are settled.
+export function arrival(library,waiting,ready) {
+  if(!ready) {
+    waiting.used=library.frame
+    waiting.shown=library.time
+    waiting.arrived=undefined
+    return 0
+  }
+  if(!waiting || waiting.shown===undefined) return 1
+  if(waiting.arrived===undefined) {
+    const delta=library.time-waiting.shown
+    waiting.arrived=waiting.used===library.frame-1 && delta>0 && delta<=.27 ? library.time:-Infinity
+  }
+  const phase=(library.time-waiting.arrived)/.27
+  if(phase>=0 && phase<1 && library.frame-waiting.used<=1) {
+    waiting.used=library.frame
+    return phase*phase*(3-2*phase)
+  }
+  waiting.shown=undefined
+  return 1
+}
+
 // The fourth slot holds only local geometry. It expires with the usual
 // records and never participates in the choice of a resident GLB.
 export function expose(library,id,ready,offset,yaw,size,tint,pitch) {
   const base=id-id%10
   let waiting=library.records.get(base+3)
-  if(!ready) {
-    waiting??=library.local(base+3,standIn(base))
-    waiting.used=library.frame
-    waiting.shown=library.time
-    waiting.arrived=undefined
-    return library.submit(waiting,offset,yaw,size,tint,pitch,false)
-  }
-  if(waiting && waiting.shown!==undefined) {
-    // A stationary inspection, a clock jump or a return after a missed
-    // frame presents the settled asset immediately.
-    if(waiting.arrived===undefined) {
-      const delta=library.time-waiting.shown
-      waiting.arrived=waiting.used===library.frame-1 && delta>0 && delta<=.27 ? library.time:-Infinity
-    }
-    const phase=(library.time-waiting.arrived)/.27
-    if(phase>=0 && phase<1 && library.frame-waiting.used<=1) {
-      waiting.used=library.frame
-      if(phase===0) return library.submit(waiting,offset,yaw,size,tint,pitch,false)
-      const weight=phase*phase*(3-2*phase)
-      library.submit(waiting,offset,yaw,size,tint,pitch,false,-weight,'arrival')
-      return library.submit(ready,offset,yaw,size,tint,pitch,false,weight,'arrival')
-    }
-    waiting.shown=undefined
-  }
-  return false
+  if(!ready) waiting??=library.local(base+3,standIn(base))
+  const weight=arrival(library,waiting,ready)
+  if(weight===1) return false
+  if(weight===0) return library.submit(waiting,offset,yaw,size,tint,pitch,false)
+  library.submit(waiting,offset,yaw,size,tint,pitch,false,-weight,'arrival')
+  return library.submit(ready,offset,yaw,size,tint,pitch,false,weight,'arrival')
 }

@@ -92,8 +92,7 @@ test('a hidden bush still casts but does not enter the observer list',()=>{
   const eye=vec(0,0,4),records:boolean[]=[]
   const r={eye,canvas:{height:810},sy:.77,visible:()=>true,casts:()=>true,
     assets:{
-      instance:(...args:unknown[])=>{records.push(Boolean(args.at(-1)));return true},
-      budding:()=>{records.push(false);return true},
+      bush:(...args:unknown[])=>{records.push(args[7]===true);return true},
     }} as unknown as Renderer
   const cones=screens([{p:vec(),radius:1}],r)
   assert(hidden(cones,vec(0,0,-1),.17))
@@ -104,7 +103,7 @@ test('a hidden bush still casts but does not enter the observer list',()=>{
   bushes(r,list,1,cones,seen)
   assert.deepEqual(records,[true,false])
   assert.deepEqual(seen,[list[1]])
-  r.assets.budding=()=>false
+  r.assets.bush=()=>false
   seen.length=0
   bushes(r,list,1,cones,seen)
   assert.equal(seen.length,0,'no observation of a pending asset')
@@ -118,14 +117,13 @@ test('both coral growth forms keep their anchor and pose across tier transitions
     const b={support,p:vec(0,-.096,0),center:vec(),yaw:1.39,pitch:.56,size:1,open,color:[1,.93,.84] as const}
     const eye=vec(0,0,1)
     const r={eye,canvas:{height:810},sy:.77,visible:()=>true,
-      assets:{budding:(id:number,cut:number,p:ReturnType<typeof vec>,yaw:number,
-        size:number,tint:number[],flow:boolean,pitch:number)=>{
+      assets:{bush:(id:number,cut:number,p:ReturnType<typeof vec>,yaw:number,
+        size:number,tint:number[],pitch:number)=>{
         assert.equal(p.y,b.p.y)
         assert.equal(yaw,b.yaw)
         assert.equal(pitch,b.pitch)
         assert.equal(size,1)
         assert.equal(tint,b.color)
-        assert.equal(flow,false)
         assert(cut>=0 && cut<1)
         trace.push({id,cut})
         return true

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { aliases } from '../tools/libraries.mjs'
+import { tight,open } from '../src/geometry/recruits.ts'
 import { vec } from '../src/core/math.ts'
 import { envelope } from '../src/world/envelope.ts'
 import { profiles } from '../src/world/profiles.ts'
@@ -16,7 +17,7 @@ const hooks=registerHooks({
   },
 })
 const T=await import('three')
-const urls=Object.fromEntries([4060,4070,4080,4090,4100,4110].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
+const urls=Object.fromEntries([220,4120,4060,4070,4080,4090,4100,4110].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
 Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
@@ -27,7 +28,9 @@ function stone(base:number,pitch=0) {
   lib.load=()=>{}
   function frame(time:number,id=base,cut=0) {
     lib.begin(time)
-    assert(lib.outcrop(id,cut,vec(0,0,-4),.35,1,[1,1,1],pitch))
+    const branch=base===220 || base===4120
+    const method=branch?'bush':'outcrop'
+    assert(lib[method](id,cut,vec(0,0,-4),.35,1,[1,1,1],pitch))
     return [...lib.records.values()].filter(r=>r.group?.count).map(r=>{
       const g=r.group.parts[0].obj.geometry
       return [r.id,g.attributes.tierCut.getX(0)]
@@ -36,7 +39,8 @@ function stone(base:number,pitch=0) {
   const arrive=(id:number)=>{
     const model=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
     const rec=lib.local(id,model)
-    rec.kind='budding'
+    rec.layered=base===220 || base===4120
+    rec.kind=rec.layered?'bush':'budding'
   }
   return {lib,frame,arrive}
 }
@@ -141,8 +145,8 @@ test('the lamp and sun follow the same arrival while the cheap caster is residen
   assert.equal(lib.meshBytes,0)
 })
 
-test('the first inclined shelf and its resident model use identical local axes',()=>{
-  for(const base of [4090,4100,4110]) {
+test('inclined branches, shelves and their previews use identical local axes',()=>{
+  for(const base of [220,4120,4090,4100,4110]) {
     const pitch=base===4100?.252:-.324
     const {lib,frame,arrive}=stone(base,pitch)
     const expected=new T.Matrix4().makeRotationY(.35).multiply(new T.Matrix4().makeRotationX(pitch))
@@ -162,6 +166,92 @@ test('the first inclined shelf and its resident model use identical local axes',
     assert.deepEqual(frame(1.33),[[base,0]])
     check(base)
     lib.reset()
+  }
+})
+
+test('temporary crowns cover their measured axes at all three distances and expire',()=>{
+  for(const [base,shape] of [[220,tight],[4120,open]] as const) {
+    const {lib,frame}=stone(base,.517)
+    for(let k=0;k<3;k++) {
+      frame(4+k/60,base+k)
+      const g=lib.records.get(base+3+k).assets.root.geometry
+      const {position:p,color,normal}=g.attributes
+      if(k===0) {
+        assert.equal(shape.tips.length,shape.leaders.length/11*14*4)
+        assert(p.count>shape.leaders.length/11*14*15)
+      }
+      assert.equal(new Set(g.index.array).size,p.count)
+      for(let i=0;i<p.count;i++) {
+        assert(Math.hypot(p.getX(i),p.getY(i)-.096,p.getZ(i))<.219)
+        assert(Math.abs(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))-1)<.009)
+        assert.equal(color.getW(i),1)
+      }
+      for(const i of g.index.array) assert(i<p.count)
+    }
+    assert.equal(lib.textureBytes,0)
+    for(let i=0;i<301;i++) lib.begin(4.42+i/60)
+    assert.equal(lib.records.size,0)
+    assert.equal(lib.meshBytes,0)
+  }
+})
+
+test('distance and arrival coverage stay independent as each crown resolves',()=>{
+  for(const base of [220,4120]) {
+    const {lib,frame,arrive}=stone(base,.733)
+    const pair=(id:number)=>{
+      const g=lib.records.get(base+id).group
+      const cut=g.parts[0].obj.geometry.attributes.tierCut
+      assert.equal(cut.itemSize,2)
+      assert(!g.casts)
+      return [cut.getX(0),cut.getY(0)]
+    }
+    const checkShadow=()=>{
+      const scene=new T.Scene()
+      lib.populate(scene,null)
+      let casts=0
+      for(const o of scene.children as InstanceType<typeof T.InstancedMesh>[])
+        if(o.castShadow) casts+=o.userData.casters
+      assert.equal(casts,1)
+    }
+    frame(2,base,.75)
+    assert.equal(pair(3)[1],.75)
+    assert.equal(pair(4)[1],-.75)
+    checkShadow()
+    arrive(base+2)
+    frame(2.02,base,.75)
+    frame(2.155,base,.75)
+    const proxy=lib.records.get(base+5).group
+    const actual=lib.records.get(base+2).group
+    assert(Math.abs(proxy.shadowCopies[0].cut+.5)<1e-12)
+    assert.equal(actual.shadowCopies[0].cut,-proxy.shadowCopies[0].cut)
+    assert(proxy.arriving && actual.arriving)
+    assert(!lib.records.get(base).group)
+    frame(2.34,base,.75)
+    checkShadow()
+    arrive(base+1)
+    frame(2.37,base,.75)
+    frame(2.505,base,.75)
+    assert.deepEqual(pair(1),[.5,-.75])
+    assert.deepEqual(pair(4),[-.5,-.75])
+    assert.equal(pair(3)[1],.75)
+    checkShadow()
+    arrive(base)
+    frame(2.64,base,.75)
+    frame(2.775,base,.75)
+    assert.deepEqual(pair(0),[.5,.75])
+    assert.deepEqual(pair(3),[-.5,.75])
+    assert.deepEqual(pair(1),[0,-.75])
+    checkShadow()
+    const peak=lib.meshBytes
+    frame(2.93,base,.75)
+    assert.deepEqual(pair(0),[0,.75])
+    assert.deepEqual(pair(1),[0,-.75])
+    checkShadow()
+    frame(2.95,base,.75)
+    assert(lib.meshBytes<peak)
+    for(const i of [3,4,5]) assert(!lib.records.has(base+i))
+    lib.reset()
+    assert.equal(lib.meshBytes,0)
   }
 })
 

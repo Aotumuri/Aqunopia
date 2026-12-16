@@ -42,7 +42,8 @@ export class Stage {
     readonly pending: number, readonly requests: number, readonly failures: number
     readonly school: ReadonlyArray<{id:number}>
     readonly instances: ReadonlyArray<{id:number}>
-    instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow'|'budding',pitch?:number,shadowOnly?:boolean): boolean
+    instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number,shadowOnly?:boolean): boolean
+    bush(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch:number,hidden?:boolean):boolean
     outcrop(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch?:number):boolean
     budding(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean,pitch?:number):boolean
     plant(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean): boolean

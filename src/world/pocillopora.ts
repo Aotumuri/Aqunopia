@@ -160,7 +160,7 @@ export function bushes(r:Renderer,list:Bush[],fade:number,cones:Screens,seen:Bus
     const base=b.open?4120:220
     const offset=sub(b.p,r.eye)
     if(blocked) {
-      r.assets.instance(base+2,offset,b.yaw,scale,b.color,'budding',b.pitch,true)
+      r.assets.bush(base+2,0,offset,b.yaw,scale,b.color,b.pitch,true)
       continue
     }
     // Let the coarse silhouette meet the full branch over an interval
@@ -168,7 +168,7 @@ export function bushes(r:Renderer,list:Bush[],fade:number,cones:Screens,seen:Bus
     const near=width>190
     const amount=near?smooth(190,232,width):smooth(77,99,width)
     const id=base+(near?0:1)+(amount===0?1:0)
-    const drawn=r.assets.budding(id,amount===1?0:amount,offset,b.yaw,scale,b.color,false,b.pitch)
+    const drawn=r.assets.bush(id,amount===1?0:amount,offset,b.yaw,scale,b.color,b.pitch)
     if(drawn && d2<144) seen.push(b)
   }
 }

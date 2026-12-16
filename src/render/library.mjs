@@ -10,6 +10,7 @@ import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
 import { IceCover } from './pack.mjs'
 import { Finder, hasFronds } from './finder.mjs'
+import { bush } from './branching.mjs'
 import { expose } from './precursor.mjs'
 import { Colonies } from './colonies.mjs'
 
@@ -191,7 +192,11 @@ export class Library {
     for(const rec of this.records.values()) {
       rec.draws=0
       rec.group?.begin()
-      if(this.frame-rec.used>300) this.drop(rec)
+      // Once each local crown has given way to its matching stream
+      // it cannot be seen again while that tier remains resident.
+      const retired=rec.kind==='local' && rec.layered && this.records.get(rec.id-3)?.assets &&
+        (rec.shown===undefined || this.frame-rec.used>1)
+      if(retired || this.frame-rec.used>300) this.drop(rec)
     }
   }
 
@@ -223,7 +228,7 @@ export class Library {
       try {
         if(this.prepare) {
           if(rec.kind!=='single') group=new Colonies(assets.root,b=>{this.meshBytes+=b},
-            rec.kind==='flow'?this.uniforms:null,rec.paired)
+            rec.kind==='flow'?this.uniforms:null,rec.paired,rec.layered)
           await this.prepare(assets.root,group)
           if(signal.aborted) return
         }
@@ -253,12 +258,14 @@ export class Library {
     let rec=this.records.get(id)
     if(!rec || this.frame>=rec.retry) {
       const soft=kind==='tissue'||kind==='flow'
-      rec={id,kind,soft:soft||paired,paired,objects:[],draws:0,controller:new AbortController(),retry:Infinity}
+      rec={id,kind,layered:kind==='bush',soft:soft||paired,paired,
+        objects:[],draws:0,controller:new AbortController(),retry:Infinity}
       this.records.set(id,rec)
       void this.load(rec)
     }
     rec.used=this.frame
     if(!rec.assets) {
+      if(rec.layered) return
       const base=id-id%10
       let other
       for(let i=base;i<base+3;i++) {
@@ -272,14 +279,18 @@ export class Library {
     return rec
   }
 
-  local(id,root) {
+  local(id,root,layered=false) {
     const assets=inventory(root,this.uniforms,true)
-    const rec={id,assets,kind:'local',paired:true,soft:true,objects:[],
+    const rec={id,assets,kind:'local',layered,paired:true,soft:true,objects:[],
       controller:new AbortController(),used:this.frame}
     this.records.set(id,rec)
     this.meshBytes+=assets.meshBytes
     this.textureBytes+=assets.textureBytes
     return rec
+  }
+
+  bush(id,lens,offset,yaw,size,tint,pitch,hidden=false) {
+    return bush(this,id,lens,offset,yaw,size,tint,pitch,hidden)
   }
 
   outcrop(id,cut,offset,yaw,size,tint,pitch=0) {
@@ -297,7 +308,7 @@ export class Library {
   }
 
   group(rec,sway) {
-    return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null,rec.paired)
+    return rec.group??=new Colonies(rec.assets.root,b=>{this.meshBytes+=b},sway?this.uniforms:null,rec.paired,rec.layered)
   }
 
   // Each side requests its tier once. Draw a complete resident model
