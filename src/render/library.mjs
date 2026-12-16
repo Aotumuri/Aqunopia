@@ -275,7 +275,9 @@ export class Library {
       if(rec.layered) return
       const base=id-id%10
       let other
-      for(let i=base;i<base+3;i++) {
+      // Never substitute a finer frond for hundreds of distant shoots.
+      // Their local articulated outline already spans the same crown.
+      for(let i=outlined(id)?id:base;i<base+3;i++) {
         const alt=this.records.get(i)
         if(alt?.assets && (!other || Math.abs(i-id)<Math.abs(other.id-id))) other=alt
       }

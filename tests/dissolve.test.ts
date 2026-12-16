@@ -17,7 +17,7 @@ const hooks=registerHooks({
 })
 const T=await import('three')
 const { Colonies }=await import('../src/render/colonies.mjs')
-Reflect.set(globalThis,'MODEL_JSON','{"10":"a","11":"b","12":"c","shore":["s1","s2"]}')
+Reflect.set(globalThis,'MODEL_JSON','{"10":"a","11":"b","12":"c","70":"d","71":"e","72":"f","shore":["s1","s2"]}')
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
 hooks.deregister()
@@ -410,4 +410,27 @@ test('the arriving forest casts through the same moving complementary silhouette
     }
     c.dispose()
   }
+})
+
+test('an early near blade cannot be replicated across all pending distant stands',()=>{
+  const {library}=fixture()
+  const request=(id:number)=>library.request(id,'flow',true)
+  const arrive=(id:number)=>{
+    request(id)
+    const rec=library.records.get(id)
+    rec.assets={root:new T.Mesh()}
+    return rec
+  }
+  const near=arrive(70)
+  assert.equal(request(70),near)
+  assert(!request(72))
+  assert(!request(71))
+  const far=arrive(72)
+  assert.equal(request(71),far)
+  assert.equal(request(70),near)
+  near.assets=undefined
+  assert.equal(request(70),far)
+  const middle=arrive(71)
+  assert.equal(request(70),middle)
+  assert.equal(request(72),far)
 })
