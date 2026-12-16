@@ -210,6 +210,32 @@ export function free(space: WaterSpace, p: Vec, r: number,host?:Vec) {
   return p.y <= space.surface-r && p.y >= bottom(space,p,r) && space.obstacles.clearance(p,r,host) >= r
 }
 
+function gradient(obstacles:Obstacles,p:Vec,r:number,delta=.008) {
+  const field = (x: number,y: number,z: number) => obstacles.clearance(vec(p.x+x,p.y+y,p.z+z),r+delta)
+  return unit(vec(field(delta,0,0)-field(-delta,0,0),
+    field(0,delta,0)-field(0,-delta,0),field(0,0,delta)-field(0,0,-delta)))
+}
+
+// Following one wall into another can invalidate an otherwise good
+// tangent. Recheck each contact, bounding the whole displacement by
+// the original step. Do not create motion away from an idle command.
+function slide(space:WaterSpace,start:Vec,d:Vec,r:number,contact:Vec) {
+  const limit=dot(d,d)
+  if(limit<1.e-12) return
+  let q=contact
+  for(let i=0;i<6;i++) {
+    const moved=dist2(start,q)
+    if(moved>limit) q=madd(start,sub(q,start),Math.sqrt(limit/moved))
+    const gap=space.obstacles.clearance(q,r)
+    if(gap>=r) {
+      if(dot(sub(q,start),d)>0 && free(space,q,r)) return q
+      return
+    }
+    const normal=gradient(space.obstacles,q,r,.002)
+    q=madd(q,normal,r-gap+.00001)
+  }
+}
+
 function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
   let p = add(start,d)
   const {surface,obstacles} = space
@@ -219,15 +245,14 @@ function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
   const clearance=obstacles.clearance(p,r)
   if (clearance >= r && p.y >= base) return p
 
-  const delta = .008
-  const field = (x: number,y: number,z: number) => obstacles.clearance(vec(p.x+x,p.y+y,p.z+z),r+delta)
-  const normal = unit(vec(field(delta,0,0)-field(-delta,0,0),
-    field(0,delta,0)-field(0,-delta,0),field(0,0,delta)-field(0,0,-delta)))
+  const normal=gradient(obstacles,p,r)
   // Retain the valid fraction of a head-on step, independent of speed.
-  // At corners keep the regular slide fallback if another face blocks it.
+  // Refine overlapping contacts before the single-axis fallbacks.
   if(clearance<r && dot(normal,d)<0) {
     const contact=madd(p,normal,r-clearance+.00001)
     if(dist2(start,contact)<=dot(d,d) && free(space,contact,r)) return contact
+    const next=slide(space,start,d,r,contact)
+    if(next) return next
   }
   const along = madd(d,normal,-Math.min(0,dot(d,normal)))
   for (const v of [along,vec(d.x,d.y,0),vec(0,d.y,d.z),vec(d.x,0,d.z),vec(0,d.y,0)]) {

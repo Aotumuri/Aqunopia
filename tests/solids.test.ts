@@ -97,3 +97,20 @@ test('wide swimming envelopes include the unpadded part of neighbouring bins on 
     assert(free(sea,edge,2.72))
   }
 })
+
+test('a slanting seam permits forward motion without exceeding the requested step',()=>{
+  const sea=space(),start=vec(0,-5,0),r=vec(.7099,.7099,.7099)
+  const a=ellipsoid(vec(.6,-5,.8),r),b=ellipsoid(vec(0,-4.4,.8),r)
+  for(const pair of [[a,b],[b,a]]) {
+    const release=sea.obstacles.include(pair)
+    assert(free(sea,start,.29))
+    assert.deepEqual(sweep(sea,start,vec()),start)
+    const step=.035
+    const q=sweep(sea,start,vec(0,0,step))
+    assert(q.z>.005 && q.x<0 && q.y<start.y)
+    assert(Math.hypot(q.x,q.y-start.y,q.z)<=step+1.e-10)
+    assert(free(sea,q,.29))
+    assert(separation(a,q)>=.29 && separation(b,q)>=.29)
+    release()
+  }
+})
