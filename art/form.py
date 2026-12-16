@@ -122,7 +122,32 @@ class Form:
         return obj
 
 
-def project_uv(mesh, scale):
+def nearby_planes(mesh,normal):
+    """Keep neighbouring microdetail together on the triangulated surface."""
+    # Elements on a boundary or non-manifold edge receive their own vote.
+    edges=np.empty(len(mesh.loops),dtype=np.int32)
+    mesh.loops.foreach_get('edge_index',edges)
+    count=np.bincount(edges)
+    owner=np.arange(len(normal),dtype=np.int32)
+    ids=np.repeat(owner,3)
+    opposite=np.bincount(edges,weights=ids)[edges].astype(np.int32)-ids
+    adjacent=np.where(count[edges]==2,opposite,ids).reshape((-1,3))
+    quality=np.abs(normal)
+    initial=plane=quality.argmax(axis=1)
+    # No amount of agreement should stretch a pit across an edge-on face.
+    feasible=quality>=.49
+    axes=np.eye(3,dtype=np.float32)
+    for _ in range(6):
+        votes=axes[plane[adjacent]].sum(axis=1)
+        score=quality+.146*votes+.045*axes[plane]
+        plane=np.argmax(np.where(feasible,score,-1),axis=1)
+    print('LOD changed planes',int((plane!=initial).sum()),
+          'average projection',round(quality[owner,plane].mean(),4),
+          'original',round(quality[owner,initial].mean(),4))
+    return plane
+
+
+def project_uv(mesh, scale, continuous=False):
     """Metric box projection for seamless, non-directional baked microdetail."""
     xyz = np.empty((len(mesh.vertices), 3), dtype=np.float32)
     mesh.vertices.foreach_get('co', xyz.ravel())
@@ -132,7 +157,13 @@ def project_uv(mesh, scale):
     mesh.polygons.foreach_get('normal', normal.ravel())
     counts = np.empty(len(mesh.polygons), dtype=np.int32)
     mesh.polygons.foreach_get('loop_total', counts)
-    plane = np.repeat(np.argmax(abs(normal), axis=1), counts)
+    if continuous:
+        if not np.all(counts==3):
+            raise ValueError('Continuous projection needs triangles')
+        axes = nearby_planes(mesh, normal)
+    else:
+        axes = np.argmax(abs(normal), axis=1)
+    plane = np.repeat(axes, counts)
     uv = np.stack([xyz[indices, (plane+i)%3] for i in (1,2)], axis=1)
     layer = mesh.uv_layers.new(name='uv')
     layer.data.foreach_set('uv', (uv*scale).astype('f').ravel())

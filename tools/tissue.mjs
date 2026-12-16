@@ -1,6 +1,6 @@
 // A family shares its cortex with related growth forms at each tier.
 // Source models remain self-contained. Match both channel and hash.
-export const sharedFamilies=new Set([3,21,1,23,24,7,9])
+export const sharedFamilies=new Set([3,21,1,23,24,7,9,22,31])
 export const cortex=[
   // Tube sponges
   {role:'normal',sha256:'fe8b94ee0dcb67aa923c976c35dd67e255a94c2852052ff168784a778129b9bd'},
@@ -29,4 +29,11 @@ export const cortex=[
   {role:'color',sha256:'d1884bee1aa6d100bd62d92de5f556b992207d9583d5f3c39a181106f64a5051'},
   {role:'normal',sha256:'b985ad5e4219c55cd712cad187ebc0ded1ecd3107268bebaa7d659c242fe9373'},
   {role:'color',sha256:'35d1ff7c7f5e7ef02acfd74442359dd1d806dcaf98c25ad07ac59aa915359ebf'},
+  // Tight and open cauliflower colonies
+  {role:'normal',sha256:'377d39b2cb887f775c83948e895c27940d8b73df606ee44d0670b477cfbece03'},
+  {role:'color',sha256:'72f7cb0002643afb5ef6051ad79e3a1b618ce47b866c99198fc1c1e72ce72ad7'},
+  {role:'normal',sha256:'3bb859c22bd46cbcd517d176196ad3d843e606eb77756d885e85cb46949454f2'},
+  {role:'color',sha256:'d16e9052ff2b904f4fd0a0cf0100850b3e1a1f2d8e321e31f942af6e8fc5e968'},
+  {role:'normal',sha256:'dfb28bf58d393b57d48e01ea9956e2bf51330f26f4aafe8f764db4d7c939d50b'},
+  {role:'color',sha256:'2732b46bad726e957571def2cea40534cf8225891c589b7bc1d2923a6f00081b'},
 ]

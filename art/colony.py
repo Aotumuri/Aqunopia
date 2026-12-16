@@ -107,7 +107,7 @@ def bake(obj,color,exposure):
     mesh.update()
 
 
-def publish(obj, folder, name, material, color, limits, scale, decorate=None, unwrap=project_uv):
+def publish(obj, folder, name, material, color, limits, scale, decorate=None, unwrap=project_uv, tangents=True):
     start=time.monotonic()
     apply(obj,'TRIANGULATE')
     # The sculpt contains no UV or material edges. Collapse in object space
@@ -132,7 +132,7 @@ def publish(obj, folder, name, material, color, limits, scale, decorate=None, un
         if mesh.validate(verbose=True):
             raise RuntimeError('Invalid data after baking')
         try:
-            export(path,vertex_color=True)
+            export(path,vertex_color=True,tangents=tangents)
         finally:
             if release:
                 release()

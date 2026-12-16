@@ -661,3 +661,16 @@ Honoliʻi, Hawaiʻi](https://doi.org/10.5066/P13GFBFS), USGS data release,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archives
 were not downloaded, processed or distributed. The shapes here are
 original and the maps are the existing credited materials.
+
+For the 2026-12-16 revision of the small branching colonies, compared
+the colony outline and growing tips to Francesca Benzoni and Andrew
+Baird, [Hard Corals of the Coral Sea, p. 47](https://coralprojectphoenix.org/wp-content/uploads/2020/08/projectphoenix_hard-corals-of-the-coral-sea_20072020.pdf#page=47)
+(2020, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).
+For skeletons, lateral growth and the spacing of calices, studied the
+scale bars and plates of S. Schmidt-Roach et al.,
+[Zoological Journal of the Linnean Society 170, Fig. 11](https://www.vliz.be/imisdocs/publications/256205.pdf#page=23)
+(2014, copyright the Linnean Society of London).
+Also consulted the [Smithsonian coral catalogue](https://3d.si.edu/corals/)
+for related digitized specimens. Used for visual study only. No third
+party pixels, geometry or other source data were incorporated. All
+branches and surface fields were generated from original code.
