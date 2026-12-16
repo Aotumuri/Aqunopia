@@ -315,7 +315,7 @@ export class Rig {
     return this.standby
   }
 
-  light(r,scene,u,instances) {
+  light(r,scene,u,instances,shadows) {
     const {sun,ambient,lamp,key,fill}=this
     const {x:h,y:day,z:warm}=u.uSea.value
     const daylight=day*Math.exp(-.022*h)
@@ -325,7 +325,7 @@ export class Rig {
     const local=u.uLocalWeight?.value??1
     const lamps=fixed?this.fixture(u):this.local(u,instances,local)
     const distance=fixed?key.position.length():range
-    key.castShadow=key.intensity>0 && distance<25 && !!r.getRenderTarget()
+    key.castShadow=key.intensity>0 && distance<25 && shadows
     // Exchange budgeted maps only when neither contributes. Use the same
     // weights on built-in and procedural receivers.
     const strength=fixed?u.uFixtureWeight.value:local
@@ -344,7 +344,7 @@ export class Rig {
       sun.color.lerp(lunarTint,blend)
       sun.intensity+=.127*night.w
     }
-    const torch=point(lamp,u,scene,r)
+    const torch=point(lamp,u,scene,shadows)
     scene.add(ambient,sun,key,key.target,fill,lamp,lamp.target)
     // A cached light map is stable in world space. Rebase its lookup every
     // frame even if no caster moved relative to the local light.

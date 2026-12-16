@@ -3,6 +3,14 @@ import { sunStipes } from './occlusion.mjs'
 import { surfaceVS } from './surface.ts'
 import { occluderFS } from './shade.ts'
 
+function releaseShadow(light) {
+  if(!light) return
+  const shadow=light.shadow
+  shadow.dispose()
+  shadow.map=shadow.mapPass=null
+  shadow.needsUpdate=false
+}
+
 // Only the directional pass needs a camera-sized field. The local shadow
 // already has a world-space emitter and can be reused by the receiver.
 export class Shadows {
@@ -41,6 +49,8 @@ export class Shadows {
     if(this.inspection?.needsUpdate) r.shadowMap.needsUpdate=true
     this.values.uShade.value=0
     if(!detail) return
+    // Beyond the last contributing depth, leave a margin for an ascent.
+    if(sea.x>105 && this.sun.shadow.map) releaseShadow(this.sun)
     if(rig?.key.castShadow) {
       this.source=rig.key
       this.values.uShade.value=2
@@ -131,6 +141,14 @@ export class Shadows {
       return map?8*map.width*map.height:0
     }
     return {sun:bytes(this.sun),fixture:bytes(rig?.key),inspection:bytes(rig?.lamp)}
+  }
+
+  // Toggling a lamp can reuse its depth. Leaving the detailed preset
+  // frees every map, including those from an earlier light selection.
+  releaseMaps(rig) {
+    for(const light of [this.sun,rig?.key,rig?.lamp]) releaseShadow(light)
+    this.source=this.inspection=null
+    this.bind()
   }
 
   dispose() {

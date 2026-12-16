@@ -27,7 +27,7 @@ export class Stage {
   readonly bytes: number
   readonly crownBytes: number
   readonly shadowBytes: { sun:number, fixture:number, inspection:number }
-  readonly raster: { samples:number, resolved:number, multisample:number, contact:number }
+  readonly raster: { samples:number, resolved:number, multisample:number, contact:number, scattering:number }
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly outlines: { readonly bytes:number, request():Promise<void>|undefined, prepare():Promise<void> }

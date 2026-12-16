@@ -59,8 +59,8 @@ function crownTexture() {
   return brain
 }
 
-// One renderer and one depth convention for all forms. The low tiers draw
-// directly into the canvas. Higher tiers share the same final contact pass.
+// A volume needs depth for its water path even without contact shading.
+// Draw directly to the canvas when neither effect has work to do.
 export class Stage {
   scene=new T.Scene()
   camera=new T.PerspectiveCamera()
@@ -71,6 +71,7 @@ export class Stage {
   library=new Library(this.uniforms)
   bytes=0
   target=null
+  detail=false
 
   constructor(canvas) {
     const r=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
@@ -79,7 +80,7 @@ export class Stage {
     if(r.extensions.has('KHR_parallel_shader_compile')) this.library.prepare=async(root,group)=>{
       if(this.gl.isContextLost()) return
       this.rig??=new Rig()
-      const scene=this.scene.environment?this.scene:this.rig.preview(!!this.target)
+      const scene=this.scene.environment?this.scene:this.rig.preview(this.detail)
       const current=r.getRenderTarget()
       const sample=group?.sample()
       try {
@@ -138,28 +139,46 @@ export class Stage {
     return mesh
   }
 
+  setTargets(width,height,detail,volume) {
+    if(this.detail && !detail) this.shadows.releaseMaps(this.rig)
+    this.detail=detail
+    if(detail || volume) {
+      const samples=detail?sampleCount(this.coverage,width,height):0
+      if(this.target?.samples===samples) this.target.setSize(width,height)
+      else {
+        this.target?.dispose()
+        this.target=resolveTarget(width,height,samples)
+      }
+    } else if(this.target) {
+      this.target.dispose()
+      this.target=null
+      const fields=this.post.material.uniforms
+      fields.uColor.value=null
+      fields.uDepth.value=null
+      this.releaseScatter()
+    }
+    if(!detail && this.contact) {
+      this.contact.dispose()
+      this.contact=null
+      this.post.material.uniforms.uContact.value=null
+    }
+  }
+
+  releaseScatter() {
+    if(!this.screen) return
+    this.screen.dispose()
+    this.screen=null
+    this.post.material.uniforms.uScatter.value=null
+  }
+
   begin(view,f,width,height) {
     const {r,camera}=this
     this.scene.clear()
     this.library.begin(f.time)
     if(r.domElement.width!==width || r.domElement.height!==height)
       r.setSize(width,height,false)
-    if(f.quality.detail) {
-      if(!this.target || this.target.width!==width || this.target.height!==height) {
-        const samples=sampleCount(this.coverage,width,height)
-        if(this.target?.samples===samples) this.target.setSize(width,height)
-        else {
-          this.target?.dispose()
-          this.target=resolveTarget(width,height,samples)
-        }
-      }
-    } else if(this.target) {
-      this.target.dispose()
-      this.target=null
-      this.contact?.dispose()
-      this.contact=null
-      this.post.material.uniforms.uContact.value=null
-    }
+    this.library.volume.update(f.quality.rays && f.lights?f.lights.filter(source=>source.indirect):[],f.eye,view.reach)
+    this.setTargets(width,height,f.quality.detail,this.library.volume.bytes>0)
     camera.near=.052
     camera.far=view.reach*2.2
     camera.fov=f.fov
@@ -168,7 +187,6 @@ export class Stage {
     camera.lookAt(view.forward.x,view.forward.y,view.forward.z)
     camera.updateProjectionMatrix()
     advance(this.uniforms,view,f)
-    this.library.volume.update(f.quality.rays && f.lights?f.lights.filter(source=>source.indirect):[],f.eye)
     const i=this.uniforms.uFixture.value
     if(i<0) this.beam.w=0
     else {
@@ -230,7 +248,8 @@ export class Stage {
     const samples=this.target?.samples??0
     const resolved=this.target?8*this.target.width*this.target.height:0
     const contact=this.contact?4*this.contact.width*this.contact.height:0
-    return {samples,resolved,multisample:resolved*samples,contact}
+    const scattering=this.screen?4*this.screen.width*this.screen.height:0
+    return {samples,resolved,multisample:resolved*samples,contact,scattering}
   }
 
   inBeam(x,y,z,r) {
@@ -283,7 +302,7 @@ export class Stage {
     const mode=this.library.volume.bytes?1:this.uniforms.uSkylight.value>0?2:0
     fields.uScattering.value=mode
     fields.uScatter.value=null
-    if(!mode) return
+    if(!mode) return this.releaseScatter()
     const {uFar,uDepth}=fields
     this.haze??=primitive(shader(backgroundVS,scatterFS,{...this.uniforms,...this.shadows.values,uFar,uDepth},
       {depthTest:false,depthWrite:false}))
@@ -296,7 +315,7 @@ export class Stage {
   }
 
   end() {
-    const {r,camera,scene,target}=this
+    const {r,camera,scene,target,detail}=this
     r.info.reset()
     const u=this.uniforms
     this.library.ice.render(shader,r,scene,camera)
@@ -304,13 +323,13 @@ export class Stage {
     this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     this.frustum.setFromProjectionMatrix(this.viewProjection)
     const active=this.library.populate(scene,this.frustum) ||
-      this.library.instances.length>0 || this.library.school.length>0 || !!(target && u.uFrame.value.y)
+      this.library.instances.length>0 || this.library.school.length>0 || !!(detail && u.uFrame.value.y)
     u.uFocused.value=+(u.uSea.value.x<65 && u.uFrame.value.w>0)
     if(u.uFocused.value) {
       this.waves??=new Waves(shader,u)
-      this.waves.draw(r,camera,u,!!target)
+      this.waves.draw(r,camera,u,detail)
     }
-    u.uMirrored.value=+(!!target && u.uSea.value.x<18 && u.uForward.value.y+u.uScale.value.y*u.uUp.value.y>Math.max(.05,u.uSea.value.x/56))
+    u.uMirrored.value=+(detail && u.uSea.value.x<18 && u.uForward.value.y+u.uScale.value.y*u.uUp.value.y>Math.max(.05,u.uSea.value.x/56))
     if(u.uMirrored.value) {
       this.mirror??=new Mirror(shader,u)
       this.mirror.draw(r,scene,camera,u,this.library)
@@ -320,22 +339,22 @@ export class Stage {
     scene.add(this.water,this.dust)
     if(active) {
       this.rig??=new Rig()
-      this.rig.light(r,scene,this.uniforms,this.library.instances)
+      this.rig.light(r,scene,this.uniforms,this.library.instances,detail)
     } else {
       scene.environment=null
     }
-    this.shadows.attach(r,scene,this.uniforms,active?this.rig:null,!!target)
+    this.shadows.attach(r,scene,this.uniforms,active?this.rig:null,detail)
     r.render(scene,camera)
     if(target) {
       const u=this.post.material.uniforms
       // Preserve fine lines after coverage resolve. Keep the separate
       // isolated highlight filter at full strength.
-      u.uFilter.value=target.samples>=4 ? .53:1
+      u.uFilter.value=detail ? (target.samples>=4 ? .53:1) : 0
       u.uColor.value=target.texture
       u.uDepth.value=target.depthTexture
       u.uPixel.value.set(1/target.width,1/target.height)
       u.uFar.value=camera.far
-      this.shade(target)
+      if(detail) this.shade(target)
       this.scatter(target)
       r.setRenderTarget(null)
       r.render(this.post,camera)

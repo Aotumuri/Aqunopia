@@ -30,9 +30,8 @@ function station() {
     const right=new T.Vector3(-forward.z,0,forward.x).normalize()
     const up=new T.Vector3().crossVectors(right,forward)
     advance(u,{right,up,forward,sx:1,sy:1,reach:41},{...frame,quality:{detail,rays:false},lamp})
-    r.getRenderTarget=()=>detail
     r.shadowMap.needsUpdate=false
-    rig.light(r,scene,u,[])
+    rig.light(r,scene,u,[],detail)
     shade.attach(r,scene,u,rig,detail)
     shade.bind()
   }
@@ -104,6 +103,12 @@ test('a clear frame requests a map only for a lit, detailed view and reuses fixe
   assert(!rig.lamp.castShadow)
   assert.equal(u.uFloodMap.value,null)
   assert(!shadow.needsUpdate)
+  for(const light of [rig.key,shade.sun]) light.shadow.map=new T.WebGLRenderTarget(1024,1024)
+  shade.releaseMaps(rig)
+  assert.equal(freed,1)
+  assert.deepEqual(shade.storage(rig),{sun:0,fixture:0,inspection:0})
+  draw()
+  assert(shadow.needsUpdate)
   const group=new T.Group()
   group.add(new T.Mesh(new T.BoxGeometry(.1,.1,.1)))
   group.position.set(0,0,-2)

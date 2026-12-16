@@ -118,7 +118,7 @@ test('a fixed cone tracks its own source and releases the shadow camera on exit'
   const wide=rig.key.angle
   function draw(lights:unknown[],detail=true) {
     advance(u,view,{...frame,lights,quality:{detail,rays:false},lamp:false})
-    rig.light({getRenderTarget:()=>true,shadowMap:{}},scene,u,[])
+    rig.light({getRenderTarget:()=>true,shadowMap:{}},scene,u,[],detail)
     return rig.key.angle
   }
   const narrow={...spot,halfAngle:.69}
@@ -131,6 +131,7 @@ test('a fixed cone tracks its own source and releases the shadow camera on exit'
   assert.equal(draw([spot]),wide)
   assert.equal(u.uPeaks.value[0],0)
   assert.equal(draw([narrow],false),wide)
+  assert.equal(rig.key.castShadow,false)
   assert.equal(u.uLocalWeight.value,0)
   assert.equal(u.uConeEnd.value,1)
   assert(u.uPeaks.value[0]>0)

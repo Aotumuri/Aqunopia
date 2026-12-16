@@ -20,6 +20,11 @@ void main() {
   vec2 p = uv*.5+.5;
   vec4 surface = texture(uColor,p);
   vec3 c = surface.rgb;
+  if(uFilter==0.) {
+    // A single colour sample and the depth-aware water column.
+    pixel=vec4(c+(1.-c)*volumeLight(p,eye(p)),1.);
+    return;
+  }
   vec3 l = texture(uColor,p-vec2(uPixel.x,0.)).rgb;
   vec3 r = texture(uColor,p+vec2(uPixel.x,0.)).rgb;
   vec3 a = texture(uColor,p-vec2(0.,uPixel.y)).rgb;

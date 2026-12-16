@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { lattice } from './volume.ts'
+import { lattice, withinRange } from './volume.ts'
 
 // Lights are immutable within a generated region. Compare references,
 // never rounded camera positions or a serialized copy of the light field.
@@ -16,7 +16,8 @@ export class Volume {
     u.uGridScale={value:new T.Vector3()}
   }
 
-  update(sources,eye) {
+  update(sources,eye,reach) {
+    if(!withinRange(sources,eye,reach,this.bytes>0)) sources=[]
     const previous=this.sources
     if(sources.length!==previous.length || sources.some((v,i)=>v!==previous[i])) {
       this.release()

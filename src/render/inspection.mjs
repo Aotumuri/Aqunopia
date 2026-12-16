@@ -26,13 +26,13 @@ export function inspection() {
   return lamp
 }
 
-export function point(lamp,u,scene,r) {
+export function point(lamp,u,scene,shadows) {
   const aperture=u.uFlood.value
   lamp.angle=Math.acos(aperture.x)
   lamp.intensity=u.uFrame.value.y*37*aperture.z
   lamp.position.copy(u.uEmitter.value)
   lamp.target.position.copy(u.uForward.value).multiplyScalar(focus)
-  lamp.castShadow=!!r.getRenderTarget()
+  lamp.castShadow=shadows
   const shadow=lamp.shadow
   shadow.needsUpdate=false
   if(!lamp.castShadow || !lamp.intensity) return false
