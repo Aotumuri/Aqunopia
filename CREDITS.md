@@ -818,3 +818,10 @@ For the interaction of a rotating support and a stationary contact see
 the NIST/SEMATECH e-Handbook of Statistical Methods, [section 2.3.4.4
 on roundness](https://itl.nist.gov/div898/handbook/mpc/section3/mpc344.htm).
 Technical reading only. No text, figure, photograph or data was imported.
+
+The US Army Corps of Engineers, [Great Lakes Navigation System,
+Michigan City Harbor, p. 177](https://lre-ops.usace.army.mil/OandM/factsheets/GLNAV.pdf#page=177),
+and National Park Service, [Preservation Brief 15, p. 6](https://www.nps.gov/orgs/1739/upload/preservation-brief-15-concrete.pdf#page=6)
+informed the study of layered construction, repair and exposed
+reinforcement. Consulted 2026-12-17. Reading only. Treat the sources as
+rights reserved. No text, plan, image or measurements were imported.
