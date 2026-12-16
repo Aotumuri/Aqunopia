@@ -43,7 +43,7 @@ diffuseColor.rgb=mix(matrix,vec3(.51,.477,.391)*(.41+.91*fines.a),powder*.916);
 roughnessFactor=clamp(.42+layer*.4+slime*.093+powder*.31,.4,.97);
 vec3 facet=upNormal;
 if(uCoast>0.) {
-  float weathered=(1.-smoothstep(6.,17.,length(offsetIce)))*(1.-.64*powder);
+  float weathered=uCoast*(1.-smoothstep(6.,17.,length(offsetIce)))*(1.-.64*powder);
   vec3 pores=outcrop(site,facet,roughnessFactor,weathered);
   vec3 patina=clamp(.32+2.97*diffuseColor.rgb,.37,1.38);
   diffuseColor.rgb=mix(diffuseColor.rgb,pores*patina*1.86,weathered*.81);

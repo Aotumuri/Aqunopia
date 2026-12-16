@@ -90,7 +90,7 @@ vec3 scree(vec3 p,vec3 color,inout vec3 n,inout float gloss,vec4 a,vec4 b,vec4 c
     gloss=mix(gloss,.11*(1.-coarse),amount);
   }
   if(uCoast>0. && range<22.) {
-    float worn=cold*smoothstep(.51,.68,uZone.x)*(1.-smoothstep(11.,22.,range))*rock;
+    float worn=min(uCoast,uSediment)*cold*smoothstep(.51,.68,uZone.x)*(1.-smoothstep(11.,22.,range))*rock;
     vec3 shelf=outcrop(p,n,coarse,worn);
     color=mix(color,sqrt(shelf)*(.99+.72*color),worn*.76);
     gloss=mix(gloss,.11*(1.-coarse),worn);

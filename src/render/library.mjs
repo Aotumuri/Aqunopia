@@ -182,6 +182,9 @@ export class Library {
     this.coast.expire(this.frame)
     this.sediment.expire(this.frame)
     this.shore.expire(this.frame)
+    this.coast.present(time)
+    this.shore.present(time)
+    this.sediment.present(time)
     this.instances.length=0
     this.school.length=0
     this.populations.clear()

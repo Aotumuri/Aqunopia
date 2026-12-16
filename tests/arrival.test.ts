@@ -164,3 +164,37 @@ test('the first inclined shelf and its resident model use identical local axes',
     lib.reset()
   }
 })
+
+test('each seabed map fades from the frame it becomes available',async()=>{
+  const u:Record<string,{value:number}>={}
+  const lib=new Library(u)
+  const ready=(maps:typeof lib.shore)=>{
+    maps.urls=['color','relief']
+    maps.read=async()=>new Uint8Array([1])
+    maps.decode=async()=>({width:16,height:16,close(){}})
+    return maps.use(lib.frame)
+  }
+  lib.begin(2)
+  await ready(lib.shore)
+  lib.begin(2.1)
+  assert.equal(u.uShore.value,0)
+  await ready(lib.sediment)
+  lib.begin(2.22)
+  assert(Math.abs(u.uShore.value-.5)<1e-7)
+  assert.equal(u.uSediment.value,0)
+  await ready(lib.coast)
+  lib.begin(2.34)
+  assert(Math.abs(u.uShore.value-1)<1e-7)
+  assert(Math.abs(u.uSediment.value-.5)<1e-7)
+  assert.equal(u.uCoast.value,0)
+  lib.begin(2.75)
+  for(const k of ['uCoast','uSediment','uShore']) assert.equal(u[k].value,1)
+  lib.reset()
+  for(const k of ['uCoast','uSediment','uShore']) assert.equal(u[k].value,0)
+  assert.equal(lib.textureBytes,0)
+  lib.begin(9)
+  await ready(lib.shore)
+  lib.begin(9)
+  assert.equal(u.uShore.value,1,'a still view shows the finished material')
+  lib.reset()
+})

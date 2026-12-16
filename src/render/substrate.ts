@@ -109,6 +109,57 @@ vec3 grit(vec3 p,inout vec3 n,inout float gloss) {
   return mix(c,vec3(.628,.563,.466),.416*fines);
 }
 
+// Warm shallow ledges acquire a fine crust over the older bedding.
+// These slopes are independent of the water depth and streaming blend.
+vec4 coralline(vec3 p,vec3 weights,vec4 b,vec4 c,float cover,vec3 mineral) {
+  vec4 shellgrit=strata(p*cycles(7.29)+.027*c.rgr,weights);
+  vec4 scale=strata(p*cycles(12.11)+.029*shellgrit.ggr,weights);
+  float mixGrain=.44*c.g+.33*shellgrit.r+.23*scale.a;
+  float wick=.36*cover+.319*b.g+.152*shellgrit.g+.169*scale.r;
+  float coat=smoothstep(.529,.583,wick);
+  float lipline=coat*(1.-smoothstep(.562,.59,wick));
+  float hollow=1.-smoothstep(.301,.421,mixGrain);
+  float ledge=smoothstep(.525,.681,.57*shellgrit.g+.37*scale.r+.187*c.g);
+  float white=clamp(.542*lipline+.196*ledge,0.,1.);
+  vec3 crust=mix(vec3(.344,.091,.137),vec3(.806,.346,.421),shellgrit.g+.281*c.r);
+  mineral=mix(mineral,crust,.596*coat);
+  mineral=mix(mineral,vec3(.948,.847,.733),white);
+  mineral*=.691+.376*scale.g+.278*shellgrit.a-.504*hollow;
+  float relief=.00215*coat+.00106*lipline-.00371*hollow+.0027*shellgrit.g+.00143*scale.a+.00171*ledge;
+  return vec4(mineral,relief);
+}
+
+vec3 limestone(vec3 p,vec3 weights,vec3 n,vec4 a,vec4 b,vec4 c,float reef,out vec2 relief) {
+  // Warm limestone, iron-stained partings, exposed chalk and crustose
+  // algae. A sloping bed catches sediment on the upward faces.
+  float grain=.52*b.r+.384*c.g+.096*c.r;
+  float pits=smoothstep(.56,.81,grain+.18*(a.g-.53));
+  float lip=smoothstep(.44,.62,grain)*(1.-pits);
+  float band=abs(fract(p.y*1.93+.74*a.g+.61*b.r+.215*c.r+.11*sin(p.x*wave(.47)))-.5);
+  float seam=smoothstep(.374,.499,band);
+  float exposed=smoothstep(.23,.81,a.r*.63+b.g*.36+.113*c.r);
+  vec3 mineral=mix(vec3(.207,.17,.169),vec3(.81,.68,.52),exposed);
+  float cover=.59*a.g+.35*b.g+.19*c.r+.132*(c.a-.54);
+  float wine=smoothstep(.576,.701,cover+.12*(b.r-.45));
+  vec3 algae=mix(vec3(.248,.078,.119),vec3(.846,.396,.403),smoothstep(.35,.78,c.r*.68+b.r*.32));
+  mineral=mix(mineral,algae,wine*.9);
+  vec3 moss=mix(vec3(.126,.204,.126),vec3(.521,.536,.219),b.r+.21*(c.g-.5));
+  mineral=mix(mineral,moss,smoothstep(.49,.69,a.r*.37+b.g*.47+c.g*.25)*sat(.49+.75*n.y));
+  mineral*=.536+.38*c.g+.32*c.a+.21*lip-.158*seam-.39*pits;
+  mineral+=vec3(.133,.122,.102)*smoothstep(.72,.93,n.y+.51*(b.g-.5))*(1.-wine);
+  float depthField=.064*a.g+.042*b.r+.023*b.g+.019*c.r+.007*c.g
+    -.018*pits+.004*lip-.009*seam+.00024*c.a;
+  relief=slopeOf(depthField);
+  if(reef>0.) {
+    vec4 skin=coralline(p,weights,b,c,cover,mineral);
+    float under=.019*a.g+.009*b.r+.012*b.g+.007*c.r+.006*c.g
+      -.007*pits+.002*lip-.004*seam+.00024*c.a;
+    relief=mix(relief,slopeOf(under+skin.a),reef);
+    mineral=mix(mineral,skin.rgb,reef);
+  }
+  return mineral;
+}
+
 vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   // Anchor projection to the triangle plane as well as the smooth
   // vertex field. Microrelief must not alter the choice of UV plane.
@@ -117,13 +168,31 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   float area=length(facet);
   facet/=max(area,3.16e-10);
   vec3 reference=n;
+  float nearField=1.-smoothstep(6.,14.,length(vPoint));
+  float warm=vMat==1?uShore*(1.-smoothstep(.27,.47,uZone.x))*(1.-smoothstep(20.,38.,depth)):0.;
+  float reef=warm*nearField;
   vec3 weights=mix(n*n,facet*facet,vMat==1?.473:0.);
+  vec3 planes=(n*n+.078)*smoothstep(vec3(.015),vec3(.215),abs(facet));
+  weights=mix(weights,planes,reef);
   weights*=weights;
   weights/=max(dot(weights,vec3(1.)),.001);
   vec4 a=strata(p*cycles(.143),weights);
   vec4 b=strata(p*cycles(.633)+.12*a.rgr,weights);
   vec4 c=strata(p*cycles(2.387)+.032*b.ggr,weights);
   float rock=vMat==1?1.:smoothstep(.43,.82,vUv.y+.22*vUv.x+.56*a.g+.19*b.r-.193);
+
+  vec2 relief;
+  vec3 mineral=limestone(p,weights,n,a,b,c,reef,relief);
+  if(vMat==1) {
+    gloss=.036;
+    n=reliefNormal(dx,dy,n,relief);
+    vec3 ledge=mineral*vColor*2.16;
+    if(warm>0.) {
+      ledge=mix(ledge,ledge*1.12+vec3(.036,.029,.015),warm);
+      ledge=weathered(p,weights,n,gloss,ledge,cycles(1.054),.915*warm);
+    }
+    return scree(p,ledge,n,gloss,a,b,c,1.);
+  }
 
   // As a crest projects below a pixel, fade the short waves first.
   vec4 trains=waveTrains(p.xz);
@@ -158,56 +227,30 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   silt*=.79+.21*c.a+.163*b.a+.106*c.g-.167*fragments;
   sand=mix(sand,silt,settled);
 
-  // Warm limestone, iron-stained partings, exposed chalk and crustose
-  // algae. A sloping bed catches sediment on the upward faces.
-  float grain=.52*b.r+.384*c.g+.096*c.r;
-  float pits=smoothstep(.56,.81,grain+.18*(a.g-.53));
-  float lip=smoothstep(.44,.62,grain)*(1.-pits);
-  float band=abs(fract(p.y*1.93+.74*a.g+.61*b.r+.215*c.r+.11*sin(p.x*wave(.47)))-.5);
-  float seam=smoothstep(.374,.499,band);
-  float exposed=smoothstep(.23,.81,a.r*.63+b.g*.36+.113*c.r);
-  vec3 mineral=mix(vec3(.207,.17,.169),vec3(.81,.68,.52),exposed);
-  float cover=.59*a.g+.35*b.g+.19*c.r+.132*(c.a-.54);
-  float wine=smoothstep(.576,.701,cover+.12*(b.r-.45));
-  vec3 algae=mix(vec3(.248,.078,.119),vec3(.846,.396,.403),smoothstep(.35,.78,c.r*.68+b.r*.32));
-  mineral=mix(mineral,algae,wine*.9);
-  vec3 moss=mix(vec3(.126,.204,.126),vec3(.521,.536,.219),b.r+.21*(c.g-.5));
-  mineral=mix(mineral,moss,smoothstep(.49,.69,a.r*.37+b.g*.47+c.g*.25)*sat(.49+.75*n.y));
-  mineral*=.536+.38*c.g+.32*c.a+.21*lip-.158*seam-.39*pits;
-  mineral+=vec3(.133,.122,.102)*smoothstep(.72,.93,n.y+.51*(b.g-.5))*(1.-wine);
-  float depthField=.064*a.g+.042*b.r+.023*b.g+.019*c.r+.007*c.g
-    -.018*pits+.004*lip-.009*seam+.00024*c.a;
   float grit=.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
   // Close grains already carry the slopes of the photographic maps.
   float mapped=uShore*(1.-smoothstep(22.,40.,depth-vPoint.y))
     *(1.-smoothstep(.18,.42,uZone.x))*(1.-smoothstep(.55,3.28,length(vPoint)));
   float sandy=dunes+settled*wash+grit*(1.-.622*mapped);
-  vec2 root=vMat==0 && uStems>0?disturbed(c.r):vec2(0.);
+  vec2 root=uStems>0?disturbed(c.r):vec2(0.);
   // Blend slopes. Differentiating a blend of unrelated heights
   // adds a fictitious cliff wherever the material changes.
-  vec2 slope=mix(slopeOf(sandy+root.x),slopeOf(depthField),rock);
+  vec2 slope=mix(slopeOf(sandy+root.x),relief,rock);
   n=reliefNormal(dx,dy,n,slope);
   gloss=mix(.015,.036,rock);
-  vec3 color=mix(sand,mineral*(vMat==1?vColor*2.16:vec3(1.)),rock);
-  if(vMat==1 && uShore>0.) {
-    float warm=(1.-smoothstep(.27,.47,uZone.x))*(1.-smoothstep(20.,38.,depth));
-    color=mix(color,color*1.12+vec3(.061,.045,.037),warm);
-    color=weathered(p,weights,n,gloss,color,cycles(.63),.84*warm);
-  }
-  if(vMat==0 && uSediment>0. && uZone.w>.001) {
+  vec3 color=mix(sand,mineral,rock);
+  if(uSediment>0. && uZone.w>.001) {
     float shore=smoothstep(.06,.519,uZone.w)*(1.-smoothstep(34.,44.,depth));
     color=weathered(p,weights,n,gloss,color,cycles(1.37),shore*rock*.863);
   }
-  if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock,lee);
+  if(uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock,lee);
   color=scree(p,color,n,gloss,a,b,c,rock);
   // As the bed becomes edge-on a single pixel covers a long strip.
   // A height difference across that strip is a poor estimate of slope.
-  if(vMat==0) {
-    float size=dot(dx,dx)+dot(dy,dy);
-    float shape=area/max(size,1.e-12);
-    float keep=mix(1.,smoothstep(.104,.341,shape),smoothstep(.00008,.00132,size));
-    n=normalize(mix(reference,n,keep));
-  }
+  float size=dot(dx,dx)+dot(dy,dy);
+  float shape=area/max(size,1.e-12);
+  float keep=mix(1.,smoothstep(.104,.341,shape),smoothstep(.00008,.00132,size));
+  n=normalize(mix(reference,n,keep));
   return color*(1.-min(.88,root.y));
 }
 `
