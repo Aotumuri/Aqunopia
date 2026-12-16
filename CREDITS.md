@@ -813,3 +813,8 @@ For historic metal construction and subsequent repair see the National
 Park Service [Thomas Point Shoal Light Station record, pp. 4 and 19](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/75000864_text#page=19).
 Reference reading only. Treat the record as rights reserved. No text,
 drawing, photograph or measured geometry is distributed.
+
+For the interaction of a rotating support and a stationary contact see
+the NIST/SEMATECH e-Handbook of Statistical Methods, [section 2.3.4.4
+on roundness](https://itl.nist.gov/div898/handbook/mpc/section3/mpc344.htm).
+Technical reading only. No text, figure, photograph or data was imported.
