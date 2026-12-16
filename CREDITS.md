@@ -587,3 +587,18 @@ MDN reference pages for [IndexedDB transactions](https://developer.mozilla.org/e
 and [UTF-8 decoding](https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/decode)
 informed the album implementation. API reference only. No code, prose
 or assets from the documentation are included.
+
+## Reef encounters
+
+Read on 2026-12-16 for qualitative comparisons of diver presence,
+approach, shelter use and species variation. [Passive diver presence](https://www.cambridge.org/core/journals/journal-of-the-marine-biological-association-of-the-united-kingdom/article/abs/wariness-of-reef-fish-to-passive-diver-presence-with-varying-dive-gear-type-across-a-coral-reef-depth-gradient/33880DE85EFF7B4DD6010D58032DD3B6),
+[habitat and field of view](https://pmc.ncbi.nlm.nih.gov/articles/PMC12477424/)
+and [approach speed and escape](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0346465).
+These studies include other species. All behavioural parameters here
+are independent simulations. No prose, images, data or software from
+the studies are included. Rights remain with their respective holders.
+For the distinction between a first turn and subsequent swimming,
+see [reef fish fast starts](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068342/)
+and [wave motion and escape performance](https://doi.org/10.1242/jeb.234351).
+Reference only. The simulated burst includes subsequent propulsion.
+No measurements or third-party files were imported.

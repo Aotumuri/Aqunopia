@@ -1,4 +1,4 @@
-import { clamp, dist2, heading, inclination, length, look, PI, scale, smooth, vec, type Vec } from '../core/math.ts'
+import { clamp, dist2, heading, inclination, length, look, PI, scale, smooth, sub, vec, type Vec } from '../core/math.ts'
 import { hashSeed, random } from '../core/random.ts'
 import { current, DAY, sky } from '../world/ocean.ts'
 import { unobstructed, type WaterSpace } from '../world/solids.ts'
@@ -57,6 +57,7 @@ export class Pelagic {
   space: WaterSpace
   losses: Stock
   animals: Animal[] = []
+  private previousEye?:Vec
   marker = vec(Infinity,0,0)
   last = -Infinity
   tick = 0
@@ -74,6 +75,7 @@ export class Pelagic {
   // previously invisible swimmer. Defer that local representative instead
   // of forcing a large camera displacement. The stock remains intact.
   leaveRoom(eye:Vec,time:number) {
+    this.previousEye=undefined
     this.animals=this.animals.filter(a=>!overlaps(a,eye,time))
   }
 
@@ -135,7 +137,11 @@ export class Pelagic {
 
   step(eye: Vec, time: number, dt: number, gentle: boolean) {
     if (dist2(this.marker,eye)>13**2 || time-this.last>11) this.refresh(eye,time)
-    const c: Conditions = {eye,space:this.space,time,gentle,sun:sky(time).sun,
+    // Discontinuous arrivals have no optical approach.
+    const observer=this.previousEye && dt>0 && dist2(eye,this.previousEye)<(dt*22)**2
+      ? scale(sub(eye,this.previousEye),1/dt) : undefined
+    this.previousEye={...eye}
+    const c: Conditions = {eye,observer,space:this.space,time,gentle,sun:sky(time).sun,
       drift:current(this.seed,eye.x,eye.z,eye.y,time)}
     const near = buckets(this.animals)
     const step = ++this.tick

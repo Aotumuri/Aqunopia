@@ -2,7 +2,7 @@ import { add, clamp, dist2, dot, ease, heading, inclination, length, lerp, look,
 import { free, sweep, type WaterSpace } from '../world/solids.ts'
 import { bankAway, slowTurn } from './clearance.ts'
 import { cruise, tailRate } from './sleeper.ts'
-import { feed, feedingEffort, inspect } from './forage.ts'
+import { burst, evade, feed, feedingEffort, inspect } from './forage.ts'
 import { finRate } from './pectoral.ts'
 import { flipperRate } from './paddling.ts'
 import { drive, pace } from './pulse.ts'
@@ -25,6 +25,7 @@ export interface Animal {
   danger: number
   born: number
   next: Vec
+  escape?: {direction:Vec,start:number}
   prey?: Animal
   lastMeal: number
 }
@@ -36,6 +37,7 @@ export interface Conditions {
   sun: number
   time: number
   gentle: boolean
+  observer?: Vec
 }
 
 function patrol(a: Animal, c: Conditions) {
@@ -111,6 +113,11 @@ function react(a: Animal,c: Conditions, force: Vec) {
   const {manner} = species[a.kind]
   const delta = sub(a.p,c.eye)
   const d = length(delta)
+  if(a.kind==='chromis' || a.kind==='wrasse') {
+    if(d>4.6) return force
+    const away=d<1e-6?look(a.phase):scale(delta,1/d)
+    return evade(a,c,away,d,force)
+  }
   const safe = a.radius+.64
   const shy = manner==='shy' || manner==='graze'
   const range = safe+(shy?2.19:.73)
@@ -184,8 +191,11 @@ export function steer(a: Animal, near: readonly Animal[], c: Conditions, dt: num
   const pulse = type.manner==='drift' ? drive(a.beat) :
     a.kind==='chromis' ? feedingEffort(a,c) : 1-coast
   const speed = type.speed*work*pulse*(1+a.danger*2.24+(a.prey?.p ? .38 : 0))
-  const desired = madd(scale(direction,speed),c.drift,type.manner==='drift'?.99:.23)
-  const agility = 1.12+2.4/(.53+a.size)
+  // A fast start adds a short impulse to the ordinary cruising speed.
+  const sprint=burst(a,c.time)
+  const travel=speed+sprint*(a.kind==='chromis'?1.139:.687)
+  const desired = madd(scale(direction,travel),c.drift,type.manner==='drift'?.99:.23)
+  const agility = sprint*10.61+1.12+2.4/(.53+a.size)
   // A slow swimmer already limits thrust and yaw independently in cruise.
   // Averaging opposed headings here would cancel its forward speed.
   a.next = a.kind==='sleeper' ? desired : lerp(a.velocity,desired,ease(agility,dt))
@@ -197,7 +207,7 @@ const bankingKinds=new Set<SpeciesKey>([
 
 // Apply angular inertia on each physics step. A steering sample can span
 // several steps and may point directly behind a slowing swimmer.
-function banked(a: Animal,target: Vec,dt: number) {
+function banked(a: Animal,target: Vec,dt: number,time:number) {
   if(a.kind==='veil') return slowTurn(a,target,dt)
   if(a.kind==='sleeper') return cruise(a,target,dt)
   if(!bankingKinds.has(a.kind)) return target
@@ -206,8 +216,9 @@ function banked(a: Animal,target: Vec,dt: number) {
   const yaw=heading(a.velocity),pitch=inclination(a.velocity)
   const delta=(speed>.002?heading(target):yaw)-yaw
   const arc=Math.atan2(Math.sin(delta),Math.cos(delta))
-  const limit=dt*(turtle?.633:ray?.71:jack?2.78:4.15)
-  const rise=dt*(turtle?.353:ray?.35:jack?1.27:2.28)
+  const rapid=burst(a,time)
+  const limit=dt*(turtle?.633:ray?.71:jack?2.78:4.15+8.33*rapid)
+  const rise=dt*(turtle?.353:ray?.35:jack?1.27:2.28+3.84*rapid)
   const turn=yaw+clamp(arc,-limit,limit)
   const limitY=turtle?.381:ray?.41:.63
   const lift=clamp(inclination(target),-limitY,limitY)
@@ -237,7 +248,7 @@ function displace(a:Animal,c:Conditions,start:Vec,delta:Vec,r:number){
 }
 
 export function advance(a: Animal,c: Conditions,dt: number) {
-  const aimed=banked(a,a.next,dt)
+  const aimed=banked(a,a.next,dt,c.time)
   let velocity=aimed
   const before = a.p
   const r=turningRadius(a.kind,a.size)
@@ -248,12 +259,15 @@ export function advance(a: Animal,c: Conditions,dt: number) {
   if (space<limit) {
     const normal = space<.001 ? look(a.phase) : unit(away)
     p = displace(a,c,p,scale(normal,limit-space),r)
-    velocity = madd(velocity,normal,Math.max(.42,-dot(normal,velocity)*1.45))
+    // Repeated contact should not keep adding the same impulse.
+    const reef=a.kind==='chromis'||a.kind==='wrasse'
+    const boost=reef ? Math.max(0,.21-dot(normal,velocity)) : Math.max(.42,-dot(normal,velocity)*1.45)
+    velocity=madd(velocity,normal,boost)
   }
   if (dist2(p,before)<1e-10 && length(velocity)>.032) {
     velocity = vec(-velocity.z,.12,velocity.x)
   }
-  if(velocity!==aimed) velocity=banked(a,velocity,dt)
+  if(velocity!==aimed) velocity=banked(a,velocity,dt,c.time)
   // Integrate an actual stroke. Multiplying speed by absolute time causes
   // visible phase jumps as soon as a swimmer changes pace.
   const v=a.velocity
