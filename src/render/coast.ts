@@ -52,6 +52,19 @@ vec3 lagoon(vec3 p,vec3 color,inout vec3 n,inout float gloss,vec4 a,vec4 b,float
   vec3 shell=sqrt(grains)*vec3(2.495,2.612,2.736);
   vec3 mineral=shell*(1.-.204*fragments+.075*b.r);
   color=mix(color,min(vec3(1.06),mineral),load);
+  // A much finer transverse band resolves the crushed grains on top
+  // of the larger deposits. Reuse the same shell spectrum and slopes.
+  float collect=smoothstep(.237,.794,.61*b.r+.287*a.g+.232*lee);
+  float close=amount*(.271+.654*collect)*(1.-smoothstep(.61,2.37,length(vPoint)));
+  if(close>0.) {
+    vec2 fine=p.xz*cycles(1.079)+vec2(-p.z,p.x)*cycles(1.594)+.057*b.rg;
+    vec3 chips=sqrt(texture(uShoreColor,fine).rgb);
+    vec2 m=texture(uShoreRelief,fine).rg*2.-1.;
+    vec3 ridge=vec3(.558*m.x-.83*m.y,0.,-.83*m.x-.558*m.y);
+    n=normalize(n+close*1.135*(ridge-n*dot(ridge,n)));
+    vec3 base=clamp(chips*vec3(2.994,3.419,3.98),vec3(.29),vec3(1.57));
+    color*=mix(vec3(1.),base,close*.527);
+  }
   return color*(1.-.119*lee*amount);
 }
 float fragmentsAt(vec4 a,vec4 b,vec4 c) {

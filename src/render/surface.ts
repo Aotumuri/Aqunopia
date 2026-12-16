@@ -1,4 +1,5 @@
-import { ridges } from './bedforms.ts'
+import { looseFinish, loosePlacement } from './shells.ts'
+import { bedHeight, ridges } from './bedforms.ts'
 import { shoalLight } from './shoal.ts'
 import { fanCurrent } from './gorgonian.ts'
 import { sway, blade } from './grass.ts'
@@ -28,6 +29,8 @@ out vec3 vUv;
 flat out int vMat;
 ${fanCurrent}
 ${ridges}
+${bedHeight}
+${loosePlacement}
 
 vec3 place(vec3 p, vec2 a, vec2 b) {
   vec3 q = vec3(b.x*p.x-b.y*p.y,b.y*p.x+b.x*p.y,p.z);
@@ -157,7 +160,12 @@ void main() {
     vec2 b = vec2(cos(pose.y),sin(pose.y));
     // Turn a loose clast and its sediment lip together before pitching
     // the pair down the actual slope. Normal uses the inverse transpose.
-    if(mat==22 || mat==0) {
+    bool lag=mat>=24 && mat<=26;
+    if(mat==26) {
+      vMat=0;
+      vUv.xy=vec2(0.,1.-smoothstep(.54,.97,cos(pose.y)));
+    }
+    if(mat==22 || mat==0 || lag) {
       float angle=pose.z;
       float width=.816+.238*cos(angle*7.);
       float skew=.152*sin(angle*5.);
@@ -175,7 +183,8 @@ void main() {
     }
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
-    if(!silver && !grazer && !basslet && !paddle) vColor *= pose.w;
+    if(lag) seatFragment(p,vColor,center,pose,mat);
+    else if(!silver && !grazer && !basslet && !paddle) vColor *= pose.w;
     if(mat==20) {
       ${sway}
     } else if(mat==3 || mat==17) {
@@ -191,8 +200,7 @@ void main() {
   if(!uInstanced && mat==0 && flex.x>.5) {
     float weight=reliefWeight(n.y,info.z,depth-p.y)*(1.-smoothstep(2.13,3.94,length(p)));
     if(weight>0.) {
-      vec3 field=waveTrains(p.xz+uEye.xz);
-      p.y+=weight*(.013+.0118*waveform(field));
+      p.y+=weight*grainHeight(p.xz+uEye.xz);
     }
   }
 
@@ -254,6 +262,7 @@ out vec4 pixel;
 ${focusLight}
 
 ${substrate}
+${looseFinish}
 
 vec3 pigment(vec3 c, vec2 uv, int kind) {
   float y = cos(uv.x*6.2831853);
@@ -297,6 +306,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
   if (vMat==0 || vMat==1) {
     return bottom(p,n,gloss)
       * (vMat==0 ? vec3(1.025,.964,.965) : vec3(1.));
+  } else if(vMat==24 || vMat==25) {
+    return looseMaterial(p,n,gloss);
   } else if (vMat==22) {
     return grit(p,n,gloss);
   } else if (vMat==21) {

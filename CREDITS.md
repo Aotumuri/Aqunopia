@@ -612,3 +612,14 @@ deposition. The bright channel and darker flanks are qualitative
 references. No photographs, traces, text or samples are included.
 The wave fields and mesh subdivision are original. The two shared
 sand maps remain the CC0 Coast Sand 04 pair credited above.
+
+For the fragment study see [USGS, Sediment on the Molokaʻi Reef,
+chapter 17, figure 4](https://pubs.usgs.gov/sir/2007/5101/sir2007-5101_chapter17.pdf#page=3),
+[reef sediment transport](https://www.usgs.gov/publications/sand-composition-and-transport-history-a-fringing-coral-reef-molokai-hawaii)
+and [Australian Museum, Living scallops of Australia and adjacent waters,
+figure 47](https://journals.australian.museum/media/Uploads/Journals/38679/1670_complete.pdf#page=94).
+Consulted on 2026-12-16 for the range of materials and for hinge,
+lip and rib structure. The microscopic fragments and the larger
+valves occupy different scales. No third-party files or measured
+population parameters were imported. All deposited forms, erosion
+and pigmentation are generated from original models.

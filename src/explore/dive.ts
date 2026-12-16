@@ -48,8 +48,9 @@ export class Dive {
     this.layer = composition.layer?.({session:world,seed,sea:this.sea,renderer:r})
     this.groups = new Batches(r,{...reefs,...garden,...swimmers,...animals,
       lyretail,surge:tier=>lagoon(tier,'wrasse',true)})
-    this.stream = new TerrainStream(r,seed,bed)
-    this.grove = new Grove(seed,this.sea.floor,this.sea.obstacles,p=>this.layer?.occupied(p)??false)
+    const occupied=(p:Vec)=>this.layer?.occupied(p)??false
+    this.stream = new TerrainStream(r,seed,bed,occupied)
+    this.grove = new Grove(seed,this.sea.floor,this.sea.obstacles,occupied)
     this.life = new Pelagic(seed,this.sea,world.stock,p=>this.grove.refuge(p))
     this.survey = new Survey(world.samples)
     this.arrive(world.pose.p)
@@ -127,7 +128,7 @@ export class Dive {
     if(water.cold>.325 || (quality.detail && p.y> -42))
       r.assets.shelf(water.cold,-p.y,p.y-this.sea.floor(p.x,p.z),quality.detail)
     const shallows=quality.detail && water.cold<.49 && p.y> -44 && p.y-this.sea.floor(p.x,p.z)<9
-    this.stream.draw(shallows)
+    this.stream.draw(shallows?groups:undefined)
     this.grove.draw(groups,quality,world.time)
     this.life.draw(groups,quality.population,options.gentle,world.time)
     this.layer?.draw(groups)

@@ -1,3 +1,4 @@
+import type { Batches } from './batches.ts'
 import { Bedforms } from './bedding.ts'
 import { dot, sub, vec, type Vec } from '../core/math.ts'
 import { TILE, type Bed } from '../world/ocean.ts'
@@ -41,6 +42,7 @@ export class TerrainStream {
   readonly bedforms=new Bedforms()
   seed: number
   bed: Bed
+  private excluded?:(p:Vec)=>boolean
   r: Renderer
   worker?: Worker
   desired = new Map<string,Task>()
@@ -54,7 +56,8 @@ export class TerrainStream {
   generationMs = 0
   worstJobMs = 0
 
-  constructor(r: Renderer, seed: number, bed: Bed) {
+  constructor(r: Renderer, seed: number, bed: Bed, excluded?:(p:Vec)=>boolean) {
+    this.excluded=excluded
     this.r = r
     this.seed = seed
     this.bed = bed
@@ -117,7 +120,7 @@ export class TerrainStream {
     }
   }
 
-  draw(shallows=false) {
+  draw(detail?:Batches) {
     const { eye,forward,reach } = this.r
     if (Math.hypot(eye.x-this.mark.x,eye.z-this.mark.z)>5 ||
         (this.mark.y> -117)!==(eye.y> -117) || this.range !== reach || dot(this.heading,forward)<.74) this.plan()
@@ -137,7 +140,7 @@ export class TerrainStream {
       while (this.queue.length && performance.now()<deadline)
         this.accept(generate(this.seed,this.bed,this.queue.shift()!))
     }
-    if(shallows) this.bedforms.draw(this.r,this.seed,this.bed)
+    if(detail) this.bedforms.draw(this.r,this.seed,this.bed,detail,this.excluded)
     else if(this.bedforms.patches.size) this.bedforms.dispose()
     // Tighten the forward bound for tiles immediately behind the camera.
     // Their horizontal bounding circles overlap at the four-tile junction.

@@ -1,3 +1,4 @@
+import { grains } from './valves.ts'
 import { add, offset, PI, TAU, tint, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
@@ -136,6 +137,7 @@ function bells(lod: number) {
 }
 
 export const garden = {
+  ...grains,
   hash: (lod:number)=>breccia(lod,238),
   chip: (lod:number)=>breccia(lod,685),
   gravel: (lod:number)=>breccia(lod,633),

@@ -1,4 +1,7 @@
-import { vec, type Vec } from '../core/math.ts'
+import { divisions as segments } from './bedforms.ts'
+import { lag } from '../world/lag.ts'
+import type { Batches,Instance } from './batches.ts'
+import { dist2, smooth, vec, type Vec } from '../core/math.ts'
 import { STRIDE } from '../geometry/mesh.ts'
 import { STEP } from '../world/ground.ts'
 import type { Bed } from '../world/ocean.ts'
@@ -7,7 +10,6 @@ import type { Renderer } from './renderer.ts'
 import type { BufferMesh } from './gl.ts'
 
 const edge=4
-const segments=8
 const cells=edge/STEP
 const n=cells*segments
 
@@ -42,6 +44,7 @@ export function bedding(base:ReturnType<typeof terrain>) {
 }
 
 interface Patch {
+  items?:Instance[]
   mesh?:BufferMesh
   base:ReturnType<typeof terrain>
   origin:Vec
@@ -64,7 +67,7 @@ export class Bedforms {
     this.peakMs=Math.max(this.peakMs,ms)
   }
 
-  draw(r:Renderer,seed:number,bed:Bed) {
+  draw(r:Renderer,seed:number,bed:Bed,groups?:Batches,excluded?:(p:Vec)=>boolean) {
     const {x,z}=r.eye
     const i=Math.floor(x/edge),j=Math.floor(z/edge)
     for(const [id,a] of this.patches) {
@@ -97,6 +100,17 @@ export class Bedforms {
         this.record(start)
       }
       r.draw(patch.mesh,origin,center,radius)
+      if(groups) {
+        if(!patch.items) {
+          const start=performance.now()
+          patch.items=lag(seed,base,a,b,edge,excluded)
+          this.record(start)
+        }
+        for(const item of patch.items){
+          const d=dist2(item.p,r.eye)
+          if(d<15.71) groups.add(item,1.-smooth(6.76,15.71,d),item.size*.831)
+        }
+      }
     }
   }
 

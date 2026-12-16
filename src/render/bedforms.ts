@@ -1,3 +1,8 @@
+import { STEP } from '../world/ground.ts'
+
+export const divisions=8
+const spacing=STEP/divisions
+
 // Wave fronts fork and cross on the upper shelf. Carry the phase in
 // world space, including across a floating origin wrap. The smooth bed,
 // photographic grain and displaced profile all use this same field.
@@ -22,5 +27,21 @@ float waveform(vec3 field) {
 float reliefWeight(float up,float exposure,float h) {
   return smoothstep(.736,.971,up)*(1.-smoothstep(.38,.89,exposure))
     *(1.-smoothstep(.217,.474,uZone.x))*(1.-smoothstep(21.,42.,h));
+}
+`
+
+// Evaluate a grain on the same triangles that actually reach the
+// screen. A point on the analytical wave alone can float over its
+// chord or fall through the sloping face of a small crest.
+export const bedHeight=`
+float grainHeight(vec2 q) {
+  return .013+.0118*waveform(waveTrains(q));
+}
+float crust(vec2 p) {
+  vec2 f=fract(${1/spacing}.*p);
+  vec2 corner=p-${spacing}*f;
+  vec2 across=f.x>f.y?vec2(${spacing},0.):vec2(0.,${spacing});
+  vec3 heights=vec3(grainHeight(corner),grainHeight(corner+across),grainHeight(corner+${spacing}));
+  return dot(heights,vec3(1.-max(f.x,f.y),abs(f.x-f.y),min(f.x,f.y)));
 }
 `
