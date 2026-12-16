@@ -99,9 +99,12 @@ export class Stage {
     const u=this.uniforms
     this.water=primitive(shader(backgroundVS,backgroundFS,u))
     const flow=this.flow=new DriftField()
+    u.uKnots={value:flow.knots}
+    u.uOrigin={value:flow.origin}
+    u.uTransport={value:flow.transport}
     this.trails={
       uTravel:{value:new T.Vector3()},
-      uKnots:{value:flow.knots},uOrigin:{value:flow.origin},uPhase:{value:flow.phase},
+      uPhase:{value:flow.phase},
       uDensities:{value:new Float32Array(2)},
       uFocal:{value:0},uAmbientCount:{value:0},uSurfaceCount:{value:0},uLift:{value:new Float32Array(16)},uForce:{value:new Float32Array(4)},
     }

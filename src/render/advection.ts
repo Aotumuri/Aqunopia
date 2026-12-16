@@ -5,11 +5,12 @@ import { circulation } from '../world/ocean.ts'
 const octaves=[circulation.bearing,circulation.speed]
 
 // Only the 3×3 lattice around each nearest knot is needed within
-// ±16 m of the eye. Keep the absolute addresses in double precision.
+// ±34 m of the eye. Keep the absolute addresses in double precision.
 export class DriftField {
   knots=new Float32Array(18)
   origin=new Float32Array(6)
   phase=new Float32Array(4)
+  transport=new Float32Array(2)
   private last=[NaN,NaN,NaN,NaN]
   private key=NaN
 
@@ -29,7 +30,14 @@ export class DriftField {
       }
     }
     this.key=seed
-    this.phase[0]=time*.008%TAU
+    const angle=time*circulation.turn%TAU
+    this.phase[0]=angle
+    // Integrate the rotating horizontal flow. Mobile sand responds to
+    // a small fraction of sustained drift, averaging over short surges.
+    // Before local speed and bearing this is a pair of time integrals.
+    const mobility=.00186/circulation.turn
+    this.transport[0]=mobility*Math.sin(angle)
+    this.transport[1]=mobility*(1-Math.cos(angle))
     this.phase[1]=time*.24%TAU
     this.phase[2]=(x*.23+z*.12+time*.22)%TAU
     this.phase[3]=time%65536
@@ -42,10 +50,9 @@ export function suspension(depth:number,silt:number,canopy:number) {
   return Math.max(4*canopy,16*smooth(19,134,depth)*(.49+1.09*silt))
 }
 
-export const advection=`
+export const lattice=`
 uniform vec3 uKnots[6],uOrigin[2];
-uniform vec4 uPhase;
-float field(int k,vec2 point) {
+float currentAt(int k,vec2 point) {
   vec2 loc=uOrigin[k].xy+point*uOrigin[k].z;
   vec2 f=fract(loc);
   ivec2 address=ivec2(loc);
@@ -55,14 +62,19 @@ float field(int k,vec2 point) {
   return mix(row[x],row[x+1],weight.x);
 }
 
+`
+
+export const advection=`
+${lattice}
+uniform vec4 uPhase;
 // Integrate a short flight on the particle's own current. The horizontal
 // bearing uses the midpoint of the arc. Integrate the oscillating speeds
 // from the anchor time so the flow can reverse without moving the anchor.
 vec3 travel(vec3 anchor,float age,float settling) {
-  float a=field(0,anchor.xz)*3.6+uPhase.x-.004*age;
+  float a=currentAt(0,anchor.xz)*3.6+uPhase.x-${circulation.turn/2}*age;
   float surge=uPhase.y+(anchor.y+uEye.y)*.2;
   float bob=uPhase.z+dot(anchor.xz,vec2(.23,.12));
-  float d=age*(.2+.13*field(1,anchor.xz))+(.08/.24)*(cos(surge-.24*age)-cos(surge));
+  float d=age*(.2+.13*currentAt(1,anchor.xz))+(.08/.24)*(cos(surge-.24*age)-cos(surge));
   float h=(.034/.22)*(sin(bob)-sin(bob-.22*age))-age*settling;
   return vec3(cos(a)*d,h,sin(a)*d);
 }

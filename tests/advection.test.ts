@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mix, vec } from '../src/core/math.ts'
-import { current } from '../src/world/ocean.ts'
+import { current,circulation } from '../src/world/ocean.ts'
 import { DriftField, suspension } from '../src/render/advection.ts'
 
 function field(data:DriftField,k:number,dx:number,dz:number) {
@@ -43,5 +43,38 @@ test('the extra layer follows canopy or depth continuously and fits its index la
     assert(next>=last && next-last<.0035)
     assert((1+next)*3000<131072)
     last=next
+  }
+})
+
+test('mobile sand follows integrated local flow through re-entry and lattice rebases',()=>{
+  const lattice=new DriftField(),cycle=2*Math.PI/circulation.turn
+  function deposit(seed:number,x:number,z:number,t:number,dx=0,dz=0) {
+    lattice.sample(seed,vec(x-dx,-3,z-dz),t)
+    const angle=3.6*field(lattice,0,dx,dz)
+    const speed=.2+.13*field(lattice,1,dx,dz)
+    const [a,b]=lattice.transport
+    return [a*Math.cos(angle)-b*Math.sin(angle),a*Math.sin(angle)+b*Math.cos(angle)].map(s=>s*speed)
+  }
+  for(const x of [-2048.002,-70.1,0,40,2047.999,2**37+.25]) {
+    const z=x*-.75,seed=185
+    const initial=deposit(seed,x,z,0)
+    const furthest=deposit(seed,x,z,cycle/2)
+    assert(Math.hypot(...initial)===0)
+    assert(Math.hypot(...furthest)>.03 && Math.hypot(...furthest)<.154)
+    assert(Math.hypot(...deposit(seed,x,z,cycle))<1e-12)
+    for(const t of [17,337,2e6]) {
+      const exact=deposit(seed,x,z,t)
+      for(const dx of [-33.999,-9,0,33.999]) {
+        const moved=deposit(seed,x,z,t,dx,-dx)
+        assert(Math.hypot(moved[0]-exact[0],moved[1]-exact[1])<.000002)
+      }
+      const before=deposit(seed,x,z,t-.2),after=deposit(seed,x,z,t+.2)
+      // Sample opposite phases of the fast surge at the same bearing.
+      const a=current(seed,x,z,-4,t),b=current(seed,x,z,-4-Math.PI/.2,t)
+      assert(Math.abs((after[0]-before[0])/.4-.00186*(a.x+b.x)/2)<1e-7)
+      assert(Math.abs((after[1]-before[1])/.4-.00186*(a.z+b.z)/2)<1e-7)
+      deposit(924,x+541,z-92,2*t)
+      assert.deepEqual(deposit(seed,x,z,t),exact)
+    }
   }
 })
