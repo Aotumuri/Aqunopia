@@ -90,9 +90,11 @@ export function sculpture(id,add) {
 export async function bake() {
   await MeshoptDecoder.ready
   const groups={}
-  for(const name of ['crest','lip','knoll','marl','spar','ledge']) {
+  const bases={rubble:4060,spur:4070,talus:4080}
+  for(const name of ['crest','lip','knoll','marl','spar','ledge',...Object.keys(bases)]) {
     const shape=contacts()
     stone(name,shape.point)
+    if(bases[name]) for(let i=0;i<3;i++) sculpture(bases[name]+i,shape.point)
     groups[name]=shape.extent()
   }
   for(const [name,id] of [['branch',10],['digits',240],['table',230],['fan',20],['sponge',30],['ochre',210],['whorl',40],['lobe',50],['basket',140],

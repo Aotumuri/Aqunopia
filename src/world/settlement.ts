@@ -84,7 +84,7 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean) {
   const foot={
     p:vec(x,cap-.013*pad,z),size:pad,yaw:source.yaw+phase,pitch:0,phase,tone:source.tone,
     model:phase<2.38?'rubble':phase<4.17?'spur':'talus',
-  }
+  } as const
   const tissue={...source,p:root,size:extent}
   return {...source,p:station,foot,tissue}
 }
@@ -176,9 +176,8 @@ export function settle(input:Garden,bed:Bed,stones:Ledge[],exclude?:PlantFilter,
     const hull=boundary(a)
     if(hull) {
       solids.push(hull)
-      const r=a.foot.size
-      const center=vec(a.p.x,a.foot.p.y-.139*r,a.p.z)
-      solids.push(ellipsoid(center,vec(.476*r,.273*r,.476*r)))
+      const {p,model,size,yaw}=a.foot
+      solids.push(envelope(p,profiles[model],size,yaw))
     }
   }
   return {items,solids,lo:input.lo,hi}

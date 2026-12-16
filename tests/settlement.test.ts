@@ -5,6 +5,7 @@ import { ground } from '../src/world/ground.ts'
 import { nursery, type Plant } from '../src/world/garden.ts'
 import { crown, stoneSeeds } from '../src/world/limestone.ts'
 import { ledges, settle, substrate } from '../src/world/settlement.ts'
+import { profiles } from '../src/world/profiles.ts'
 import { boundary, rooted } from '../src/world/colonies.ts'
 import { random } from '../src/core/random.ts'
 import { vec } from '../src/core/math.ts'
@@ -81,6 +82,12 @@ test('opposite tile visits agree on foundations, loose fragments and solid ancho
         assert(Math.abs(foot.p.y-tissue.p.y)<.09*foot.size)
         const hull=g.solids.filter(s=>s.p===tissue.p)
         assert.deepEqual(hull,boundary(a)?[boundary(a)]:[])
+        const support=g.solids.find(s=>s.p===foot.p)
+        if(hull.length) {
+          assert(support && support.form==='hull')
+          assert.equal(support.planes,profiles[foot.model as keyof typeof profiles].planes)
+          assert.equal(support.size,foot.size)
+        } else assert(!support)
       }
     }
     assert(anchors>200 && elevated>=5 && fragments>400)
