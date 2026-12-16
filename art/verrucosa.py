@@ -114,10 +114,10 @@ def stem(g,rng,p,elbow,shoulder,r):
             g.tube([young-lateral*.008,young,end],[.014,.0087,.0048],0)
             knot(g,end,outward,.005,.006)
 
-def thicket(seed):
+def thicket(seed,form=Form):
     rng=Random(seed)
     u=rng.uniform
-    g,tops,lips=Form(),[],[]
+    g,tops,lips=form(),[],[]
     foot(g,seed)
     scar=Random(seed+709)
     for i in range(13):
@@ -144,12 +144,12 @@ def thicket(seed):
     return g,coordinates(tops),coordinates(lips)
 
 
-def open_growth(seed):
+def open_growth(seed,form=Form):
     """Splayed clumps with a common hold and distinct subsidiary branches."""
     rng=Random(seed)
     u=rng.uniform
     scar=Random(seed+709)
-    g,tops,lips=Form(),[],[]
+    g,tops,lips=form(),[],[]
     foot(g,seed)
     for i in range(9):
         a=2.39996*i+u(-.316,.316)
