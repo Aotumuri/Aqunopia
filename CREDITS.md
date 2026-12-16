@@ -542,3 +542,8 @@ remain with the respective authors.
 and [Playwright request routing](https://playwright.dev/docs/api/class-page#page-route)
 informed the separate HTTP-cache study. Reference only, no incorporated
 code or media.
+
+[Chrome DevTools Protocol, Network domain](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Network.pdl),
+consulted 2026-12-16 for per-request throughput and latency simulation.
+Technical reference only. No documentation text, protocol definitions
+or third-party implementations are distributed.
