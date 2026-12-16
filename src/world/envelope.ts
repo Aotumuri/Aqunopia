@@ -24,6 +24,8 @@ export interface Envelope {
   c:number
   s:number
   r:Vec
+  pitchCos:number
+  pitchSin:number
   planes:Float32Array
   size:number
 }
@@ -31,30 +33,26 @@ export interface Envelope {
 export function envelope(p:Vec,shape:ReturnType<typeof profile>,size:number,yaw:number,pitch=0):Envelope {
   const {r}=shape
   const half=vec(size*r.x,size*r.y,size*r.z)
-  let planes=shape.planes
+  const pitchCos=Math.cos(pitch),pitchSin=Math.sin(pitch)
   if(pitch) {
-    // Rotate the fixed support planes once. Their normal lengths and
-    // offsets stay the same. Include the tilted ends in the bin bounds.
-    planes=planes.slice()
-    const c=Math.cos(pitch),s=Math.sin(pitch)
-    for(let i=0;i<planes.length;i+=4) {
-      const y=planes[i+1],z=planes[i+2]
-      planes[i+1]=c*y-s*z
-      planes[i+2]=s*y+c*z
-    }
-    half.y=size*(Math.abs(c)*r.y+Math.abs(s)*r.z)
-    half.z=size*(Math.abs(s)*r.y+Math.abs(c)*r.z)
+    half.y=size*(Math.abs(pitchCos)*r.y+Math.abs(pitchSin)*r.z)
+    half.z=size*(Math.abs(pitchSin)*r.y+Math.abs(pitchCos)*r.z)
   }
-  return {form:'hull',p,r:half,c:Math.cos(yaw),s:Math.sin(yaw),planes,size}
+  return {form:'hull',p,r:half,c:Math.cos(yaw),s:Math.sin(yaw),
+    pitchCos,pitchSin,planes:shape.planes,size}
 }
 
 // A conservative signed clearance. Outside a corner the nearest plane
 // underestimates the distance to the edge, keeping swept probes outside.
 export function gap(shape:Envelope,dx:number,y:number,dz:number) {
   const {planes,c,s,r,size}=shape
-  const x=dx*c-dz*s,z=dx*s+dz*c
-  let d=Math.max(Math.abs(y)-r.y,Math.abs(x)-r.x,Math.abs(z)-r.z)
+  const x=dx*c-dz*s,across=dx*s+dz*c
+  let d=Math.max(Math.abs(y)-r.y,Math.abs(x)-r.x,Math.abs(across)-r.z)
   if(d>=2) return d
+  // Transform one nearby probe instead of copying all 48 planes to
+  // every tilted object. The bin bounds already include this rotation.
+  const z=across*shape.pitchCos-y*shape.pitchSin
+  y=y*shape.pitchCos+across*shape.pitchSin
   for(let i=0;i<planes.length;i+=4) {
     const distance=x*planes[i]+y*planes[i+1]+z*planes[i+2]-size*planes[i+3]
     if(distance>d) d=distance
