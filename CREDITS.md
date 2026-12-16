@@ -733,3 +733,15 @@ and [growing tip](https://www.oceanlight.com/log/macrocystis-kelp-fronds.html).
 Photographic references for observation only. Treat the images as
 copyright their respective owners. No stock image, derived texture,
 trace or sampled component is included. Model and bakes are original.
+
+Decorative metalwork study, reviewed 2026-12-16.
+The Metropolitan Museum of Art, [brass and silver, 91.1.535a–h](https://www.metmuseum.org/art/collection/search/444408)
+and [enamel on gilded copper, 17.190.759](https://www.metmuseum.org/art/collection/search/464618).
+Both images are designated public domain by the museum.
+Examined the overlap of pierced components, small changes in relief,
+fastening holes and wear at the edges of inlaid colour.
+Also consulted the catalogue description of a [recovered casting](https://www.rmg.co.uk/collections/objects/rmgc-object-42242)
+at Royal Museums Greenwich for the loss of fine detail exposed to seawater.
+Rights to that description remain with the museum.
+Only original designs and textures are used. No image, inscription,
+religious motif or extract is included.
