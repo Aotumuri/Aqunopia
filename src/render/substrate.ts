@@ -32,13 +32,17 @@ vec4 strata(vec3 p, vec3 w) {
 
 // The derivatives of the height field supply a tangent-space perturbation
 // on any shell, including steep overhangs and the undersides of ledges.
-vec3 carved(vec3 p,vec3 n,float height) {
-  vec3 dx=dFdx(p),dy=dFdy(p);
+vec3 reliefNormal(vec3 dx,vec3 dy,vec3 n,vec2 slope) {
   vec3 a=cross(dy,n),b=cross(n,dx);
   float area=dot(dx,a);
-  vec3 grad=a*dFdx(height)+b*dFdy(height);
+  vec3 grad=a*slope.x+b*slope.y;
   grad*=sign(area)/max(abs(area),.00000013);
   return normalize(n-grad*min(1.,1.42*inversesqrt(.001+dot(grad,grad))));
+}
+
+vec2 slopeOf(float h) {return vec2(dFdx(h),dFdy(h));}
+vec3 carved(vec3 p,vec3 n,float height) {
+  return reliefNormal(dFdx(p),dFdy(p),n,slopeOf(height));
 }
 
 // Metre-scale faces share shell fragments with the loose rubble. Keep
@@ -108,8 +112,11 @@ vec3 grit(vec3 p,inout vec3 n,inout float gloss) {
 vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   // Anchor projection to the triangle plane as well as the smooth
   // vertex field. Microrelief must not alter the choice of UV plane.
-  vec3 facet=cross(dFdx(vPoint),dFdy(vPoint));
-  facet*=inversesqrt(max(dot(facet,facet),1e-19));
+  vec3 dx=dFdx(vPoint),dy=dFdy(vPoint);
+  vec3 facet=cross(dx,dy);
+  float area=length(facet);
+  facet/=max(area,3.16e-10);
+  vec3 reference=n;
   vec3 weights=mix(n*n,facet*facet,vMat==1?.473:0.);
   weights*=weights;
   weights/=max(dot(weights,vec3(1.)),.001);
@@ -119,17 +126,18 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   float rock=vMat==1?1.:smoothstep(.43,.82,vUv.y+.22*vUv.x+.56*a.g+.19*b.r-.193);
 
   // As a crest projects below a pixel, fade the short waves first.
-  vec3 trains=waveTrains(p.xz);
+  vec4 trains=waveTrains(p.xz);
   float ripple=waveform(trains);
   vec2 footprint=fwidth(trains.xy);
-  float fine=1.-smoothstep(.48,2.65,max(footprint.x,footprint.y));
+  float fine=1.-smoothstep(.41,1.82,mix(footprint.x,footprint.y,trains.z));
   float rake=reliefWeight(n.y,vUv.y,depth-vPoint.y);
   float bedload=smoothstep(.33,.72,a.g*.38+a.r*.62);
   float settled=smoothstep(47.,192.,depth);
-  float sorted=fine*(.32+.68*rake)*(1.-.912*fragmentsAt(a,b,c)*(1.-smoothstep(13.,29.,length(vPoint))));
-  float ridge=mix(.006,.0137,bedload);
+  float mobile=mix(1.,.34,smoothstep(2.25,12.6,length(vPoint)));
+  float sorted=fine*mobile*(.231+.769*rake)*(1.-.912*fragmentsAt(a,b,c)*(1.-smoothstep(13.,29.,length(vPoint))));
+  float ridge=mix(.0062,.0118,bedload);
   float dunes=sorted*ridge*ripple*smoothstep(.604,.89,n.y)*(1.-.79*settled);
-  float lee=sorted*rake*clamp(.39-.59*ripple,-.17,1.);
+  float lee=sorted*rake*clamp(.39*trains.w-.59*ripple,-.17,1.);
   float fragments=smoothstep(.57,.83,c.r+.35*(b.g-.5));
   float shell=smoothstep(.53,.86,c.g+.38*(c.a-.5));
   float fines=clamp(.809+.12*b.a+.121*c.a+.094*b.r,.78,1.19);
@@ -169,9 +177,16 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   mineral+=vec3(.133,.122,.102)*smoothstep(.72,.93,n.y+.51*(b.g-.5))*(1.-wine);
   float depthField=.064*a.g+.042*b.r+.023*b.g+.019*c.r+.007*c.g
     -.018*pits+.004*lip-.009*seam+.00024*c.a;
-  float sandy=dunes+settled*wash+.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
+  float grit=.00089*c.r+.00043*shell-.00082*fragments+.00036*(c.a+b.a);
+  // Close grains already carry the slopes of the photographic maps.
+  float mapped=uShore*(1.-smoothstep(22.,40.,depth-vPoint.y))
+    *(1.-smoothstep(.18,.42,uZone.x))*(1.-smoothstep(.55,3.28,length(vPoint)));
+  float sandy=dunes+settled*wash+grit*(1.-.622*mapped);
   vec2 root=vMat==0 && uStems>0?disturbed(c.r):vec2(0.);
-  n=carved(p,n,mix(sandy,depthField,rock)+root.x);
+  // Blend slopes. Differentiating a blend of unrelated heights
+  // adds a fictitious cliff wherever the material changes.
+  vec2 slope=mix(slopeOf(sandy+root.x),slopeOf(depthField),rock);
+  n=reliefNormal(dx,dy,n,slope);
   gloss=mix(.015,.036,rock);
   vec3 color=mix(sand,mineral*(vMat==1?vColor*2.16:vec3(1.)),rock);
   if(vMat==1 && uShore>0.) {
@@ -184,6 +199,15 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
     color=weathered(p,weights,n,gloss,color,cycles(1.37),shore*rock*.863);
   }
   if(vMat==0 && uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock,lee);
-  return scree(p,color,n,gloss,a,b,c,rock)*(1.-min(.88,root.y));
+  color=scree(p,color,n,gloss,a,b,c,rock);
+  // As the bed becomes edge-on a single pixel covers a long strip.
+  // A height difference across that strip is a poor estimate of slope.
+  if(vMat==0) {
+    float size=dot(dx,dx)+dot(dy,dy);
+    float shape=area/max(size,1.e-12);
+    float keep=mix(1.,smoothstep(.104,.341,shape),smoothstep(.00008,.00132,size));
+    n=normalize(mix(reference,n,keep));
+  }
+  return color*(1.-min(.88,root.y));
 }
 `

@@ -40,32 +40,32 @@ vec3 lagoon(vec3 p,vec3 color,inout vec3 n,inout float gloss,vec4 a,vec4 b,float
   float shore=light*(1.-smoothstep(.19,.46,uZone.x))*uShore;
   float amount=shore*(1.-smoothstep(11.,26.,length(vPoint)))*(1.-rock);
   if(amount<=0.) return color;
-  vec2 uv=p.xz*cycles(.281)+vec2(p.z,-p.x)*cycles(.121)+.026*a.rg;
-  vec3 grains=texture(uShoreColor,uv).rgb;
-  vec3 relief=texture(uShoreRelief,uv).rgb;
+  vec2 uv=p.xz*cycles(.371)+vec2(p.z,-p.x)*cycles(.159)+.032*a.rg;
+  vec3 grains=texture(uShoreColor,uv,.252).rgb;
+  vec3 relief=texture(uShoreRelief,uv,.417).rgb;
   vec2 xy=relief.rg*2.-1.;
   vec3 tilt=vec3(.92*xy.x+.393*xy.y,0.,.393*xy.x-.92*xy.y);
   float fragments=smoothstep(.38,.71,.41*a.g+.49*b.r+.113*vUv.y+.27*length(xy)+.084*lee);
-  float load=amount*(.387+.56*fragments);
+  float load=amount*(.479+.467*fragments);
   n=normalize(n+load*1.46*(tilt-n*dot(tilt,n)));
   gloss=mix(gloss,.076*(1.-relief.b),load);
-  vec3 shell=sqrt(grains)*vec3(2.495,2.612,2.736);
-  vec3 mineral=shell*(1.-.204*fragments+.075*b.r);
+  vec3 shell=sqrt(grains)*vec3(2.27,2.459,2.683);
+  vec3 mineral=shell*(1.-.186*fragments+.121*b.r);
   color=mix(color,min(vec3(1.06),mineral),load);
   // A much finer transverse band resolves the crushed grains on top
   // of the larger deposits. Reuse the same shell spectrum and slopes.
   float collect=smoothstep(.237,.794,.61*b.r+.287*a.g+.232*lee);
-  float close=amount*(.271+.654*collect)*(1.-smoothstep(.61,2.37,length(vPoint)));
+  float close=amount*(.353+.59*collect)*(1.-smoothstep(.796,2.75,length(vPoint)));
   if(close>0.) {
-    vec2 fine=p.xz*cycles(1.079)+vec2(-p.z,p.x)*cycles(1.594)+.057*b.rg;
-    vec3 chips=sqrt(texture(uShoreColor,fine).rgb);
-    vec2 m=texture(uShoreRelief,fine).rg*2.-1.;
+    vec2 fine=p.xz*cycles(1.14)+vec2(-p.z,p.x)*cycles(1.692)+.047*b.rg;
+    vec3 chips=sqrt(texture(uShoreColor,fine,.338).rgb);
+    vec2 m=texture(uShoreRelief,fine,.593).rg*2.-1.;
     vec3 ridge=vec3(.558*m.x-.83*m.y,0.,-.83*m.x-.558*m.y);
-    n=normalize(n+close*1.135*(ridge-n*dot(ridge,n)));
-    vec3 base=clamp(chips*vec3(2.994,3.419,3.98),vec3(.29),vec3(1.57));
-    color*=mix(vec3(1.),base,close*.527);
+    n=normalize(n+close*1.07*(ridge-n*dot(ridge,n)));
+    vec3 base=clamp(chips*vec3(2.891,3.291,3.788),vec3(.29),vec3(1.57));
+    color*=mix(vec3(1.),base,close*.435);
   }
-  return color*(1.-.119*lee*amount);
+  return color*(1.-.154*lee*amount);
 }
 float fragmentsAt(vec4 a,vec4 b,vec4 c) {
   return smoothstep(.36,.65,.56*a.g+.418*b.r+.18*c.g)*smoothstep(.377,.683,uZone.x)*uSediment;

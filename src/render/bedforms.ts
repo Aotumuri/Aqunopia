@@ -7,21 +7,26 @@ const spacing=STEP/divisions
 // world space, including across a floating origin wrap. The smooth bed,
 // photographic grain and displaced profile all use this same field.
 export const ridges=`
-vec3 waveTrains(vec2 p) {
-  vec2 drift=textureLod(uAtlas,p*cycles(.0387),1.).rg-.5;
-  vec2 wake=textureLod(uAtlas,p*cycles(.112),1.).rg-.5;
-  float stream=p.x*wave(1.23)-p.y*wave(.628)+4.28*drift.y;
-  float shear=.72*sin(stream)+.19*sin(p.x*wave(3.77)+p.y*wave(.713)+2.*drift.x);
-  float phase=p.x*wave(5.18)+p.y*wave(20.31)+shear+5.16*drift.x+1.72*wake.x;
-  float counter=p.x*wave(-4.363)+p.y*wave(25.53)+6.94*drift.y+1.44*wake.y;
-  float side=smoothstep(-.137,.103,drift.y+.151*sin(stream)+.34*wake.x);
-  return vec3(phase,counter,side);
+vec4 waveTrains(vec2 p) {
+  vec2 drift=textureLod(uAtlas,p*cycles(.0367),1.).rg-.5;
+  vec2 wake=textureLod(uAtlas,p*cycles(.0981),1.).rg-.5;
+  // A broad train across the channel. The lee of each bend loses
+  // energy. A shorter train runs obliquely through the disrupted bed.
+  float stream=p.x*wave(1.138)-p.y*wave(.619)+3.24*drift.y;
+  float shear=1.162*sin(stream)+.451*sin(p.x*wave(3.42)+p.y*wave(.713)+2.71*drift.x);
+  float phase=p.x*wave(4.721)+p.y*wave(19.63)+shear+6.18*drift.x+1.713*wake.x;
+  float counter=p.x*wave(-6.713)+p.y*wave(24.08)+7.46*drift.y+1.682*wake.y-.718*shear;
+  float flank=drift.y+.086*sin(stream)+.43*wake.y;
+  float side=smoothstep(-.149,.118,flank);
+  float flow=smoothstep(-.151,.149,-.72*drift.x+.373*drift.y-.581*wake.x+.13*sin(stream));
+  float relief=(.227+.777*flow)*(.869+.13*smoothstep(0.,.16,abs(flank)));
+  return vec4(phase,counter,side,relief);
 }
 
-float waveform(vec3 field) {
-  float first=sin(field.x)-.174*cos(2.*field.x-.42);
-  float other=sin(field.y)-.13*cos(2.*field.y-.45);
-  return mix(first,other,field.z);
+float waveform(vec4 field) {
+  float first=sin(field.x)-.146*cos(2.*field.x-.42);
+  float other=sin(field.y)-.167*cos(2.*field.y-.45);
+  return mix(first,other,field.z)*field.w;
 }
 
 float reliefWeight(float up,float exposure,float h) {
