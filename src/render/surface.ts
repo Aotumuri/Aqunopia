@@ -169,6 +169,8 @@ void main() {
       float angle=pose.z;
       float width=.816+.238*cos(angle*7.);
       float skew=.152*sin(angle*5.);
+      // A narrower patch cannot support the same heap of loose sand.
+      if(mat==26) { p.y*=width; n.y/=width; }
       mat2 yaw=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
       p.xz=yaw*vec2(p.x+skew*p.z,p.z*width);
       n.xz=yaw*vec2(n.x,(n.z-skew*n.x)/width);
@@ -389,7 +391,9 @@ void main() {
   vec3 p = vPoint + uEye;
   float h = max(0.,depth-vPoint.y);
   vec3 n = vNormal*inversesqrt(max(dot(vNormal,vNormal),.000001));
-  if(dot(n,dir)>0.) n = -n;
+  // A smooth height field can look away at the edge of a lit crest
+  // even though the actual triangle is front-facing.
+  if(vMat!=0 && dot(n,dir)>0.) n = -n;
   float gloss = .018, glow = 0.;
   vec3 color = material(p,n,gloss,glow);
   float up = sat(.52+.48*n.y);

@@ -7,17 +7,23 @@ type Arc = (a:number)=>Vec
 // A narrow bank of grains rises around each buried object. Its inner
 // annulus is shaded by the overhanging rim. All outer points disappear
 // into the bed. Both parts receive the displacement in surfaceVS.
-function lip(mesh:Mesh,outline:Arc,lod:number,bowl=false) {
+function lip(mesh:Mesh,outline:Arc,lod:number,bowl=false,relief=1) {
   const sides=[36,17,9][lod]
-  const rows=lod===2?[[.411,.033,.638],[1.132,.021,.951],[1.316,-.101,1]]:
-    [[.339,.024,.428],[.654,.041,.614],[.874,.034,.782],[1.02,.024,.926],[1.15,.017,.987],[1.29,-.118,1]]
+  const rows=lod===2?[[.411,.033,.638],[1.003,.009,.951],[1.317,-.019,1]]:
+    [[.339,.024,.428],[.654,.041,.614],[.874,.034,.782],[1.01,.015,.926],[1.136,.002,.987],[1.351,-.015,1]]
   const start=mesh.count
   for(const [r,h,l] of rows) for(let i=0;i<sides;i++){
     const a=TAU*i/sides
     const {x,z}=outline(a)
     const light=bowl ? .84+.16*l : l
-    const y=(bowl?.46:1)*h+.011*Math.sin(a*4.0+1.82*r)+.006*Math.cos(a*9.0-r)
-    mesh.vertex(vec(x*r,y,z*r),vec(x*.084,1,z*.084),[1,1,1],Mat.rim,0,0,0,light)
+    // The buried edge must meet the floor at a shallow angle.
+    // A steep skirt reads as a ring of occlusion in the sand.
+    const decayed=Math.max(0,Math.min(1,(1.29-r)*3.7))
+    const wind=.009*Math.sin(a*4.0+1.82*r)+.007*Math.cos(a*9.0-r)
+    const lobe=.5+.232*Math.sin(a*3+1.27)+.237*Math.sin(a*5-.62)
+    const y=relief*((bowl?.45:1)*h+decayed*(wind-.013*(1-lobe)))
+    const fan=1+(lobe-.5)*.084
+    mesh.vertex(vec(x*r*fan,y,z*r*fan),vec(x*.084,1,z*.084),[1,1,1],Mat.rim,0,0,0,light)
   }
   for(let j=0;j<rows.length-1;j++) for(let i=0;i<sides;i++){
     const k=start+j*sides+i,h=start+j*sides+(i+1)%sides
@@ -64,7 +70,7 @@ export function valve(lod:number,inside:boolean) {
     const pigment:Color=outer?shade:[.85,.815,.761]
     return tint(pigment,stain+(!outer?.14:0))
   },Mat.valve,{wrap:true,flip:!inside,light:(_u,v)=>inside?.61+.363*(1-Math.abs(v-.5)*2):.496+.462*(1.-v)})
-  lip(mesh,outline,lod,inside)
+  lip(mesh,outline,lod,inside,inside?.75:1)
   return mesh.finish()
 }
 
@@ -78,7 +84,7 @@ function reefGrain(lod:number,branch:boolean) {
     clast(mesh,vec(-.235,.027,.077),.163,-.25,819,lod,[.557,.445,.318])
   }
   for(let k=9;k<mesh.vertices.length;k+=STRIDE) mesh.vertices[k]=Mat.fragment
-  lip(mesh,a=>vec(.466*Math.sin(a),0,(branch?.161:.279)*Math.cos(a)),lod)
+  lip(mesh,a=>vec(.466*Math.sin(a),0,(branch?.161:.279)*Math.cos(a)),lod,false,branch?.5:.78)
   return mesh.finish()
 }
 

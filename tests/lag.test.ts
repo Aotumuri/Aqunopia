@@ -5,6 +5,7 @@ import { grains } from '../src/geometry/valves.ts'
 import { ground } from '../src/world/ground.ts'
 import { terrain } from '../src/world/terrain.ts'
 import { naturalBed, seedKey } from '../src/world/ocean.ts'
+import { cross, sub, vec } from '../src/core/math.ts'
 import { lag, seat } from '../src/world/lag.ts'
 
 test('valves and rubble retain a buried root and visible relief through reductions',()=>{
@@ -32,6 +33,33 @@ test('valves and rubble retain a buried root and visible relief through reductio
       assert(Math.abs(top-high)<.047)
       assert(lip && skirt)
     }
+  }
+})
+
+// An exposed bank meeting the local bed at a slope steeper than
+// one unit of rise per unit of run can cast a false ring around the object.
+// Check every crossing before the shared displacement of the whole bed.
+test('loose banks taper into the bed around all shell and rubble profiles',()=>{
+  for(const [name,make] of Object.entries(grains)) for(let lod=0;lod<3;lod++) {
+    const {vertices:v,indices:t}=make(lod)
+    let crossed=0
+    for(let i=0;i<t.length;i+=3) {
+      if(v[t[i]*STRIDE+9]!==Mat.rim) continue
+      const [a,b,c]=[i,i+1,i+2].map(k=>{
+        const j=STRIDE*t[k]
+        return vec(v[j],v[j+1],v[j+2])
+      })
+      if(Math.min(a.y,b.y,c.y)>=0 || Math.max(a.y,b.y,c.y)<=0) continue
+      crossed++
+      const n=cross(sub(b,a),sub(c,a))
+      // Bound every phase of the vertex shader's inverse transpose.
+      // After cancelling the common width on height and depth,
+      // the horizontal normal is (width * nx, nz - shear * nx).
+      const x=Math.abs(n.x)
+      const slope=Math.hypot((.816+.238)*x,Math.abs(n.z)+.152*x)
+      assert(slope<Math.abs(n.y),name+' level '+lod)
+    }
+    assert(crossed>0)
   }
 })
 
