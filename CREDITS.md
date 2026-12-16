@@ -723,3 +723,13 @@ PDF pages 3–4. Photographs by Steve Lonhart and Libby Mohn, NOAA.
 Visual study of dark canopy edges and light passing between blades.
 Treat the publication and photographs as rights reserved. No imagery,
 text, colour samples or maps from the report enter the assets or build.
+
+Young giant kelp, reviewed 2026-12-16.
+[Santa Barbara Coastal LTER](https://sbclter.msi.ucsb.edu/index.html)
+[close-up](https://sbclter.msi.ucsb.edu/assets/img/1495_1000px.jpg),
+[Tim Laman's Catalina Island floats, Nature Picture Library](https://www.natureplprints.com/2009-highlights/giant-kelp-macrocystis-pyrifera-close-floats-15260286.html)
+and Phillip Colla's [stipe](https://www.oceanlight.com/spotlight.php?img=02498)
+and [growing tip](https://www.oceanlight.com/log/macrocystis-kelp-fronds.html).
+Photographic references for observation only. Treat the images as
+copyright their respective owners. No stock image, derived texture,
+trace or sampled component is included. Model and bakes are original.

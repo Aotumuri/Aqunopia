@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from form import begin, Vector, TAU
+from anatomy import smooth
 from stipe import Thallus, cord, scars
 from lamina import lamina, stem
 from bladder import along, blade
@@ -41,13 +42,22 @@ def shedding(g,path,rng):
 
 def floating(g,path,rng):
     for j in range(58):
-        t=(j+rng.uniform(.12,.86))/58
+        rank=(j+rng.uniform(.12,.86))/58
+        bud=smooth(.59,.982,rank)
+        t=1.-(1.-rank)*(1.-.611*smooth(.401,.93,rank))
+        if j==57:
+            t=1.
         a=along(path,max(0.,t-.007))
         b=along(path,min(1.,t+.007))
         theta=math.atan2(b.z-a.z,b.x-a.x)
-        theta+=(-1 if j%2 else 1)*rng.uniform(.744,1.96)
+        side=-1 if j%2 else 1
+        angle=rng.uniform(.744,1.96)
+        if j==57:
+            side=0
+        theta+=side*(angle*(1.-bud)+(.313+.117*angle)*bud)
         age=min(1.,.08+(1.-t)*rng.uniform(.59,1.08))
-        blade(g,along(path,t),theta,age,rng,afloat=True)
+        blade(g,along(path,t),theta,age,rng,afloat=True,bud=bud,side=side,
+              leading=(b-a).normalized() if j==57 else None)
 
 
 def build(folder,lod):

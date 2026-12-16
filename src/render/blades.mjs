@@ -38,6 +38,30 @@ vec3 film;
   float centre=pow(skin,1.63);
   float globe=.136+.864*centre;
   film=vec3(1.67,1.031,.51)*globe*(.231+.23*back+1.72*through);
+  #if !defined(CHAMBER) && defined(USE_MAP)
+    // The pear and its supporting stipe share a texture. The chamber
+    // occupies the fifth U repeat. The holdfast uses repeats below it.
+    float sac=step(3.5,vMapUv.x);
+    float hollow=sac*smoothstep(.177,.587,1.-vMapUv.y);
+    float pigment=clamp(.476+.836*diffuseColor.g+.333*diffuseColor.r,.35,.976);
+    float fresh=1.-smoothstep(.5,7.1,column);
+    vec3 ochre=mix(vec3(.369,.218,.039),vec3(.55,.433,.146),fresh)*pigment;
+    diffuseColor.rgb=mix(diffuseColor.rgb,ochre,sac*(.36+.423*hollow)*(.596+.404*fresh));
+    vec3 wax=vec3(1.237,1.136,.491)*(.081+.931*pow(skin,1.81))*(.756+.582*back+1.331*through);
+    // The exposed older floats have thicker, darker walls than
+    // a young chamber at the water table.
+    wax*=1.-.462*smoothstep(2.,16.,column);
+    film=mix(film,wax,hollow);
+    // The sac also catches the diffuse Snell window on its far wall.
+    // Keep its rim dark. A young branchlet receives the same return.
+    float glow=(.098+centre)*(.071+.929*fresh);
+    float shoulder=.41+.58*smoothstep(-.778,.369,up);
+    ambient+=sunlight*glow*mix(vec3(1.49,1.832,.96),vec3(1.34,1.778,1.232)*shoulder,hollow);
+    float band=smoothstep(.619,.824,sky)*hollow*(.2+rim);
+    ambient+=band*vec3(.284,.62,1.59)*sunlight;
+    float joint=smoothstep(.873,.993,1.-vMapUv.y);
+    diffuseColor.rgb*=1.-.541*joint*hollow;
+  #endif
   light*=.743;
   ambient*=.68;
 #else
@@ -48,6 +72,11 @@ vec3 film;
   float wrinkle=clamp(.74+1.04*(dot(normal,sunBeam)-dot(nonPerturbedNormal,sunBeam)),.28,1.32);
   film=tint*vec3(1.591,1.248,.623)*(.126+.774*back+.52*through+.27*through*through);
   film*=1.244-.316*wrinkle;
+  #ifndef STRAP
+    // Thin new tissue also transmits the wide blue-green skylight.
+    float young=(1.-smoothstep(.6,6.,column))*max(.0,-up);
+    ambient+=sunlight*vec3(.194,.674,.782)*young*(.47+.53*eyeCos);
+  #endif
 #endif
 #ifdef CHAMBER
   // The illuminated centre of the gas-filled sac has a short path
@@ -77,7 +106,7 @@ float buried=fertile*smoothstep(1.,18.,column);
 float sunlit=sunlight*visibility*directSun(-vViewPosition);
 float sunPatch=mix(sunlight,sunlit,mix(.61,.729,fertile));
 ambient*=mix(vec3(1.),vec3(1.02,.79,.814),fertile);
-film*=mix(vec3(1.),vec3(1.163,.847,.624),fertile);
+film*=mix(vec3(1.),vec3(1.029,.986,.71),fertile);
 film*=1.-.134*buried;
 light*=mix(vec3(1.),vec3(1.053,.853,.733),fertile);
 light*=1.-.234*buried;

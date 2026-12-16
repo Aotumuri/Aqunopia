@@ -3,6 +3,7 @@ import math
 from form import TAU, basis
 from anatomy import Anatomy, blend, smooth
 from bladder import AXIS, along, radial
+from sac import SAC_U
 
 
 class Thallus(Anatomy):
@@ -15,9 +16,10 @@ class Thallus(Anatomy):
             if face.material_index!=AXIS:
                 continue
             corners=[uv[i].uv for i in face.loop_indices]
+            band=SAC_U if corners[0].x>SAC_U-.5 else 0.
             if max(c.x for c in corners)-min(c.x for c in corners)>.5:
                 for c in corners:
-                    if c.x<.5:
+                    if c.x<band+.5:
                         c.x+=1.
         return obj
 
@@ -38,6 +40,12 @@ def cord(g,path,width,taper,phase,trail=False,bud=False):
         pulse=.69*math.sin(t*16.61+phase)+.31*math.sin(t*41.8)
         r=width*(1.-t*taper)*(1.+.117*pulse)*(1.+.327*g.lod)
         tone=blend((.781,.729,.503),(.29,.241,.176),old)
+        if bud:
+            # Ease the final collar into the unbranched growing point.
+            # Keep the coarse end wide enough to cover a quantization cell.
+            fresh=smooth(.951,1.,t)
+            r*=1.-(.356 if not trail else .138)*fresh
+            tone=blend(tone,(1.,.941,.661),fresh)
         loop=[]
         for j in range(n):
             u=j/n
@@ -54,10 +62,10 @@ def cord(g,path,width,taper,phase,trail=False,bud=False):
         else:
             g.stitch(last,loop,AXIS)
         last=loop
-    if bud and n>3:
+    if bud:
         # A small terminal bud cannot carry nearly collinear triangles
         # in the outermost ring after position quantization.
-        tip,=g.points([path[-1]+heading.normalized()*width*.42])
+        tip,=g.points([path[-1]+heading.normalized()*width*.73])
         g.uv[tip]=(.5,g.uv[last[0]][1])
         g.tint[tip]=g.tint[last[0]]
         for j in range(n):

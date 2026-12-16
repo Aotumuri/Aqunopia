@@ -33,11 +33,17 @@ def tendril(g,start,rng):
                              .012*math.sin(5.5*t)-.009*math.sin(13.1*t)))
     steps=(53,25,12)[g.lod]
     path=[at(i/steps) for i in range(steps+1)]
-    cord(g,path,.000314,.61,2.3,True)
+    cord(g,path,.000314,.61,2.3,trail=True,bud=True)
     for j in range(21):
         t=1.-(1.-(j+rng.uniform(.07,.94))/21)**1.25
-        theta=(1 if j%2 else -1)*rng.uniform(.84,1.85)*(1.07-.21*t)
-        blade(g,along(path,t),theta,.74-.68*t,rng,True)
+        bud=smooth(.543,.983,t)
+        if j==20: t=1.
+        heading=(along(path,min(1.,t+.011))-along(path,t-.011)).normalized()
+        side=0 if j==20 else (1 if j%2 else -1)
+        theta=side*rng.uniform(.84,1.85)*(1.07-.592*bud)
+        theta+=math.atan2(heading.z,heading.x)*bud
+        blade(g,along(path,t),theta,.74-.68*t,rng,afloat=True,bud=bud,side=side,
+              leading=heading if j==20 else None)
 
 
 def build(folder,kind,lod):
@@ -50,7 +56,7 @@ def build(folder,kind,lod):
     at=lambda v:stipe(v,phase,crown)
     count=(172,77,29)[lod]
     path=[at(i/count) for i in range(count+1)]
-    cord(g,path,.000461 if kind=='floating' else .000388,.418,phase)
+    cord(g,path,.000461 if kind=='floating' else .000388,.418,phase,bud=kind=='upright')
     scars(g,path,phase)
     number=59 if kind=='floating' else 52
     for j in range(number):
@@ -64,7 +70,13 @@ def build(folder,kind,lod):
         if kind=='upright' and height<.657:
             if math.sin(phase*13.+j*5.17)<.301: continue
             maturity=max(.71,maturity)
-        blade(g,along(path,height),theta,maturity,rng,weathered=kind=='upright')
+        senescent=kind=='upright'
+        bud=smooth(.842,1.,height) if senescent else 0.
+        end=senescent and j==number-1
+        if end: height=1.
+        front=(path[-1]-path[-2]).normalized() if end else None
+        blade(g,along(path,height),theta,maturity,rng,weathered=senescent,bud=bud,
+              side=0 if end else (1 if j%2 else -1),leading=front)
     if kind=='floating':
         tendril(g,path[-1],rng)
     materials=[lamina(lod,seed),stem(lod,seed)]
