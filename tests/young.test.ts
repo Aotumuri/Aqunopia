@@ -60,7 +60,26 @@ test('a faster successor waits for the active pair to settle without resetting i
   assert.deepEqual([state.front,state.next,state.cut],[70,70,0])
 })
 
-test('a paused dive or a skipped frame discards stale detail transitions',()=>{
+test('redrawing the same simulation sample preserves the active pair and its pending successor',()=>{
+  const state={}
+  succession(state,1,11,73)
+  for(const [i,id] of [[2,72],[3,72],[4,70]]) {
+    const time=11+.027*i
+    const f=i*3-4
+    succession(state,f,time,id)
+    const first={...state}
+    for(let draw=1;draw<=2;draw++) {
+      succession(state,f+draw,time,id)
+      assert.deepEqual(state,{...first,frame:f+draw})
+    }
+    assert.deepEqual([state.front,state.next],[73,72])
+    if(i>2) assert(state.cut>0 && state.cut<1)
+  }
+  succession(state,11,11.311,70)
+  assert.deepEqual([state.front,state.next,state.cut],[72,70,0])
+})
+
+test('a new arrival on a paused clock or a skipped frame discards stale detail transitions',()=>{
   for(const [i,time] of [[9,.12],[5,.11],[5,.09],[5,.41]]) {
     const state={}
     succession(state,3,.1,303)
