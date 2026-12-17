@@ -28,6 +28,7 @@ export interface Envelope {
   pitchCos:number
   pitchSin:number
   field?:Float32Array
+  surface?:(x:number,y:number,z:number,size:number,gap:number,limit:number)=>number
   planes:Float32Array
   size:number
 }
@@ -61,6 +62,7 @@ export function gap(shape:Envelope,dx:number,y:number,dz:number,limit=2) {
     const distance=x*planes[i]+y*planes[i+1]+z*planes[i+2]-size*planes[i+3]
     if(distance>d) d=distance
   }
+  if(shape.surface && d<limit && size>0) return shape.surface(x,y,z,size,d,limit)
   if(shape.field && d<limit && size>0) return clearance(shape.field,x,y,z,size,d)
   return d
 }

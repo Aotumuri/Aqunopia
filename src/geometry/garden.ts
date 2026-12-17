@@ -6,24 +6,15 @@ import { seagrass } from './seagrass.ts'
 import { breccia } from './breccia.ts'
 import { deposits } from './deposits.ts'
 import { carbonate } from './carbonate.ts'
+import { bands, outcrop } from '../world/outcrops.ts'
 import { stoneSeeds } from '../world/limestone.ts'
 import { karst } from './karst.ts'
 import { encrust } from './encrusting.ts'
 import { oval, pipe, polar } from './shapes.ts'
 
-function crag(lod: number, seed: number, tall: boolean, live=false) {
-  const mesh = new Mesh(), rnd = random(seed)
-  const phase = rnd()*TAU
-  const steps = [24,13,8][lod]
-  const height = tall ? 1.13 : .69
-  const rock=(u: number,v: number)=>{
-    const a = u*TAU, b = (v-.5)*(PI-.01)
-    const shelf = .06*Math.sin(17*b+phase+.4*Math.sin(3*a))
-    const noise = .14*Math.cos(3*a+phase) + .08*Math.sin(5*a+6*b) + .043*Math.sin(a*9-b*8)
-    const r = Math.pow(Math.cos(b),.81)*(1 + noise + shelf)
-    return vec(Math.cos(a)*r+.1*v, Math.sin(b)*height + Math.cos(b)*noise*.33,
-      -Math.sin(a)*r*(tall?.91:.84))
-  }
+function crag(lod:number,tall:boolean,live=false) {
+  const mesh=new Mesh(),rock=outcrop(tall)
+  const steps=bands[lod]
   mesh.patch(steps,steps-2,rock,(u,v) => tint(tall ? [.42,.43,.47] : [.51,.49,.457],
     .79+.24*v+.11*Math.sin(8*TAU*u+v*13)),Mat.stone,
   {wrap:true,light:(_u,v)=>.51+.55*v})
@@ -124,9 +115,9 @@ export const garden = {
   crest: (lod: number)=>karst(lod,stoneSeeds.crest),
   lip: (lod: number)=>karst(lod,stoneSeeds.lip),
   knoll: (lod: number)=>karst(lod,stoneSeeds.knoll),
-  boulder: (lod: number)=>crag(lod,392,false),
-  limestone: (lod: number)=>crag(lod,392,false,true),
-  pillar: (lod: number)=>crag(lod,512,true),
+  boulder: (lod: number)=>crag(lod,false),
+  limestone: (lod: number)=>crag(lod,false,true),
+  pillar: (lod: number)=>crag(lod,true),
   eelgrass: (lod: number)=>seagrass(lod,false),
   ribbon: (lod: number)=>seagrass(lod,true),
   star, frost, vent, bells, basket,

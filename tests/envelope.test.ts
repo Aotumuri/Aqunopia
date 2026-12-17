@@ -32,7 +32,7 @@ test('rock and colony envelopes are current and contain every vertex after scale
     remove()
     assert.equal(obstacles.size,0)
   }
-  for(const key of ['crest','lip','knoll'] as const) check(key,add=>{
+  for(const key of ['crest','lip','knoll','boulder','pillar'] as const) check(key,add=>{
     for(let i=0;i<3;i++){
       const a=garden[key](i).vertices
       for(let j=0;j<a.length;j+=STRIDE) if(a[j+9]===Mat.stone) add(a[j],a[j+1],a[j+2])

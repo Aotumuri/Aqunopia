@@ -2,6 +2,7 @@ import { table,whorl,plate } from './sections.ts'
 import { inStand } from './kelp.ts'
 import type { Bed } from './ocean.ts'
 import { frozenBoundary } from './frost.ts'
+import { cliff } from './outcrops.ts'
 import { profiles } from './profiles.ts'
 import { envelope } from './envelope.ts'
 import { sub, type Vec } from '../core/math.ts'
@@ -75,9 +76,10 @@ function family(model:string,phase:number) {
 export function boundary(plant:Plant) {
   const {model,p,size,yaw,phase}=plant.tissue??plant
   if(model==='frost') return frozenBoundary(plant)
+  if(model==='pillar') return cliff(p,size,yaw,true)
   if(model==='boulder') {
     const stone=outcrop(p,phase)
-    if(stone!=='limestone') return envelope(p,profiles[stone],size,yaw)
+    return stone==='limestone'?cliff(p,size,yaw,false):envelope(p,profiles[stone],size,yaw)
   }
   const base=family(model,phase)
   if(!base || (!plant.fixed && plant.size<.74)) return

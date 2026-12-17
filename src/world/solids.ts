@@ -1,17 +1,11 @@
-import { add, clamp, cross, distance, dist2, dot, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { add, clamp, distance, dist2, dot, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
 import { gap, type Envelope } from './envelope.ts'
 import type { Bed } from './ocean.ts'
 
+import { faceGap, type Face } from './faces.ts'
+export { facet } from './faces.ts'
+
 type Shape = 'block' | 'round' | 'oval' | 'beam' | 'disc'
-interface Face {
-  form:'face'
-  p: Vec
-  r: Vec
-  q: Vec
-  normal: Vec
-  c: number
-  s: number
-}
 export type Solid = { form: Shape, p: Vec, r: Vec, c: number, s: number } | Face | Envelope
 
 export const block = (p: Vec,r: Vec,yaw = 0): Solid =>
@@ -26,26 +20,6 @@ export const ellipsoid = (p: Vec,r: Vec): Solid => ({ form:'oval',p,r,c:1,s:0 })
 // A capsule stores its second endpoint in r, radius in c and inverse squared length in s.
 export const beam = (p: Vec,q: Vec,r: number): Solid =>
   ({ form:'beam',p,r:q,c:r,s:1/Math.max(.000001,distance(p,q)**2) })
-
-export function facet(p:Vec,r:Vec,q:Vec): Solid {
-  return {form:'face',p,r,q,c:0,s:0,normal:unit(cross(sub(r,p),sub(q,p)))}
-}
-
-function edgeGap(a:Vec,b:Vec,p:Vec) {
-  const ab=sub(b,a)
-  const k=clamp(dot(sub(p,a),ab)/Math.max(1e-14,dot(ab,ab)))
-  return dist2(madd(a,ab,k),p)
-}
-
-function faceGap(face: Face,p:Vec,limit=2) {
-  const {p:a,r:b,q:c,normal:n}=face
-  const ap=sub(p,a)
-  const gap=Math.abs(dot(n,ap))
-  if(gap>limit) return gap
-  if(dot(n,n)>.99 && dot(cross(sub(b,a),ap),n)>=0 &&
-    dot(cross(sub(c,b),sub(p,b)),n)>=0 && dot(cross(sub(a,c),sub(p,c)),n)>=0) return gap
-  return Math.sqrt(Math.min(edgeGap(a,b,p),edgeGap(b,c,p),edgeGap(c,a,p)))
-}
 
 export function separation(solid: Solid, p: Vec,limit=2) {
   if(solid.form==='face') return faceGap(solid,p)
@@ -191,7 +165,7 @@ export class Obstacles {
     // adjacent cells, and only where its excess crosses a grid boundary.
     if(reach<=padding) {
       const bin=this.bins.get(key(Math.floor(p.x/BIN),Math.floor(p.y/BIN),Math.floor(p.z/BIN)))
-      return bin?nearest(bin,p,padding,host):padding
+      return bin?nearest(bin,p,reach,host):reach
     }
     const r=reach-padding
     let best=reach

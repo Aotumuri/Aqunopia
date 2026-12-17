@@ -83,11 +83,8 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       solids.push(ellipsoid(offset(p,0,.31,0),vec(a*.461,.191*a,.452*a)))
     } else if(hull) solids.push(hull)
     else if (fixed) {
-      const isRock = model==='boulder' || model==='pillar'
-      const height = isRock ? (model==='pillar'?1.12:.67) : .49
-      const center = isRock ? p : offset(p,0,.39*size,0)
-      const r = size*(isRock?.96:.39)
-      solids.push(ellipsoid(center,vec(r,height*size,r)))
+      const r=size*.39
+      solids.push(ellipsoid(offset(p,0,r,0),vec(r,.49*size,r)))
     }
     return plant
   }

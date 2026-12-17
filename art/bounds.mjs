@@ -91,7 +91,7 @@ export function sculpture(id,add) {
 export async function bake() {
   await MeshoptDecoder.ready
   const groups={}
-  for(const name of ['crest','lip','knoll',...Object.keys(deposits)]) {
+  for(const name of ['crest','lip','knoll','boulder','pillar',...Object.keys(deposits)]) {
     const shape=contacts()
     stone(name,shape.point)
     if(deposits[name]) for(let i=0;i<3;i++) sculpture(deposits[name].id+i,shape.point)
