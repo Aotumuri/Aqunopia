@@ -1,3 +1,4 @@
+import { discharge } from './springs.ts'
 import { framework } from './framework.ts'
 import { dist2, smooth, vec, type Vec } from '../core/math.ts'
 import { frozen } from './frost.ts'
@@ -132,6 +133,11 @@ export class Grove {
         if (sparse && d2>144 && !forestPlant(plant)) continue
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
+        if(plant.model==='vent') {
+          discharge(r,plant,fade,d2)
+          if(d2<324) this.nearest.push(plant)
+          continue
+        }
         if(plant.bushes) bushes(r,plant.bushes,fade,cones,this.visibleBushes)
         if(plant.foot && !framework(r,plant.foot,fade)) batches.add(plant.foot,fade,plant.foot.size*.556)
         if(plant.debris && d2<400) {

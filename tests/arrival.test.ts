@@ -17,7 +17,7 @@ const hooks=registerHooks({
   },
 })
 const T=await import('three')
-const urls=Object.fromEntries([40,4130,220,4120,4060,4070,4080,4090,4100,4110].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
+const urls=Object.fromEntries([40,4130,220,4120,4060,4070,4080,4090,4100,4110,4140,4150,4160].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
 Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
@@ -78,6 +78,27 @@ test('interpolated supports fill the same contact and release without a network 
     assert.equal(ref,lib.records.get(base+3))
     for(let i=0;i<301;i++) lib.begin(15.1+i/60)
     assert.equal(lib.records.size,0)
+    assert.equal(lib.meshBytes,0)
+  }
+})
+
+test('each chimney has an opaque placeholder and no gap at either midway handoff',()=>{
+  for(const id of [4140,4150,4160]) {
+    const {frame,lib,arrive}=stone(id)
+    assert.deepEqual(frame(0,id+1,.3),[[id+3,0]])
+    const mesh=lib.records.get(id+3).assets.root
+    assert.equal(mesh.material.name,'m83')
+    assert.equal(mesh.material.transparent,false)
+    arrive(id+2)
+    assert.deepEqual(frame(.1,id+1,.3),[[id+3,0]])
+    const mid=frame(.235,id+1,.3)
+    assert.equal(mid.length,2)
+    assert(Math.abs(mid.find(([k])=>k===id+2)[1]-.5)<1e-6)
+    assert(Math.abs(mid.find(([k])=>k===id+3)[1]+.5)<1e-6)
+    arrive(id+1)
+    assert.deepEqual(frame(.41,id+1,.37).sort(),
+      [[id+1,Math.fround(.37)],[id+2,Math.fround(-.37)]])
+    lib.reset()
     assert.equal(lib.meshBytes,0)
   }
 })

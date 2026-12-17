@@ -310,6 +310,7 @@ export class Library {
   }
 
   outcrop(id,cut,offset,yaw,size,tint,pitch=0) {
+    if(id>=4140 && id<=4162 && offset.x**2+offset.y**2+offset.z**2<(17+size)**2) this.coast.use(this.frame)
     return this.budding(id,cut,offset,yaw,size,tint,false,pitch,expose)
   }
 

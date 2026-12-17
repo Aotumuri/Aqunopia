@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { deposits } from '../geometry/deposits.ts'
+import { chimneys } from '../geometry/chimneys.ts'
+import { vents } from '../world/vents.ts'
 import { foundation } from '../geometry/carbonate.ts'
 import { STRIDE } from '../geometry/mesh.ts'
 
@@ -8,8 +10,8 @@ const sources=new Map(Object.values(deposits).map(f=>[f.id,f]))
 // Keep close views on the same physical shader while waiting for the
 // first stream. The measured contours ship with the distant shadow.
 function standIn(base) {
-  const {seed}=sources.get(base)
-  const {vertices,indices}=foundation(seed)
+  const spring=vents.find(f=>f.id===base)
+  const {vertices,indices}=spring?chimneys(spring.rows):foundation(sources.get(base).seed)
   const geo=new T.BufferGeometry()
   const count=vertices.length/STRIDE
   const pos=new Float32Array(count*3),normal=new Float32Array(count*3)
@@ -18,6 +20,11 @@ function standIn(base) {
     const at=i*STRIDE,j=3*i
     pos.set(vertices.subarray(at,at+3),j)
     normal.set(vertices.subarray(at+3,at+6),j)
+    if(spring) {
+      for(let k=0;k<3;k++) color[i*4+k]=vertices[at+6+k]*255
+      color[i*4+3]=255
+      continue
+    }
     const up=.5+.5*normal[j+1]
     const chalk=Math.min(1,Math.max(0,up*1.14-.151))
     const k=(.484+.381*up)*255
@@ -31,7 +38,7 @@ function standIn(base) {
   geo.setAttribute('color',new T.BufferAttribute(color,4,true))
   geo.setIndex(new T.BufferAttribute(new Uint16Array(indices),1))
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.746,metalness:.021})
-  mat.name='m77'
+  mat.name=spring?'m83':'m77'
   return new T.Mesh(geo,mat)
 }
 

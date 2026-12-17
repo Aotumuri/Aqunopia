@@ -1,6 +1,7 @@
 import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
+import { tubes } from './springs.ts'
 import { gentle } from './ground.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
 import { crowdedSites, fringe, ledgePatch } from './understory.ts'
@@ -81,7 +82,8 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
     if(giant) {
       const a=anchorSize(plant)
       solids.push(ellipsoid(offset(p,0,.31,0),vec(a*.461,.191*a,.452*a)))
-    } else if(hull) solids.push(hull)
+    } else if(model==='vent') solids.push(...tubes(plant))
+    else if(hull) solids.push(hull)
     else if (fixed) {
       const r=size*.39
       solids.push(ellipsoid(offset(p,0,r,0),vec(r,.49*size,r)))

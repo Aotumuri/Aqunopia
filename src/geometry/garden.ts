@@ -1,5 +1,5 @@
 import { grains } from './valves.ts'
-import { add, offset, PI, TAU, tint, vec, type Vec } from '../core/math.ts'
+import { add, offset, PI, TAU, tint, vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
 import { seagrass } from './seagrass.ts'
@@ -36,24 +36,6 @@ function frost(lod: number) {
       pipe(mesh,[q,q,add(q,polar(a,.007,.019)),add(q,polar(a,.008,.021))],
         [.001,r,r,.001],[.572,.671,.701],Mat.shell,6)
     }
-  }
-  return mesh.finish()
-}
-
-function vent(lod: number) {
-  const mesh = new Mesh(), rnd = random(656)
-  for (let i=0;i<6;i++) {
-    const p = polar(i*2.4,i*.061,-.1)
-    const height = .37+rnd()*.71
-    const r = .087+rnd()*.084
-    const path: Vec[] = [], radii: number[] = []
-    for(let j=0;j<10;j++){
-      const h = height*j/9
-      path.push(offset(p,Math.sin(h*9)*.03,h,Math.cos(h*5+i)*.043))
-      radii.push(r*(1.3+.28*rnd()-.084*j))
-    }
-    pipe(mesh,path,radii,[.39,.31,.245],Mat.stone,[13,8,5][lod])
-    pipe(mesh,path.slice(-2),[r*.5,.003],[1,.26,.064],Mat.pearl,7)
   }
   return mesh.finish()
 }
@@ -120,5 +102,5 @@ export const garden = {
   pillar: (lod: number)=>crag(lod,true),
   eelgrass: (lod: number)=>seagrass(lod,false),
   ribbon: (lod: number)=>seagrass(lod,true),
-  star, frost, vent, bells, basket,
+  star, frost, bells, basket,
 }
