@@ -1,3 +1,4 @@
+import { shells } from '../render/folds.ts'
 import { lerp, TAU, tint, vec, type Color } from '../core/math.ts'
 import { sponge, ochre } from './columns.ts'
 import { scrolls } from './scrolls.ts'
@@ -33,21 +34,25 @@ function tubes(lod:number,folded:boolean) {
 }
 
 // Sample the same crown as art/labyrinth.py, excluding subpixel ridges.
-function lobe(lod:number) {
+const mantle:Color[]=[[.459,.36,.212],[.318,.302,.197],[.368,.311,.247],[.337,.329,.166]]
+function lobe(index:number,lod:number) {
   const mesh=new Mesh()
+  const [rx,ry,rz,f]=shells[index]
   mesh.patch([43,19,10][lod],[19,10,6][lod],(u,v)=>{
     const q=2.384*Math.max(.002,1-v),h=Math.cos(q),r=Math.sin(q)
     const x=r*Math.sin(TAU*u),z=r*Math.cos(TAU*u)
-    const growth=.39+.057*Math.sin(5.1*x-1.234)*Math.cos(5.8*z+h*2.4)+
-      .029*Math.sin(9.21*z+5*h)+.017*Math.sin(15*x+9*z+9*h)
-    return vec(x*growth,.19+h*growth*.81,z*growth*.937)
-  },[.647,.653,.274],Mat.folds,{wrap:true,light:(_u,v)=>.663+.428*v})
+    const bump=.079*Math.sin(4.7*x+f)*Math.cos(5.3*z+2.28*h-f)+
+      .051*Math.sin(6.27*z+4.86*h+f)+.021*Math.sin(10.24*x-6.12*z+7.1*h+f)
+    const tilt=.065*Math.sin(3.22*x-f)*Math.cos(2.6*z+f)
+    const growth=1+bump+.011*Math.sin(17.8*x+14.3*z-13.66*h+2*f)
+    return vec(x*rx*growth,.157+h*ry*(growth+tilt),z*rz*growth)
+  },mantle[index],Mat.folds,{wrap:true,light:(_u,v)=>Math.min(1,.36+1.61*v)})
   // Project before interpolation to avoid a visible line at the pole.
   const v=mesh.vertices
   for(let i=0;i<v.length;i+=STRIDE) {
-    const a=v[i+10]*TAU,d=.482*Math.max(.002,1-v[i+11])
-    v[i+10]=.5+d*Math.sin(a)
-    v[i+11]=.5+d*Math.cos(a)
+    const a=v[i+10]*TAU,d=.241*Math.max(.002,1-v[i+11])
+    v[i+10]=.25+.5*(index%2)+d*Math.sin(a)
+    v[i+11]=.25+.5*Math.floor(index/2)+d*Math.cos(a)
   }
   return mesh.finish()
 }
@@ -56,5 +61,8 @@ export const reefs={
   ...thickets,...scrolls,
   sponge:(lod:number)=>tubes(lod,true),
   ochre:(lod:number)=>tubes(lod,false),
-  lobe,
+  lobe:(lod:number)=>lobe(0,lod),
+  fluted:(lod:number)=>lobe(1,lod),
+  veined:(lod:number)=>lobe(2,lod),
+  furrow:(lod:number)=>lobe(3,lod),
 }

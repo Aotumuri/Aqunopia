@@ -37,6 +37,7 @@ const foliose=(id:number)=>id===40 || id===4130
 export function smallGrowth(item:Instance):Instance {
   const {model,p,phase}=item
   const id=family(model,phase)
+  if(model==='lobe') return {...item,model:fields[id]}
   if(id===210) return {...item,model:'ochre'}
   if(!proxies[model]) return item
   const size=foliose(id)?item.size*(expansion(id,p)/.986):item.size
@@ -50,6 +51,7 @@ export function outcrop(p:Vec,phase:number) {
 
 const fields:Record<number,keyof typeof profiles>={
   10:'branch',230:'table',240:'digits',20:'fan',30:'sponge',210:'ochre',40:'whorl',4130:'plate',50:'lobe',140:'basket',
+  4210:'fluted',4220:'veined',4230:'furrow',
 }
 const expansion=(base:number,p:Vec)=>foliose(base) ? (inStand(p)?.986:1.27) : 1
 
@@ -67,6 +69,9 @@ export function rooted(plant:Plant) {
 }
 
 function family(model:string,phase:number) {
+  // Use the existing random phase. The survey stream and neighbouring
+  // candidates do not depend on how many variants are available.
+  if(model==='lobe') return [50,4210,4220,4230][Math.floor(24*phase/Math.PI)&3]
   if(model==='sponge' && ((phase>1.71 && phase<3.59) || phase>5.48)) return 210
   const base=morphs[model]?.[0]
   if(base===40 && Math.cos(phase*2+.72)>.5) return 4130
@@ -126,6 +131,14 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
   const coverage=pixels*(model==='sponge' ? .625 : 1.)
   const pigment=[tint[0]*tone,tint[1]*tone*(1+.28*Math.sin(phase)),tint[2]*tone*(1+.31*Math.cos(phase))]
   const offset=sub(p,r.eye)
+  if(model==='lobe') {
+    // Mute large hue shifts under green light, retaining individual
+    // pigmentation along with the shelf's common exposure.
+    const tint=[tone*(1+.132*Math.sin(1.91*phase)),tone*(1+.146*Math.sin(phase)),tone*(1+.175*Math.cos(phase))]
+    const id=base+(pixels>301?0:pixels>104?1:2)
+    const cut=id===base?(pixels-301)/56:id===base+1?(pixels-104)/26:0
+    return r.assets.budding(id,cut>=1?0:cut,offset,yaw,extent,tint,false,plant.pitch)
+  }
   if(cool && distanceSq<256*size*size) r.burrow(offset,2.61*extent)
   if(foliose(base)) {
     // Follow the bent lip at arm's length. Use one coarse silhouette

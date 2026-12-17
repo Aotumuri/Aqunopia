@@ -46,7 +46,8 @@ test('rock and colony envelopes are current and contain every vertex after scale
         sculpture(base+lod,add)
       }
     })
-  for(const [key,base] of [['branch',10],['digits',240],['table',230],['fan',20],['sponge',30],['ochre',210],['whorl',40],['plate',4130],['lobe',50],['basket',140],
+  for(const [key,base] of [['branch',10],['digits',240],['table',230],['fan',20],['sponge',30],['ochre',210],['whorl',40],['plate',4130],['basket',140],
+    ['lobe',50],['fluted',4210],['veined',4220],['furrow',4230],
     ['firn',160],['rime',170],['druse',180]] as const)
     check(key,add=>{for(let i=0;i<3;i++) sculpture(base+i,add)})
 })
@@ -54,10 +55,12 @@ test('rock and colony envelopes are current and contain every vertex after scale
 test('pending and distant shoots fit the same solid as their streamed host',()=>{
   for(const [model,proxy,key] of [['fan','plume','fan'],['antler','fork','branch'],['violet','domes','digits'],
     ['ember','table','table'],['sponge','sponge','sponge'],['sponge','ochre','ochre'],
-    ['lobe','lobe','lobe'],['indigo','duskScroll','whorl'],['peony','roseScroll','whorl'],
+    ['lobe','lobe','lobe'],['lobe','fluted','fluted'],['lobe','veined','veined'],['lobe','furrow','furrow'],
+    ['indigo','duskScroll','whorl'],['peony','roseScroll','whorl'],
     ['gold','ochreScroll','whorl'],['gold','ochrePlate','plate'],['peony','rosePlate','plate'],
     ['indigo','duskPlate','plate']] as const){
-    const host={model,p:vec(620,-7,173),priority:0,size:1,yaw:0,phase:proxy==='ochre'?2:key==='plate'?2.67:1,
+    const host={model,p:vec(620,-7,173),priority:0,size:1,yaw:0,phase:model==='lobe'?(['lobe','fluted','veined','furrow'].indexOf(proxy)+.5)*Math.PI/24:
+        proxy==='ochre'?2:key==='plate'?2.67:1,
       tone:1,pitch:0,fixed:true}
     const item=smallGrowth(host)
     assert.equal(item.model,proxy)
