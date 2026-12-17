@@ -69,7 +69,7 @@ export function sculpture(id,add) {
     const {scale}=node
     const sites=node.extensions?.EXT_mesh_gpu_instancing?.attributes
     assert(scale && !node.rotation && !node.translation && !node.matrix && !node.children)
-    assert(sites ? id===10 || id===20 || id===21 : node.mesh===0)
+    assert(sites ? id===10 || id===20 || id===21 || id===230 : node.mesh===0)
     for(const part of g.meshes[node.mesh].primitives) {
       const attr=part.attributes.POSITION,a=g.accessors[attr]
       assert(a.normalized && a.componentType===5122 && a.type==='VEC3')
@@ -83,7 +83,7 @@ export function sculpture(id,add) {
           add(x*scale[0],y*scale[1],z*scale[2],flex)
         }
       }
-      if(sites) crownBounds(g,b,start,sites,radius,scale,add,id!==10)
+      if(sites) crownBounds(g,b,start,sites,radius,scale,add,id===20 || id===21)
     }
   }
 }

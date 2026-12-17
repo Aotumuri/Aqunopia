@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { writeFile } from 'node:fs/promises'
-import { load } from '../tools/skins.mjs'
+import { load,T } from '../tools/skins.mjs'
 import { reefs } from '../src/geometry/reef.ts'
 import { STRIDE } from '../src/geometry/mesh.ts'
 
@@ -44,6 +44,15 @@ function columns(side,radius) {
       }
     }
   }
+  function ball(x,y,z,r) {
+    const x0=cell(x-r),x1=cell(x+r),z0=cell(z-r),z1=cell(z+r)
+    assert(x0>=0 && x1<side && z0>=0 && z1<side)
+    for(let row=z0;row<=z1;row++) for(let col=x0;col<=x1;col++) {
+      const i=row*side+col
+      low[i]=Math.min(low[i],y-r)
+      high[i]=Math.max(high[i],y+r)
+    }
+  }
   function rows() {
     const result=[]
     for(let z=0;z<side;z++){
@@ -57,7 +66,22 @@ function columns(side,radius) {
     }
     return result
   }
-  return {add,rows}
+  return {add,ball,rows}
+}
+
+// A cup can shrink to its attachment or spread its tentacles in any
+// orientation. Bound that motion once in the local frame of the cup.
+function cups(part,p,volume) {
+  const frame=new T.Matrix4(),center=new T.Vector3()
+  let r=0
+  for(let i=0;i<p.count;i++)
+    r=Math.max(r,Math.hypot(p.getX(i)*1.078,p.getY(i),p.getZ(i)*1.078))
+  for(let i=0;i<part.count;i++) {
+    part.getMatrixAt(i,frame)
+    frame.premultiply(part.matrixWorld)
+    center.setFromMatrixPosition(frame)
+    volume.ball(center.x,center.y,center.z,r*frame.getMaxScaleOnAxis()+.00002)
+  }
 }
 
 function visit(count,read,add) {
@@ -75,9 +99,14 @@ export async function shape(id,proxy,scale=1,side=16,radius=.624) {
     root.updateMatrixWorld(true)
     root.traverse(part=>{
       if(!part.isMesh) return
-      assert(!part.isInstancedMesh && part.matrixWorld.equals(part.matrix))
+      assert(part.matrixWorld.equals(part.matrix))
       assert(part.position.lengthSq()===0 && part.quaternion.w===1)
       const {index,attributes:{position:p}}=part.geometry
+      if(part.isInstancedMesh){
+        assert(id===230 && j===0 && part.material.name==='m76')
+        cups(part,p,volume)
+        return
+      }
       const s=part.scale
       visit(index.count,(k,v)=>{
         const i=index.getX(k)

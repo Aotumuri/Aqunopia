@@ -56,13 +56,13 @@ function attachments() {
 }
 
 test('all fan and branching coral mouths sit on their own decimated and quantized host surface',async()=>{
-  for(const id of [10,20,21]){
-    const tissue=id===10?'m76':'m71'
+  for(const id of [10,20,21,230]){
+    const tissue=id===10 || id===230?'m76':'m71'
     const root=await load(id)
     root.updateMatrixWorld(true)
     const matrix=new T.Matrix4(),p=new T.Vector3()
     const main=root.children.find(o=>o.material.name!==tissue)
-    assert.deepEqual(main.scale.toArray(),Array(3).fill(id===10?.75:1.25))
+    assert.deepEqual(main.scale.toArray(),Array(3).fill(id===230?.5:id===10?.75:1.25))
     const sites=attachments()
     for(const obj of root.children){
       if(obj===main) continue
@@ -154,8 +154,8 @@ test('only nearby colonies allocate radial tissue, with no shadow duplicates',as
   assert.equal(bytes,0)
 })
 
-test('the close stream retains every visible cup through a turn and a return',async()=>{
-  const root=await load(10)
+for(const id of [10,230]) test('visible cups survive turns and a return to colony '+id,async()=>{
+  const root=await load(id)
   const group=new Colonies(root,()=>{},null,true)
   const scene=new T.Scene()
   const m=new T.Matrix4(),center=new T.Vector3()

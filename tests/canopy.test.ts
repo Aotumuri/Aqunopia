@@ -39,6 +39,20 @@ test('inclined plates retain their vertices and triangle interiors through seaso
         if(!o.isMesh) return
         const s=size*o.scale.x
         const {attributes:{position:p},index}=o.geometry
+        if(o.isInstancedMesh) {
+          assert(id===230 && lod===0 && o.material.name==='m76')
+          const turn=new T.Matrix4(),tip=new T.Vector3()
+          for(let k=0;k<o.count;k++){
+            o.getMatrixAt(k,turn)
+            tip.setFromMatrixPosition(turn).multiplyScalar(s)
+            point(tip.x,tip.y,tip.z)
+            for(const span of [.926,1.074]) for(let i=0;i<p.count;i++){
+              tip.set(p.getX(i)*span,p.getY(i),p.getZ(i)*span).applyMatrix4(turn).multiplyScalar(s)
+              point(tip.x,tip.y,tip.z)
+            }
+          }
+          return
+        }
         for(let i=0;i<p.count;i++) point(p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)
         for(let j=0;j<index.count;j+=3) {
           const a=index.getX(j),b=index.getX(j+1),c=index.getX(j+2)
