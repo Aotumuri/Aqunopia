@@ -20,7 +20,9 @@ export function column(row) {
     const span=width*(1+fold*(.74+.26*sin(t*2.9)))
     const roll=t*t*(t*(lip*sin(2*angle+phase)+curl*f+.07*sin(7*angle+a))-(u*i+v*j)*span/h)
     const p=at(t),pinch=f*(flat-1)*t
-    const relief=.0017*(1-side)*(1-t*t)*sin(17*angle-19*t+phase)
+    const rib=sin(11*angle-18*t+b)*cos(8*angle+41*t+phase)
+    const cone=Math.max(0,sin(14*angle+8*t+a)*sin(53*t+fold+phase))
+    const relief=(1-side)*clamp(14*(1-t))*(.0022*rib+.0048*cone**4)
     const size=r*span+relief
     return vec(p.x+(i+dx*pinch)*size,p.y+r*roll,p.z+(j+dz*pinch)*size)
   }
@@ -38,16 +40,17 @@ function course(level) {
 }
 
 function sleeve(buffers,model,rows,n) {
-  const {pos,index,color}=buffers
+  const {pos,index,color,uv}=buffers
   let first
   rows.forEach(([t,side],k)=>{
     first=pos.length/3
     for(let i=0;i<n;i++) {
       const a=TAU*i/n,p=model.point(a,t,side)
       pos.push(p.x,p.y,p.z)
+      if(uv) uv.push(p.x+.717*p.z+.116*p.y,p.y+.231*p.z-.081*p.x)
       const edge=clamp(1-26*(1-t))
       const patch=sin(41*p.x+83*p.z+11*p.y)+.53*sin(19*p.z+69*p.y-97*p.x)
-      const value=(.81+.132*patch)*(.51+.49*clamp(p.y*7))*(1-.746*side*(1-edge))
+      const value=(.719+.171*patch)*(.51+.49*clamp(p.y*7))*(1-.746*side*(1-edge))
       const shade=.08*patch+.23*edge
       color.push((.191+shade)*value,(.225+.64*shade)*value,(.31+.38*shade)*value,1)
       const u=first+i,v=first+(i+1)%n
@@ -59,8 +62,8 @@ function sleeve(buffers,model,rows,n) {
 }
 
 export function vase(_base,level) {
-  const buffers={pos:[],color:[],index:[]},rows=course(level)
-  for(const row of vases) sleeve(buffers,column(row),rows,[33,17,9][level])
+  const buffers={pos:[],color:[],index:[],uv:level===2?null:[]},rows=course(level)
+  for(const row of vases) sleeve(buffers,column(row),rows,[41,19,9][level])
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(buffers.pos,3))
   const colors=new Uint8ClampedArray(buffers.color.map(v=>255*v))
@@ -68,6 +71,35 @@ export function vase(_base,level) {
   g.setIndex(buffers.index)
   g.computeVertexNormals()
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.804})
-  mat.name='m02'
+  if(buffers.uv) {
+    g.setAttribute('uv',new T.Float32BufferAttribute(buffers.uv,2))
+    mat.defines={USE_UV:1}
+    mat.name='m86'
+  } else mat.name='m02'
   return new T.Mesh(g,mat)
+}
+
+// Borrow the resident bed atlas for a coarse porous wall until the
+// sculpt's own normal and colour pair arrives. Planar coordinates keep
+// the texture continuous around a folded lip without an axial seam.
+const pores=`
+vec4 cortex=texture(uAtlas,vUv*6.431);
+vec4 tissue=texture(uAtlas,vUv*15.52+.126*cortex.rg);
+float pit=smoothstep(.389,.578,cortex.r*.53+cortex.a*.261+tissue.g*.209);
+diffuseColor.rgb*=.427+.483*cortex.g+.307*tissue.g+.344*pit;
+`
+const relief=`
+#include <normal_fragment_maps>
+vec3 gx=dFdx(-vViewPosition),gy=dFdy(-vViewPosition);
+vec3 bx=cross(gy,normal),by=cross(normal,gx);
+float jac=dot(gx,bx);
+float h=.00417*cortex.g+.00221*cortex.r+.00181*pit+.00093*tissue.g;
+vec3 tilt=bx*dFdx(h)+by*dFdy(h);
+normal=normalize(normal-tilt*sign(jac)/max(abs(jac),1.e-8));
+`
+
+export function porous(shader) {
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <map_fragment>',pores)
+    .replace('#include <normal_fragment_maps>',relief)
 }
