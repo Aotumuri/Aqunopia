@@ -4,7 +4,7 @@ import { recessed, type Support } from '../world/limestone.ts'
 import { unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Pose, Reading } from '../state/session.ts'
 
-export type Subject = { p: Vec, subject: string, size: number, support?:Support, normal?:Vec }
+export type Subject = { p: Vec, subject: string, size: number, aim?:Vec, support?:Support, normal?:Vec }
 
 // JSON represents both signed zeroes as 0. Match the portable value
 // before deduplication and enrollment in a visited cell.
@@ -79,18 +79,19 @@ export function viewSubject(pose: Pose,candidates: Iterable<Subject>,space: Wate
   const axis = look(pose.yaw,pose.pitch)
   let best = Infinity, found: Subject | undefined
   for(const item of candidates) {
-    const d2 = dist2(item.p,pose.p)
+    const target=item.aim??item.p
+    const d2 = dist2(target,pose.p)
     if (d2>Math.min(SIGHT_RANGE,12+item.size*18)**2 || d2<.04) continue
     // The near side of a large sample may lie entirely behind the
     // substrate. Test the visible side before shortening the ray.
-    const to = sub(item.p,pose.p)
+    const to = sub(target,pose.p)
     if(item.normal && dot(to,item.normal)>=0) continue
     const aim = dot(axis,unit(to))
     const score = 1-aim+.000034*d2
     if(aim < .979 - Math.min(.07,item.size*item.size/d2*.33) || score>=best) continue
-    const front = madd(item.p,unit(sub(pose.p,item.p)),Math.min(item.size*.64,Math.sqrt(d2)*.86))
+    const front = madd(target,unit(sub(pose.p,target)),Math.min(item.size*.64,Math.sqrt(d2)*.86))
     if (!unobstructed(space,pose.p,front,.04,item.support?.p)) continue
-    if (item.support && recessed(item.support,pose.p,item.p,item.size)) continue
+    if (item.support && recessed(item.support,pose.p,target,item.size)) continue
     best = score
     found = item
   }

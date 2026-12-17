@@ -25,7 +25,15 @@ export function gardenSubjects(eye:Vec,plants:Plant[],samples:Sample[]) {
     if(forestPlant(a)) roots.push(a)
     else {
       const host=a.tissue??a.fringe??a
-      items.push({p:offset(host.p,0,host.size*.35,0),subject:host.model,size:host.size})
+      // Keep the observation coordinate stable. The visible crown
+      // can lean sideways far enough to hide that point in stone.
+      const rise=host.size*.35,lean=a.tissue?.pitch
+      const item:Subject={p:offset(host.p,0,rise,0),subject:host.model,size:host.size}
+      if(lean) {
+        const across=rise*Math.sin(lean)
+        item.aim=offset(host.p,across*Math.sin(host.yaw),rise*Math.cos(lean),across*Math.cos(host.yaw))
+      }
+      items.push(item)
     }
   }
   for(const hit of samples) {

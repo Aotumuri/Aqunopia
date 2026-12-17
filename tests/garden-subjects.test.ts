@@ -43,3 +43,26 @@ test('older notes and new single-float observations retain their separate names 
   assert.deepEqual(names('ja'),['カジメの仲間','ブルケルプ','オオウキモ'])
   assert.deepEqual(names('en'),['Kelp','Bull kelp','Giant kelp'])
 })
+
+test('a tilted table is observed at the crown even when its station is inside the stone',()=>{
+  const eye=vec(0,-7,0)
+  const plant={p:vec(0,-12,-4),model:'ember',pitch:0,size:1,yaw:0,
+    tissue:{model:'ember',p:vec(-.7,-7.7,-4),size:2,yaw:Math.PI/2,pitch:Math.PI/3}} as Plant
+  const [item]=gardenSubjects(eye,[plant],[])
+  assert.equal(item.subject,'ember')
+  assert.equal(item.size,2)
+  assert.deepEqual(item.p,vec(-.7,-7,-4))
+  assert(item.aim)
+  assert(Math.abs(item.aim.x-(-.7+.35*Math.sqrt(3)))<1e-10)
+  assert(Math.abs(item.aim.y+7.35)<1e-10)
+  assert.equal(item.aim.z,-4)
+  const pose=fresh(0).pose
+  pose.p=eye
+  pose.pitch=0
+  pose.yaw=0
+  const sea={floor:()=>-30,obstacles:new Obstacles(),surface:0}
+  const beside={subject:'fan',size:2,p:vec(.492,-7,-4)}
+  assert.equal(viewSubject(pose,[beside,item],sea),item)
+  assert.equal(viewSubject(pose,[beside,{...item,aim:undefined}],sea),beside)
+  assert.deepEqual(plant.p,vec(0,-12,-4))
+})
