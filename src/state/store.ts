@@ -1,4 +1,5 @@
-import type { Entry, Session } from './session.ts'
+import { identifier, type Entry, type Session } from './session.ts'
+import { reserve, Revisions } from './reserve.ts'
 import { readSession, type Album, type Picture } from './validate.ts'
 
 export interface Slot { id: string, seed: string, time: number, date: number, count: number }
@@ -89,9 +90,42 @@ export class Shelf {
   }
 
   async load(id: string) {
-    const raw = this.db ? await request(this.db.transaction('worlds').objectStore('worlds').get(id))
-      : this.fallback.get(id)
-    return readSession(raw,this.edition)
+    if(!this.db) return readSession(this.fallback.get(id),this.edition)
+    const tx=this.db.transaction(['worlds','slots'])
+    const [raw,slot]=await Promise.all([
+      request(tx.objectStore('worlds').get(id)),request(tx.objectStore('slots').get(id)),
+    ])
+    return this.revisions.load(readSession(raw,this.edition),slot,id)
+  }
+
+  private release?:()=>void
+  private revisions=new Revisions()
+
+  // Only the active dive holds a slot. Opening a second tab preserves
+  // the exact observation and photo keys in a separate live history.
+  // Publish its identity only after the reference index is on disk.
+  async enter(w:Session,additions:Album={},persist=true) {
+    let release=this.db?await reserve(this.edition,w.id):undefined
+    const copy=release===null
+    const original=w.id
+    const target=copy?{...w,id:identifier()}:w
+    if(copy) release=await reserve(this.edition,target.id)
+    if(release===null) throw new Error('busy')
+    try {
+      if(copy || persist) await this.save(target,additions)
+      if(!copy && original!==target.id && release) {
+        release()
+        release=await reserve(this.edition,target.id)
+        if(release===null) throw new Error('busy')
+      }
+    } catch(e) {
+      release?.()
+      throw e
+    }
+    this.release?.()
+    this.release=release
+    if(copy) this.revisions.adopt(w,target)
+    return original!==w.id
   }
 
   // A dialog can close and trigger an autosave while its deletion is
@@ -110,7 +144,7 @@ export class Shelf {
     if(!w.observations.includes(entry)) return
     const next={...w,observations:w.observations.filter(e=>e!==entry)}
     const removed=new Set(entry.photo?[entry.photo]:[])
-    const edit=this.persist(next,{},removed).then(()=>{
+    const edit=this.persist(next,{},removed,w).then(()=>{
       const i=w.observations.indexOf(entry)
       if(i>=0) w.observations.splice(i,1)
     })
@@ -125,19 +159,22 @@ export class Shelf {
     for(const id of removed) this.pending.delete(id)
   }
 
-  private async persist(w:Session,additions:Album,removed:Set<string>) {
-    const pictures=keys(w)
+  private async persist(w:Session,additions:Album,removed:Set<string>,owner=w) {
     if(!this.db) {
-      this.fallback.set(w.id,structuredClone(w))
+      const pictures=keys(w)
+      const snapshot=structuredClone(w)
+      this.fallback.delete(w.id)
+      this.fallback.set(w.id,snapshot)
       for(const id of pictures) if(Object.hasOwn(additions,id)) this.pending.set(id,additions[id])
       this.prune(removed)
       return false
     }
     const tx=this.db.transaction(['worlds','slots','photos'],'readwrite')
     const written=new Map<string,Picture>()
-    try {
-      tx.objectStore('worlds').put(w,w.id)
-      tx.objectStore('slots').put({...this.meta(w),pictures:[...pictures]},w.id)
+    this.revisions.write(tx,owner,(id,revision)=>{
+      const pictures=keys(w)
+      tx.objectStore('worlds').put({...w,id},id)
+      tx.objectStore('slots').put({...this.meta(w),id,pictures:[...pictures],revision},id)
       for(const id of pictures) {
         const data=Object.hasOwn(additions,id)?additions[id]:this.pending.get(id)
         if(data===undefined) continue
@@ -145,10 +182,7 @@ export class Shelf {
         written.set(id,data)
       }
       reclaim(tx,removed)
-    } catch(err) {
-      tx.abort()
-      throw err
-    }
+    })
     await complete(tx)
     for(const [id,data] of written) if(data===this.pending.get(id)) this.pending.delete(id)
     this.prune(removed)
@@ -169,17 +203,26 @@ export class Shelf {
     const removed=keys(w)
     if(!this.db) this.fallback.delete(w.id)
     else {
-      const tx=this.db.transaction(['worlds','slots','photos'],'readwrite')
-      try {
-        tx.objectStore('worlds').delete(w.id)
-        tx.objectStore('slots').delete(w.id)
-        reclaim(tx,removed)
-      } catch(err) {
-        tx.abort()
-        throw err
-      }
-      await complete(tx)
+      const release=await reserve(this.edition,w.id)
+      if(release===null) throw new Error('busy')
+      try { await this.erase(this.db,w,removed) }
+      finally { release?.() }
     }
     this.prune(removed)
+  }
+
+  private async erase(db:IDBDatabase,w:Session,removed:Set<string>) {
+    const {id}=w
+    const tx=db.transaction(['worlds','slots','photos'],'readwrite')
+    try {
+      this.revisions.protect(tx,w)
+      tx.objectStore('worlds').delete(id)
+      tx.objectStore('slots').delete(id)
+      reclaim(tx,removed)
+    } catch(err) {
+      tx.abort()
+      throw err
+    }
+    await complete(tx)
   }
 }

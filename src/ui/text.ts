@@ -19,6 +19,8 @@ const copy = {
   restore:['描画を再開','Restore view'], retry:['再試行','Retry'],
   failed:['読み込みに失敗しました。','Could not load this view.'],
   localOnly:['一時保存のみです。閉じる前にファイルへ書き出してください。','Temporary session. Export a file before closing.'],
+  separate:['別のタブで開いているため、新しい保存枠に続きを保存します。','This world is open in another tab. You’re continuing in a separate save.'],
+  slotBusy:['別のタブで開いている海は削除できません。','Close this world in the other tab before deleting it.'],
   previousPage:['前のページ','Previous page'], nextPage:['次のページ','Next page'],
   exportFailed:['書き出しに失敗しました。元の記録は残っています。','Export failed. Your observations are still here.'],
   saveFailed:['保存できません。ファイルに書き出してください。','Could not save. Please export a file.'],

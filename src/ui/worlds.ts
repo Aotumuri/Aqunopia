@@ -105,7 +105,7 @@ export function worlds(host: Host) {
           card.replaceChildren(el('span','',tr('deleteWorld')),
             button(tr('keep'),()=>void refresh()),button(tr('delete'),async()=>{
               try { await shelf.remove(await shelf.load(slot.id)); await refresh() }
-              catch { host.tell('error') }
+              catch(e) { host.tell(e instanceof Error && e.message==='busy'?'slotBusy':'error') }
             },undefined,'danger'))
         })
         card.append(open,remove)

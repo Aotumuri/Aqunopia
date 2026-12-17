@@ -153,8 +153,12 @@ export class App implements Host {
 
   save=async()=>{
     this.nextSave=performance.now()+12000
-    try { return await this.shelf.save(this.dive.world) }
-    catch { this.tell('saveFailed'); return false }
+    const world=this.dive.world,id=world.id
+    try {
+      const saved=await this.shelf.save(world)
+      if(world.id!==id) this.hud.show('separate',6500)
+      return saved
+    } catch { this.tell('saveFailed'); return false }
   }
 
   switchWorld=async(world: Session, images: Album={})=>{
@@ -166,7 +170,7 @@ export class App implements Host {
       if(!await this.save() && this.shelf.db) return
       candidate=new Dive(this.r,world,this.composition)
       await candidate.prepare()
-      await this.shelf.save(candidate.world,images)
+      const copy=await this.shelf.enter(candidate.world,images)
       this.dive.dispose()
       this.dive=candidate
       candidate=undefined
@@ -174,6 +178,7 @@ export class App implements Host {
       this.hud.build()
       this.draw()
       this.dialog.close()
+      if(copy) this.hud.show('separate',6500)
     } finally {
       candidate?.dispose()
       this.switching=false
@@ -264,12 +269,14 @@ export async function start(c: Composition) {
     const {world,warning}=await opening(shelf,location.hash)
     const dive=new Dive(new Renderer(at('#sea')),world,c)
     await dive.prepare()
+    const copy=await shelf.enter(world,{},false)
     const app=new App(c,shelf,options,dive)
     if(location.hash) {
       try { history.replaceState(null,'',location.href.split('#')[0]) }
       catch { /* The browser may restrict file URLs. */ }
     }
-    if(warning || !world.time) app.hud.show(warning??'start',6500)
+    if(copy) app.hud.show('separate',6500)
+    else if(warning || !world.time) app.hud.show(warning??'start',6500)
     return app
   } catch(err) {
     curtain(tr,'retry',()=>location.reload(),err instanceof Error && err.message==='WebGL 2'?'unsupported':'failed')
