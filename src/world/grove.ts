@@ -1,3 +1,4 @@
+import { fringeGrowth, type Vase } from './epifauna.ts'
 import { discharge } from './springs.ts'
 import { framework } from './framework.ts'
 import { dist2, smooth, vec, type Vec } from '../core/math.ts'
@@ -22,6 +23,7 @@ export class Grove {
   grow: ReturnType<typeof nursery>
   nearest: Plant[] = []
   visibleBushes:Bush[]=[]
+  visibleVases:Vase[]=[]
 
   constructor(seed: number, bed: Bed, obstacles: Obstacles, filter?: PlantFilter) {
     this.seed = seed
@@ -115,6 +117,7 @@ export class Grove {
     if(r.assets.outlines?.bytes===0 && this.nearForest(r.eye)) void r.assets.outlines.request()
     this.nearest.length = 0
     this.visibleBushes.length=0
+    this.visibleVases.length=0
     const rocks:CoreList=[]
     for(const cell of this.tiles.values()) if(cell.rocks.length) rocks.push(...cell.rocks)
     const cones=screens(rocks,r)
@@ -138,13 +141,14 @@ export class Grove {
           if(d2<324) this.nearest.push(plant)
           continue
         }
+        if(plant.life) fringeGrowth(batches,plant,plant.life,d2,d2/(reach*reach),cones,this.visibleVases)
         if(plant.bushes) bushes(r,plant.bushes,fade,cones,this.visibleBushes)
         if(plant.foot && !framework(r,plant.foot,fade)) batches.add(plant.foot,fade,plant.foot.size*.556)
         if(plant.debris && d2<400) {
           const factor=fade*(1-smooth(169,400,d2))
           for(const chip of plant.debris) if(!framework(r,chip,factor)) batches.add(chip,factor,chip.size*.585)
         }
-        const shallowRock = plant.model==='boulder' && plant.p.y>-61
+        const shallowRock = plant.model==='boulder' && plant.p.y> -35
         const drawn=plant.model==='frost' ? frozen(r,plant,fade,d2) :
           fronds(r,plant,fade,growth,sparse) || colony(r,host,fade*growth,d2)
         if(!drawn && !forestPlant(plant)) {

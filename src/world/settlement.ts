@@ -3,6 +3,7 @@ import { noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
 import { edgeGrip, tableBearing } from './table-lean.ts'
 import { cragHeight, crown, stoneSeeds } from './limestone.ts'
+import { bearsGrowth, encrust } from './epifauna.ts'
 import { footholds } from './pocillopora.ts'
 import { boundary, lowScroll, outcrop, rooted } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
@@ -247,7 +248,12 @@ export function settle(input:Garden,bed:Bed,stones:Ledge[],exclude?:PlantFilter,
   let hi=input.hi
   for(const raw of input.items) {
     if(!old.has(raw.p)) {
-      if(!raw.recruits) items.push(raw)
+      if(bearsGrowth(raw)) {
+        const neighbours=stones.filter(a=>a.x!==raw.p.x || a.z!==raw.p.z)
+          .filter(a=>(a.x-raw.p.x)**2+(a.z-raw.p.z)**2<(1.45*(raw.size+a.size)+.61)**2)
+        const life=encrust(raw,(x,z)=>substrate(bed,neighbours,x,z),exclude,solids)
+        items.push({...raw,life})
+      } else if(!raw.recruits) items.push(raw)
       else {
         const bushes=footholds(raw,bed).filter(a=>!exclude?.(a.center))
         for(const b of bushes) {

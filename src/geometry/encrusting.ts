@@ -1,54 +1,67 @@
-import { add, cross, lerp, madd, TAU, tint, unit, UP, vec, type Color, type Vec } from '../core/math.ts'
+import { add, cross, madd, offset, scale, TAU, tint, unit, vec, type Color, type Vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { Mat, Mesh } from './mesh.ts'
-import { polar } from './shapes.ts'
+import { pipe, polar } from './shapes.ts'
 
-// Small, sessile colonies share the substrate's parametric surface. They stay
-// attached as the surrounding terrain is streamed at a different resolution.
-type Substrate = (u: number,v: number)=>Vec
-const palette: Color[] = [[.93,.385,.123],[.658,.205,.32],[.43,.49,.638],[.72,.659,.33]]
-
-function cup(mesh: Mesh, p: Vec, normal: Vec, radius: number, color: Color, n: number, phase: number) {
-  const x=unit(cross(normal,UP)),z=cross(x,normal)
-  const points=[[-1.14,.54],[.36,.92],[.69,1],[.81,.84],[.75,.57],[.18,.42],[.1,.01]]
-  mesh.patch(n,points.length-1,(u,v)=>{
-    const [h,width]=points[Math.round(v*(points.length-1))]
-    const a=u*TAU
-    const r=radius*width*(1+.12*Math.sin(3*a+phase))
-    const base=madd(p,normal,radius*(h+.13*Math.sin(a*4+phase)))
-    return madd(madd(base,x,r*Math.cos(a)),z,r*Math.sin(a))
-  },(_u,v)=>v===.5 ? [.987,.834,.52] : tint(color,v>.61?.42:1),Mat.coral,{wrap:true})
-}
-
-function frond(mesh: Mesh,p: Vec, back: Vec, angle: number, size: number, color: Color) {
-  const dir=lerp(back,UP,.42)
-  mesh.patch(1,4,(u,v)=>{
-    const width=size*(.086+.094*Math.sin(4*v))*(u-.5)
-    const base=madd(p,dir,(v-.45)*size)
-    return add(add(base,polar(angle,.27*v*v*size)),polar(angle+1.57+v,width))
-  },(_u,v)=>tint(color,.52+v*.76),Mat.leaf,{bend:(_u,v)=>.14*v*v})
-}
-
-export function encrust(mesh: Mesh, rock: Substrate, lod: number) {
-  if(lod>1) return
-  const rng=random(472)
-  for(let j=0;j<14;j++) {
-    const u=j*.381966, v=.52+.251*rng()
-    const tone=palette[Math.floor(rng()*palette.length)]
-    const start=rock(u,v)
-    const normal=unit(add(start,vec(0,.13,0)))
-    for(let i=0;i<6;i++) {
-      const p=rock(u+Math.cos(i*2.4)*.006*i,v+Math.sin(i*2.4)*.009*i)
-      const size=.015+.053*rng()
-      const phase=rng()*TAU
-      if(lod && i>1) continue
-      if(j%3!==0) cup(mesh,p,normal,size,tone,lod?5:8,phase)
-      else frond(mesh,p,normal,phase,.17+size*2,[.46,.71,.29])
-    }
-    if(j%3 && !lod) {
-      // Hydroids around the base break the otherwise clean outline.
-      for(let i=0;i<8;i++)
-        frond(mesh,rock(u+.032*rng(),v-.014),normal,TAU*rng(),.119+.076*rng(),[.33,.59,.32])
-    }
+// Thin amber perisarc below a pink feeding head. The lower whorl fans
+// outward, the finer oral whorl curves up around the opening. Reserve the
+// full radial count for the distance at which the filaments separate.
+function crown(m:Mesh,p:Vec,d:Vec,r:number,seed:number,lod:number) {
+  const rng=random(seed)
+  const x=unit(cross(d,vec(0,0,1))),z=cross(x,d)
+  const aim=(a:number)=>madd(scale(x,Math.sin(a)),z,Math.cos(a))
+  const at=(h:number)=>madd(p,d,r*h)
+  const flesh:Color=[.892,.164+.12*rng(),.143+.105*rng()]
+  const sides=lod?5:10
+  pipe(m,[at(-.23),p,at(.24),at(.47),at(.68),at(.72)],
+    [.102*r,.302*r,.231*r,.113*r,.158*r,.038*r],flesh,Mat.hydroid,sides)
+  if(lod===2) return
+  const peach:Color=[.938,.581,.439]
+  for(let i=0;i<24;i++) {
+    const a=TAU*(i+.289*rng())/24
+    const dir=aim(a),l=.83+.379*rng(),h=rng()*.751-.61
+    if(lod && i%3) continue
+    const tip=madd(at(h),dir,r*l)
+    const start=madd(at(.031),dir,r*.104)
+    const pigment=tint(peach,.839+.237*Math.sin(a*7))
+    if(lod) pipe(m,[start,madd(at(.19),dir,.648*r),tip],
+      [.077*r,.051*r,.011*r],pigment,Mat.hydroid,3)
+    else pipe(m,[start,madd(at(.163),dir,.42*r),madd(at(.133+h*.32),dir,.82*l*r),tip],
+      [.059*r,.043*r,.032*r,.009*r],pigment,Mat.hydroid,4)
   }
+  if(lod) return
+  for(let i=0;i<39;i++) {
+    const a=TAU*(i+.43*rng())/39,tip=aim(a+.17*rng()),dir=aim(a)
+    const width=r*(.214+.246*rng())
+    pipe(m,[madd(at(.58),dir,.092*r),madd(at(.747),dir,width*.73),
+      madd(at(.84+.228*rng()),tip,width)],[.029*r,.024*r,.008*r],
+    [.934,.497,.37],Mat.hydroid,3)
+  }
+  for(let i=0;i<7;i++) {
+    const a=TAU*(i+.31*rng())/7,dir=aim(a)
+    const bead=madd(at(.065+.19*rng()),dir,r*.401)
+    pipe(m,[at(.28),bead,madd(bead,dir,.14*r)],
+      [.04*r,.127*r,.012*r],[.802,.111,.083],Mat.hydroid,5)
+  }
+}
+
+export function hydroids(lod:number) {
+  const m=new Mesh(),rng=random(1122)
+  for(let i=0;i<13;i++) {
+    const angle=i*2.4+.52*rng()
+    const root=polar(angle,.008*Math.sqrt(i),-.029)
+    const sweep=polar(angle+.338,.014+.023*rng())
+    const height=.078+.089*rng()
+    const tip=offset(add(root,sweep),.012,height,.007)
+    const normal=unit(offset(sweep,.033,height,.01))
+    const mid=offset(madd(root,sweep,.29),.003,height*.54,-.002)
+    const shoulder=madd(tip,normal,-.008),lip=.0047+.0036*rng()
+    const color:Color=[.735,.483+.122*rng(),.156+.074*rng()]
+    if(lod===2 && i%2) continue
+    const scale=lod===2?1.62:lod?1.23:1
+    pipe(m,[root,mid,shoulder,tip],[.00127*scale,.00091*scale,.00103*scale,.00121*scale],
+      color,Mat.hydroid,lod?4:7)
+    crown(m,tip,normal,lip,3107+i,lod)
+  }
+  return m.finish()
 }

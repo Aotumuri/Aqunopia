@@ -159,6 +159,19 @@ void main() {
     }
     vec2 a = vec2(cos(pose.x),sin(pose.x));
     vec2 b = vec2(cos(pose.y),sin(pose.y));
+    if(mat==32) {
+      // Current sweeps the feeding heads together. Fix the stalk at its
+      // contact and shear normals by the inverse transpose of the bend.
+      mat2 spin=mat2(cos(pose.z),-sin(pose.z),sin(pose.z),cos(pose.z));
+      p.xz=spin*p.xz;
+      n.xz=spin*n.xz;
+      float w=1.57*t+pose.z+.34*(uEye.x+center.x);
+      vec2 drift=vec2(.12+.46*sin(w),.29*cos(w*.779+.157*pose.z));
+      float y=max(0.,p.y);
+      p.xz+=drift*y*y;
+      n.y-=2.*y*dot(n.xz,drift);
+      n=normalize(n);
+    }
     if(mat==31) {
       // Turn the crust in its bedding plane and shear it onto the
       // actual triangle. Apply the inverse transpose to its normals.
@@ -203,7 +216,7 @@ void main() {
     }
     // Scroll colonies and their mineral seats share local X as the
     // axis of slope with the loaded three-dimensional model.
-    if((mat==2 || mat==21 || mat==28) && pose.y!=0.) {
+    if((mat==2 || mat==21 || mat==28 || mat==32) && pose.y!=0.) {
       p.yz=mat2(b.x,b.y,-b.y,b.x)*p.yz;
       n.yz=mat2(b.x,b.y,-b.y,b.x)*n.yz;
       b=vec2(1.,0.);
@@ -339,6 +352,9 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
       * (vMat==0 ? vec3(1.025,.964,.965) : vec3(1.));
   } else if(vMat==24 || vMat==25) {
     return looseMaterial(p,n,gloss);
+  } else if(vMat==32) {
+    gloss=.257;
+    return c*(.84+.181*uv.y);
   } else if(vMat==31) {
     return wornShelf(p,n,gloss);
   } else if (vMat==29) {
@@ -453,6 +469,7 @@ void main() {
   float edge = pow(1.-abs(dot(dir,n)),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
+  if(vMat==32) light+=day*falloff*vec3(.527,.344,.212)+vec3(.151,.102,.061)*beam;
   if(vMat==27) light+=day*falloff*vec3(.24,.213,.184);
   if(vMat==28) light+=day*falloff*vec3(.578,.348,.398);
   if(vMat==23) light+=day*falloff*vec3(.184,.163,.154);

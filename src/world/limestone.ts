@@ -161,7 +161,10 @@ function indexed(seed:number,legacy=false) {
 // Interpolate on the exact diagonal of the drawn grid. A vertical
 // projection cannot reach the shaded front of an undercut.
 export function faceAt(seed:number,u:number,v:number,legacy=false) {
-  const {points,n,m}=indexed(seed,legacy)
+  return face(indexed(seed,legacy),u,v)
+}
+
+function face({points,n,m}:ReturnType<typeof index>,u:number,v:number) {
   const x=(u-Math.floor(u))*n,y=clamp(v)*m
   const i=Math.min(n-1,Math.floor(x)),j=Math.min(m-1,Math.floor(y))
   const a=i+(n+1)*j
@@ -180,12 +183,20 @@ const crags=new Map<boolean,ReturnType<typeof index>>()
 // Use the exact near mesh for deep limestone and pillars. The mobile
 // fringe living on it is never part of the rock that supports a colony.
 export function cragHeight(tall:boolean,x:number,z:number) {
+  return upper(crag(tall),x,z)
+}
+
+export function cragFace(u:number,v:number) {
+  return face(crag(false),u,v)
+}
+
+function crag(tall:boolean) {
   let shape=crags.get(tall)
   if(!shape) {
     shape=index(bands[0],bands[0]-2,outcrop(tall),[])
     crags.set(tall,shape)
   }
-  return upper(shape,x,z)
+  return shape
 }
 
 function upper({cells,points}:ReturnType<typeof index>,x:number,z:number) {

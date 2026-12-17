@@ -10,16 +10,15 @@ import { carbonate } from './carbonate.ts'
 import { bands, outcrop } from '../world/outcrops.ts'
 import { stoneSeeds } from '../world/limestone.ts'
 import { karst } from './karst.ts'
-import { encrust } from './encrusting.ts'
+import { hydroids } from './encrusting.ts'
 import { oval, pipe, polar } from './shapes.ts'
 
-function crag(lod:number,tall:boolean,live=false) {
+function crag(lod:number,tall:boolean) {
   const mesh=new Mesh(),rock=outcrop(tall)
   const steps=bands[lod]
   mesh.patch(steps,steps-2,rock,(u,v) => tint(tall ? [.42,.43,.47] : [.51,.49,.457],
     .79+.24*v+.11*Math.sin(8*TAU*u+v*13)),Mat.stone,
   {wrap:true,light:(_u,v)=>.51+.55*v})
-  if(live) encrust(mesh,rock,lod)
   return mesh.finish()
 }
 
@@ -100,7 +99,7 @@ export const garden = {
   lip: (lod: number)=>karst(lod,stoneSeeds.lip),
   knoll: (lod: number)=>karst(lod,stoneSeeds.knoll),
   boulder: (lod: number)=>crag(lod,false),
-  limestone: (lod: number)=>crag(lod,false,true),
+  hydroids,
   pillar: (lod: number)=>crag(lod,true),
   eelgrass: (lod: number)=>seagrass(lod,false),
   ribbon: (lod: number)=>seagrass(lod,true),

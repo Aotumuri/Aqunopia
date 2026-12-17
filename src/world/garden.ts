@@ -6,6 +6,7 @@ import { gentle } from './ground.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
 import { crowdedSites, fringe, ledgePatch } from './understory.ts'
 import { anchorSize, forestPlant, frondLength, vigour } from './kelp.ts'
+import { bearsGrowth, type Epifauna } from './epifauna.ts'
 import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
 import { boundary, rooted, shelfLean } from './colonies.ts'
@@ -27,6 +28,7 @@ export interface Plant extends Instance {
   foot?: Instance
   debris?: Instance[]
   bushes?: Bush[]
+  life?: Epifauna
 }
 
 export interface Garden {
@@ -219,7 +221,7 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
   }
   function tile(x:number,z:number) {
     let garden=lookup(x,z)
-    if(garden.items.some(a=>a.recruits || rooted(a))) {
+    if(garden.items.some(a=>a.recruits || rooted(a) || bearsGrowth(a))) {
       const plots:Garden[]=[]
       for(let a=x-1;a<=x+1;a++) for(let b=z-1;b<=z+1;b++) plots.push(lookup(a,b))
       // A tuft can cross a tile boundary. Its owner determined whether the
