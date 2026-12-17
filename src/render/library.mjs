@@ -1,5 +1,6 @@
 import { GLTFLoader } from 'loader'
 import { MeshoptDecoder } from 'meshopt'
+import { fitWall } from './glazing.mjs'
 import { oxidizes } from './deposits.mjs'
 import { immerse } from './physical.mjs'
 import { silhouette } from './occlusion.mjs'
@@ -80,6 +81,7 @@ function inventory(root,u,soft,lease,preview=false) {
     const g=o.geometry,m=o.material
     if(!geometries.has(g)) {
       geometries.add(g)
+      if(m.name==='m82') fitWall(g,m.map)
       const streams=new Set([g.index,...Object.values(g.attributes)].filter(Boolean).map(a=>a.array))
       for(const a of streams) meshBytes+=a.byteLength
     }

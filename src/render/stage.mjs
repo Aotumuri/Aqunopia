@@ -15,6 +15,7 @@ import { Mirror } from './mirror.mjs'
 import { Waves } from './waves.mjs'
 import { solar } from './occlusion.mjs'
 import { Shadows } from './shadows.mjs'
+import { drawPanes, paneLayer, orderPanes } from './glazing.mjs'
 import { Library } from './library.mjs'
 import { ocean, advance } from './ocean.mjs'
 
@@ -347,7 +348,12 @@ export class Stage {
       scene.environment=null
     }
     this.shadows.attach(r,scene,this.uniforms,active?this.rig:null,detail)
-    r.render(scene,camera)
+    const panes=orderPanes(scene)
+    if(!detail && panes) {
+      camera.layers.enable(paneLayer)
+      try { r.render(scene,camera) }
+      finally { camera.layers.disable(paneLayer) }
+    } else r.render(scene,camera)
     if(target) {
       const u=this.post.material.uniforms
       // Preserve fine lines after coverage resolve. Keep the separate
@@ -361,6 +367,7 @@ export class Stage {
       this.scatter(target)
       r.setRenderTarget(null)
       r.render(this.post,camera)
+      if(detail && panes) drawPanes(r,scene,camera,this.uniforms,target)
     }
     return r.info.render
   }

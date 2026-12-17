@@ -18,7 +18,7 @@ export function solar(sea) {
   return sea.x<=87 && sea.y>=.18
 }
 
-function exchange(buffer,i,j) {
+export function exchange(buffer,i,j) {
   const {array,itemSize}=buffer
   for(let k=0;k<itemSize;k++) {
     const a=i*itemSize+k,b=j*itemSize+k,tmp=array[a]

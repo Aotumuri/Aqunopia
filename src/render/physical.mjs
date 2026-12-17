@@ -178,6 +178,17 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
   const solid=!soft && !swimming && solidFinish(m.name)
   // Closed stock faces out. The woven surface is one thin layer.
   if(solid) m.side=m.name==='m81'?T.DoubleSide:T.FrontSide
+  if(solid && m.name==='m82') {
+    // Keep the opaque receiver's distance for integration along the
+    // water column. Only a front crossing contributes to the pane.
+    m.transparent=true
+    m.depthWrite=false
+    m.blending=T.CustomBlending
+    m.blendSrc=T.SrcAlphaFactor
+    m.blendDst=T.OneMinusSrcAlphaFactor
+    m.blendSrcAlpha=T.ZeroFactor
+    m.blendDstAlpha=T.OneFactor
+  }
   const ice=!soft && !swimming && /^m4[0-2]$/.test(m.name)
   if(ice) {
     const sheet=m.name==='m42'

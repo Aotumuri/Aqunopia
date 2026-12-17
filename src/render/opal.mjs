@@ -38,9 +38,10 @@ void RE_Opal(const in IncidentLight source, const in vec3 pos, const in vec3 n,
 #define RE_Direct RE_Opal
 `
 
-export function opal(shader) {
+export function opal(shader,glazed=false) {
   const basis='varying vec3 probeX,probeY,opticalSite;\n'
-  shader.vertexShader=basis+shader.vertexShader.replace('#include <begin_vertex>',`
+  const wall=glazed?'attribute vec3 wedge; varying vec3 vWedge;\n':''
+  shader.vertexShader=wall+basis+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     mat3 frame=mat3(modelMatrix);
     #ifdef USE_INSTANCING
@@ -49,10 +50,16 @@ export function opal(shader) {
     opticalSite=position*vec3(length(frame[0]),length(frame[1]),length(frame[2]));
     probeX=normalize(frame[0]);
     probeY=normalize(frame[1]);
+    ${glazed?`#ifdef USE_MAP
+      vWedge=frame*wedge*(.052*mapTransform[0].x/dot(frame[0],frame[0]));
+    #else
+      vWedge=vec3(0.);
+    #endif`:''}
   `)
   shader.fragmentShader=basis+shader.fragmentShader
     .replace('#include <lights_physical_pars_fragment>',transmission)
     .replace('#include <map_fragment>','')
+  if(glazed) filmSight(shader)
 }
 
 export const opalShell=`
@@ -110,3 +117,77 @@ roughnessFactor=.099+.048*fogging+.438*matte;
 vec3 pits=vec3(grit.ar,grit.g)-.5;
 normal=normalize(normal+mat3(viewMatrix)*pits*(.027+.19*matte));
 `
+
+// Submerged glazing, in front of an already lit water path. The
+// optical column in the colour target belongs to the back surface.
+export const windowFilm=`
+float fresnel=.0043+.9957*pow(edge,5.);
+// Old runs descend under their own weight. Once flooded the upward
+// faces gather a second, more granular crust.
+vec2 drain=vec2(site.x+site.z,site.y);
+vec4 damp=texture(uAtlas,site.xz*cycles(.391));
+vec4 tides=texture(uAtlas,(drain+.086*damp.ga+.01*cloud.rg)*cycles(vec2(.97,.157)));
+float rim=1.-smoothstep(.026,.036,thickness);
+float tide=.357*tides.r+.163*tides.a+.183*damp.g+.154*cloud.r+.143*melt.g;
+float salts=smoothstep(.498,.734,tide+.087*rim);
+float strand=1.-smoothstep(.003,.037,abs(.593-tide-.114*rim));
+float rind=min(.92,.33*rim+.617*salts+.173*strand);
+matte=max(matte,rind);
+roughnessFactor=max(roughnessFactor,.109+.292*rind);
+vec3 path=exp(-(loss*.595+vec3(12.*milk))*chord);
+vec3 windowPass=(1.-fresnel)*path*(.944-.769*matte);
+float film=dot(windowPass,vec3(.213,.715,.072));
+diffuseColor.a=1.-film;
+opalReturn=((.32+.19*milk)*through*passing+sheen*2.36)*(.92-.8*matte);
+opalFilter*=.67;
+diffuseColor.rgb+=dye*(.081+.117*milk);
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.052,.079,.053),haze*1.39,smoothstep(.27,.82,tides.g)),.71*rind);
+`
+
+function filmSight(shader) {
+  shader.fragmentShader=`
+varying vec3 vWedge;
+uniform highp sampler2D uPaneDepth;
+uniform sampler2D uPaneColor;
+uniform float uPaneFar;
+float viewDepth(vec2 p) {
+  float z=textureLod(uPaneDepth,p,0.).r;
+  return .052*uPaneFar/max(.052,uPaneFar-z*(uPaneFar-.052));
+}
+`+shader.fragmentShader.replace('#include <colorspace_fragment>',`
+    #include <colorspace_fragment>
+    if(uPaneFar>0.) {
+      // The two smooth skins diverge on the shoulders of a casting.
+      // Estimate the second normal from the measured thickness gradient.
+      vec3 s=-vViewPosition;
+      vec3 n=mat3(viewMatrix)*topNormal;
+      vec3 slope=mat3(viewMatrix)*vWedge;
+      vec3 second=normalize(n+slope-dot(n,slope)*n);
+      vec3 inside=mat3(viewMatrix)*ray;
+      vec3 result=refract(inside,second,1./.88);
+      vec2 p=gl_FragCoord.xy/vec2(textureSize(uPaneDepth,0));
+      float z=viewDepth(p);
+      if(z < -s.z) discard;
+      if(result.z<-.05 && fracture<.5 && z+s.z>.048) {
+        vec3 exitPoint=s+inside*chord;
+        vec3 hit=exitPoint+result*max(0.,(z+exitPoint.z)/-result.z);
+        float clear=(1.-smoothstep(10.,36.,-s.z))*smoothstep(.06,.42,1.-edge);
+        vec2 delta=.5-hit.xy/(2.*hit.z*uScale)-p;
+        vec2 q=p+delta*clear*min(1.,.0041/max(.000001,length(delta)));
+        if(viewDepth(q) > -s.z+.037) {
+          vec3 behind=textureLod(uPaneColor,p,0.).rgb;
+          vec3 shifted=textureLod(uPaneColor,q,0.).rgb;
+          // Preserve the scalar weight of the resolved water path wherever
+          // possible. A bright edge can cross a black bar and vice versa.
+          // Reduce that weight until the source fits an unsigned framebuffer.
+          vec3 tau=mix(vec3(film),windowPass,.82);
+          vec3 residual=tau*min((shifted+.0001)/(behind+.0001),
+            (1.0001-shifted)/(1.0001-behind));
+          float retain=min(film,min(residual.x,min(residual.y,residual.z)));
+          vec3 target=mix(clamp(gl_FragColor.rgb,0.,1.),shifted,tau);
+          gl_FragColor=vec4((target-retain*behind)/(1.-retain),1.-retain);
+        }
+      }
+    }
+  `)
+}

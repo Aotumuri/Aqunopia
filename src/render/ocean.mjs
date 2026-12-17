@@ -22,6 +22,7 @@ function atlas() {
 // imported surfaces. Only periodic field coordinates wrap at 4096 metres.
 export function ocean() {
   const values={
+    uPaneColor:null,uPaneDepth:null,uPaneFar:0,
     uEmitter:new T.Vector3(),uAxis:new T.Vector3(),
     uRight:new T.Vector3(),uUp:new T.Vector3(),uForward:new T.Vector3(),
     uEye:new T.Vector3(),uSun:new T.Vector3(),uScale:new T.Vector2(),

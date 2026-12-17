@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { frondProfile } from '../geometry/wake.ts'
+import { paneLayer } from './glazing.mjs'
 import { silhouette, visibleFirst } from './occlusion.mjs'
 import { dissolve } from './dissolve.mjs'
 import { radials } from './radials.mjs'
@@ -96,6 +97,7 @@ export class Colonies {
         }
         geometry.setAttribute('tierCut',cuts.setUsage(T.DynamicDrawUsage))
       }
+      if(material.name==='m82') obj.layers.set(paneLayer)
       obj.receiveShadow=true
       obj.onBeforeShadow=(r,o,c,s,g,d)=>{
         const light=s?.userData,data=obj.userData
@@ -159,10 +161,11 @@ export class Colonies {
     for(const part of this.parts) {
       const {obj}=part
       obj.count=part.visible=part.copies*visibleFirst(obj,part.layout?null:frustum,this.visible,this.detail)
-      if(!obj.count && !this.casts) continue
+      const casts=this.casts && !obj.layers.isEnabled(paneLayer)
+      if(!obj.count && !casts) continue
       obj.customDepthMaterial=arrival??this.depth.get(obj.material)
-      obj.castShadow=this.casts
-      obj.userData.casters=this.casts?this.count*part.copies:0
+      obj.castShadow=casts
+      obj.userData.casters=casts?this.count*part.copies:0
       const streams=[obj.instanceMatrix,obj.instanceColor]
       if(this.paired) streams.push(obj.geometry.attributes.tierCut)
       for(const a of streams) {
