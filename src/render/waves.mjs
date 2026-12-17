@@ -2,38 +2,27 @@ import * as T from 'three'
 import { waterIndex } from './interface.ts'
 import { upper,lower } from './projection.ts'
 import { backgroundVS } from './water.ts'
+import { swell, ripple, phaseCount, wavePhases } from './spectrum.ts'
 
-// One periodic spectrum in metres. Each integer pair is a horizontal
-// wavevector on a 16 m square. Rates follow the deep-water dispersion
-// relation. Longer waves carry the smaller cross swells.
-const bands=[
-  [1,-2,.058],[2,-1,.043],[3,1,.032],[-1,-4,.019],[4,-3,.025],
-  [-2,5,.018],[6,-2,.011],[4,-7,.010],[7,5,.009],[8,6,.007],
-  [3,11,.005],[-10,-5,.006],[12,-5,.0058],[10,-12,.0051],
-  [-7,15,.004],[17,6,.0034],[21,-8,.0031],[12,-23,.002],
-  [-17,22,.0021],[29,-13,.0018],[8,34,.0013],[37,16,.0014],
-  [31,-29,.00093],[-27,33,.00081],[41,19,.00084],[14,41,.00091],
-  [-47,-4,.00069],[46,-23,.00059],[36,38,.00071],[-6,-54,.00054],
-]
-
+// Carry the short-wave slope in the unused fourth channel. The
+// receiving shader also samples it along an oblique transect.
 const waveFS=`
 precision highp float;
-uniform vec4 uFrame;
+uniform float uWavePhase[${phaseCount}];
 in vec2 uv;
 out vec4 pixel;
 void main(){
   vec2 p=(uv*.5+.5)*6.283185307;
   vec3 f=vec3(0.);
-  ${bands.map(([x,y,h],i)=>{
-    const k=Math.hypot(x,y)*Math.PI/8
-    const omega=Math.sqrt(9.81*k)
-    return `{
+  ${swell.map(({x,y,height},i)=>`{
       vec2 k=vec2(${x}.,${y}.);
-      float a=dot(p,k)+${((i*2.51437+i*i*.3)%6.28).toFixed(5)}-uFrame.x*${omega.toFixed(6)};
-      f+=${h}*vec3(k*.3926990817*cos(a),sin(a));
-    }`
-  }).join('\n')}
-  pixel=vec4(.5+f.xy,.5+f.z*1.4,1.);
+      float a=dot(p,k)+uWavePhase[${i}];
+      f+=${height}*vec3(k*.3926990817*cos(a),sin(a));
+    }`).join('\n')}
+  float chop=.5;
+  ${ripple.map(({x,y,height},i)=>
+    `chop+=${height.toFixed(6)}*cos(dot(p,vec2(${x}.,${y}.))+uWavePhase[${i+swell.length}]);`).join('\n  ')}
+  pixel=vec4(.5+f.xy,.5+f.z*1.4,chop);
 }
 `
 
@@ -107,6 +96,7 @@ function grid() {
 }
 
 export class Waves {
+  phases=new Float32Array(phaseCount)
   field=image(320,true)
   // Independent irradiance in R and G, including the mip chain.
   focus=image(768,true,T.RGFormat)
@@ -118,7 +108,7 @@ export class Waves {
     const full=new T.BufferGeometry()
     full.setDrawRange(0,3)
     this.plane=new T.Mesh(full,
-      shader(backgroundVS,waveFS,u,plain))
+      shader(backgroundVS,waveFS,{uWavePhase:{value:this.phases}},plain))
     this.plane.frustumCulled=false
     this.project=new T.Mesh(grid(),shader(projectVS,focusFS,u,{
       ...plain,side:T.DoubleSide,forceSinglePass:true,transparent:true,blending:T.AdditiveBlending,
@@ -131,6 +121,7 @@ export class Waves {
     const frame=Math.round(u.uFrame.value.x*(detailed?60:30))*(detailed?1:2)
     if(this.last===frame) return
     this.last=frame
+    wavePhases(this.phases,u.uFrame.value.x)
     r.setRenderTarget(this.field)
     r.render(this.plane,camera)
     r.setRenderTarget(this.focus)
