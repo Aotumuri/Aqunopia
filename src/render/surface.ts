@@ -1,3 +1,4 @@
+import { reefstone } from './reefstone.ts'
 import { looseFinish, loosePlacement } from './shells.ts'
 import { bedHeight, ridges } from './bedforms.ts'
 import { shoalLight } from './shoal.ts'
@@ -158,6 +159,18 @@ void main() {
     }
     vec2 a = vec2(cos(pose.x),sin(pose.x));
     vec2 b = vec2(cos(pose.y),sin(pose.y));
+    if(mat==31) {
+      // Turn the crust in its bedding plane and shear it onto the
+      // actual triangle. Apply the inverse transpose to its normals.
+      float angle=pose.z;
+      mat2 spin=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
+      p.xz=spin*p.xz;
+      n.xz=spin*n.xz;
+      p.y+=dot(p.xz,pose.xy);
+      n.xz-=pose.xy*n.y;
+      n=normalize(n);
+      a=b=vec2(1.,0.);
+    }
     // Turn a loose clast and its sediment lip together before pitching
     // the pair down the actual slope. Normal uses the inverse transpose.
     bool lag=mat>=24 && mat<=26;
@@ -279,6 +292,7 @@ out vec4 pixel;
 ${focusLight}
 
 ${substrate}
+${reefstone}
 ${looseFinish}
 
 vec3 pigment(vec3 c, vec2 uv, int kind) {
@@ -325,6 +339,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
       * (vMat==0 ? vec3(1.025,.964,.965) : vec3(1.));
   } else if(vMat==24 || vMat==25) {
     return looseMaterial(p,n,gloss);
+  } else if(vMat==31) {
+    return wornShelf(p,n,gloss);
   } else if (vMat==29) {
     return concretion(p,n,gloss);
   } else if (vMat==22) {

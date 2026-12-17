@@ -124,7 +124,7 @@ export class TerrainStream {
     }
   }
 
-  draw(detail?:Batches,stones?:Batches,fine=false) {
+  draw(detail?:Batches,stones?:Batches,fine=false,warm=false) {
     const { eye,forward,reach } = this.r
     if (Math.hypot(eye.x-this.mark.x,eye.z-this.mark.z)>5 ||
         (this.mark.y> -117)!==(eye.y> -117) || this.range !== reach || dot(this.heading,forward)<.74) this.plan()
@@ -146,7 +146,7 @@ export class TerrainStream {
     }
     if(detail) this.bedforms.draw(this.r,this.seed,this.bed,detail,this.excluded)
     else if(this.bedforms.patches.size) this.bedforms.dispose()
-    if(stones) this.shingle.draw(this.r,this.seed,this.entries,stones,fine,this.excluded)
+    if(stones) this.shingle.draw(this.r,this.seed,this.entries,stones,fine,this.excluded,warm?this.bed:undefined)
     else if(this.shingle.patches.size) this.shingle.clear()
     // Tighten the forward bound for tiles immediately behind the camera.
     // Their horizontal bounding circles overlap at the four-tile junction.

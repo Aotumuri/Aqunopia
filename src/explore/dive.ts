@@ -136,7 +136,8 @@ export class Dive {
       r.assets.shelf(water.cold,-p.y,clearance,quality.detail)
     const shallows=quality.detail && water.cold<.49 && p.y> -44 && clearance<9
     const stones=p.y< -47 && clearance<25
-    this.stream.draw(shallows?groups:undefined,stones?groups:undefined,quality.detail)
+    const warm=p.y>-44 && clearance<21 && water.cold<.89
+    this.stream.draw(shallows?groups:undefined,stones||warm?groups:undefined,quality.detail,warm)
     this.grove.draw(groups,quality,world.time)
     this.population=quality.population
     this.life.draw(groups,this.population,options.gentle,world.time)

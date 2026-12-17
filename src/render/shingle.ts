@@ -1,12 +1,14 @@
+import { exposures, shelfReach } from '../world/crust.ts'
 import { dist2, smooth, vec, type Vec } from '../core/math.ts'
 import { extent, panel, pavement, stoneReach, type Panel } from '../world/pavement.ts'
-import { TILE } from '../world/ocean.ts'
+import { TILE, type Bed } from '../world/ocean.ts'
 import type { Batches,Instance } from './batches.ts'
 import type { Renderer } from './renderer.ts'
 
 interface Patch {
   plate:Panel
   lod:number
+  warm?:boolean
   center:Vec
   radius:number
   stones:Instance[]
@@ -66,21 +68,26 @@ export class Shingle {
     this.panelsMs+=performance.now()-start
   }
 
-  draw(r:Renderer,seed:number,tiles:Floors,groups:Batches,fine:boolean,excluded?:(p:Vec)=>boolean) {
+  draw(r:Renderer,seed:number,tiles:Floors,groups:Batches,fine:boolean,excluded?:(p:Vec)=>boolean,bed?:Bed) {
     const {eye}=r
+    const reach=bed?shelfReach:stoneReach
+    // Allow for a buried origin, and the shear at the steepest site.
+    const drop=bed ? .15 : 0
+    const span=bed ? .9 : .76
     const x=Math.floor(eye.x/extent),z=Math.floor(eye.z/extent)
     if(this.x!==x || this.z!==z) this.update(x,z,tiles)
     for(const patch of this.patches.values()) {
       const dx=Math.max(0,Math.abs(eye.x-patch.center.x)-extent*.5)
       const dz=Math.max(0,Math.abs(eye.z-patch.center.z)-extent*.5)
       const {low,high}=patch.plate
-      const dy=Math.max(0,low-eye.y,eye.y-high)
+      const dy=Math.max(0,low-eye.y-drop,eye.y-high)
       const d=dx*dx+dy*dy+dz*dz
-      if(d>=far || !r.visible(patch.center,patch.radius)) continue
+      if(d>=far || !r.visible(patch.center,patch.radius+(bed ? .78 : 0))) continue
       const tier=!fine || d>=middle?2:d>=close?1:0
-      if(patch.lod!==tier) {
+      if(patch.lod!==tier || patch.warm!==!!bed) {
         const start=performance.now()
-        patch.stones=pavement(seed,patch.plate,tier,excluded)
+        patch.warm=!!bed
+        patch.stones=bed?exposures(seed,patch.plate,tier,bed,excluded):pavement(seed,patch.plate,tier,excluded)
         patch.lod=tier
         const ms=performance.now()-start
         this.tiles++
@@ -89,8 +96,8 @@ export class Shingle {
       }
       for(const item of patch.stones) {
         const d=dist2(eye,item.p)
-        const limit=stoneReach(item.size)**2
-        if(d<limit) groups.add(item,1.-smooth(.46*limit,limit,d),.76*item.size)
+        const limit=reach(item.size)**2
+        if(d<limit) groups.add(item,1.-smooth(.46*limit,limit,d),span*item.size)
       }
     }
   }

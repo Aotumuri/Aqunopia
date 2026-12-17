@@ -20,7 +20,7 @@ export function seat(base:Pick<Terrain,'vertices'>,x:number,z:number,span:number
   const dx=u>=v?l:r,dz=u>=v?r:l
   const pitch=Math.atan(Math.hypot(dx,dz)),yaw=Math.atan2(-dz,dx)
   const rake=smooth(.736,.971,sample(4))*(1.-smooth(.38,.89,sample(11)))
-  return {y:sample(1),pitch,yaw,rake,bank:sample(8)}
+  return {y:sample(1),pitch,yaw,dx,dz,rake,bank:sample(8)}
 }
 
 // Uneven banks of valves and abraded carbonate. Every fragment has a

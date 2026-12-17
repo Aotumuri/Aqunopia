@@ -1,3 +1,4 @@
+import { coatings, heightLimit } from '../geometry/reefstone.ts'
 import { dist2, type Vec } from '../core/math.ts'
 import type { Geometry } from '../geometry/mesh.ts'
 import type { BufferMesh } from './gl.ts'
@@ -57,13 +58,18 @@ export class Batches {
     const blades=model==='eelgrass'||model==='ribbon'
     const scroll=model.endsWith('Scroll') || model.endsWith('Plate')
     const ledge=model==='crest'||model==='lip'||model==='knoll'
-    const near=blades?213:scroll?197:ledge?171:82
-    const middle=blades?47:scroll?48:ledge?37:25
+    const coating=Object.hasOwn(coatings,model)?coatings[model as keyof typeof coatings]:0
+    const rise=coating?r.assets.crust.rise():1
+    if(!rise) return false
+    const near=coating?219:blades?213:scroll?197:ledge?171:82
+    const middle=coating?61:blades?47:scroll?48:ledge?37:25
     const lod = !inView ? 2 : pixels>near ? 0 : pixels>middle ? 1 : 2
     const id = model+lod
     let group = this.groups.get(id)
     if (!group) {
-      const buffer = r.mesh(this.factories[model](lod),true)
+      const source=coating?r.assets.crust.geometry(coating+lod):this.factories[model](lod)
+      if(!source) return false
+      const buffer = r.mesh(source,true)
       group = { buffer, data:new Float32Array(8*16), count:0, casters:0, used:0 }
       this.groups.set(id,group)
     }
@@ -75,7 +81,7 @@ export class Batches {
     const a = group.data, k = (cast ? group.casters++ : group.count)*8
     if(k!==group.count*8) a.copyWithin(group.count*8,k,k+8)
     a[k] = p.x-r.eye.x
-    a[k+1] = p.y-r.eye.y
+    a[k+1] = p.y-r.eye.y-(1-rise)*size*scale*heightLimit
     a[k+2] = p.z-r.eye.z
     a[k+3] = size*scale
     a[k+4] = item.yaw
