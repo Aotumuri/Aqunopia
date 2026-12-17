@@ -854,3 +854,11 @@ shed see the Airship Heritage Trust's [historical account](https://airshipsonlin
 Consulted on 2026-12-17 for the separation of moving and fixed parts.
 All rights reserved. No images, text, drawings, dimensions or other
 material from the collection are included.
+
+Research on curved glazing and replaceable components, consulted
+2026-12-17. See the Royal Botanic Gardens, Kew
+[Palm House renovation](https://www.kew.org/kew-gardens/palm-house-renovation)
+and the Conservatory Heritage Society
+[illustrated history](https://www.conservatoryheritage.org/historic-conservatories-library/19-century/the-palm-house).
+Treat both as rights reserved. No text, drawings, measurements,
+photographs or models were imported.
