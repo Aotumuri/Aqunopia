@@ -15,6 +15,12 @@ function releaseShadow(light) {
 // already has a world-space emitter and can be reused by the receiver.
 export class Shadows {
   sun=new T.DirectionalLight(0xffffff,0)
+  // The volume always follows the directional map. A lamp may take
+  // over the terrain sampler without moving this orthographic field.
+  daylight={
+    uShadeWeight:{value:0},uProjection:{value:this.sun.shadow.matrix},
+    uOccluders:{value:null},
+  }
   source=null
   values={
     uShade:{value:0},uShadeWeight:{value:0},uProjection:{value:new T.Matrix4()},
@@ -43,6 +49,7 @@ export class Shadows {
 
   attach(r,scene,u,rig,detail) {
     const sea=u.uSea.value
+    this.clearDaylight()
     this.source=null
     this.inspection=detail && rig?.lamp?.intensity ? rig.lamp.shadow : null
     const invalidated=r.shadowMap.needsUpdate
@@ -91,6 +98,7 @@ export class Shadows {
     // PBR takes the directional map as well as any nearby spot.
     // Keep the existing single-source handover on terrain.
     sun.shadow.intensity=direct
+    this.daylight.uShadeWeight.value=direct
     if(!this.source) {
       this.source=sun
       this.values.uShade.value=1
@@ -117,6 +125,20 @@ export class Shadows {
       this.eye=eye.clone()
       r.shadowMap.needsUpdate=sun.shadow.needsUpdate=true
     }
+  }
+
+  clearDaylight() {
+    this.daylight.uShadeWeight.value=0
+    this.daylight.uOccluders.value=null
+  }
+
+  // Resolve once after the opaque pass even when no terrain was drawn.
+  bindDaylight() {
+    const field=this.daylight
+    if(!field.uShadeWeight.value) return
+    const map=this.sun.shadow.map
+    if(map) field.uOccluders.value=map.texture
+    else this.clearDaylight()
   }
 
   // Three creates the backing texture just before the primary color pass.
@@ -153,6 +175,7 @@ export class Shadows {
   releaseMaps(rig) {
     for(const light of [this.sun,rig?.key,rig?.lamp]) releaseShadow(light)
     this.source=this.inspection=null
+    this.clearDaylight()
     this.bind()
   }
 

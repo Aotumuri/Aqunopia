@@ -47,13 +47,14 @@ test('directed spill favours the forward half without changing the bounds',()=>{
   assert.equal(at(width-1),0)
 })
 
-test('solar integration fades within the lit, unfrozen wave field',()=>{
+test('solar integration fades in unfrozen water before the last directional map',()=>{
   assert.equal(beamWeight(.61,1,0),1)
   assert.equal(beamWeight(7,.065,0),0)
   assert.equal(beamWeight(7,1,1),0)
-  assert.equal(beamWeight(65,1,0),0)
+  assert(beamWeight(65,1,0)>.5)
+  assert.equal(beamWeight(85,1,0),0)
   for(const path of [
-    (u:number)=>beamWeight(u*69,1,0),
+    (u:number)=>beamWeight(u*91,1,0),
     (u:number)=>beamWeight(1,1-u,0),
     (u:number)=>beamWeight(1,1,u),
   ]) {

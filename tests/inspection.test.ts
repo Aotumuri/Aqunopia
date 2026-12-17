@@ -285,6 +285,14 @@ test('the sun, a fixed spot and a hand light retain separate rigid streams',()=>
     assert.equal(rig.key.shadow.camera.userData.simultaneous,day)
     assert.equal(scene.children.includes(shade.sun),day)
     if(day) assert(shade.sun.shadow.intensity>.99)
+    for(const light of [shade.sun,rig.key])
+      light.shadow.map??=new T.WebGLRenderTarget(1024,1024)
+    shade.bind()
+    shade.bindDaylight()
+    assert.equal(shade.values.uOccluders.value,rig.key.shadow.map.texture)
+    assert.equal(shade.daylight.uOccluders.value,day?shade.sun.shadow.map.texture:null)
+    assert.equal(shade.daylight.uShadeWeight.value,day?1:0)
+    assert.equal(shade.daylight.uProjection.value,shade.sun.shadow.matrix)
     const samples=[[rig.lamp,1],[rig.key,3]]
     if(day) samples.push([shade.sun,2])
     for(const [light,n] of samples) {
@@ -294,6 +302,9 @@ test('the sun, a fixed spot and a hand light retain separate rigid streams',()=>
       assert.equal(mesh.count,4)
     }
   }
+  shade.releaseMaps(rig)
+  assert.equal(shade.daylight.uOccluders.value,null)
+  assert.equal(shade.daylight.uShadeWeight.value,0)
   batch.dispose()
   dispose()
 })
@@ -319,5 +330,41 @@ test('projected shadow planes retain receivers, upstream casters and filter marg
       }
     }
   }
+  dispose()
+})
+
+test('each band of direct sun dims with depth through the shelf',()=>{
+  const {rig,eye,scene,draw,dispose}=station()
+  let previous=[Infinity,Infinity,Infinity]
+  for(let h=0;h<=124;h+=.5) {
+    scene.clear()
+    eye.y=-h
+    draw(undefined,false)
+    const c=rig.sun.color.toArray().map((v:number)=>v*rig.sun.intensity)
+    assert(c.every((v:number,i:number)=>v>=0 && v<previous[i]))
+    if(h===50) assert(c[0]<c[1] && c[1]<c[2])
+    previous=c
+  }
+  dispose()
+})
+
+test('a missing or inactive solar texture cannot shadow the next water column',()=>{
+  const {shade,eye,scene,draw,dispose}=station()
+  const {uOccluders,uShadeWeight}=shade.daylight
+  eye.y=-44
+  draw(undefined,false)
+  shade.bindDaylight()
+  assert.equal(uOccluders.value,null)
+  assert.equal(uShadeWeight.value,0)
+  const map=shade.sun.shadow.map=new T.WebGLRenderTarget(1024,1024)
+  for(const h of [44,92,78,20,107]){
+    scene.clear()
+    eye.y=-h
+    draw(undefined,false)
+    shade.bindDaylight()
+    assert.equal(uOccluders.value,h<87?map.texture:null)
+    assert.equal(uShadeWeight.value>0,h<87)
+  }
+  assert.equal(shade.sun.shadow.map,null)
   dispose()
 })

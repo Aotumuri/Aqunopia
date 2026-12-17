@@ -350,6 +350,13 @@ export class Rig {
     sun.position.copy(u.uSun.value)
     const night=u.uLunar?.value
     sun.color.setRGB((1.+.26*warm)*Math.exp(-.017*h),1-.21*warm,1.-.4*warm)
+    // Through the shelf replace the common exponential falloff with
+    // separate rates. Each channel continues to dim with depth.
+    const path=Math.max(0,Math.min(h,67)-14)
+    const returnToDeep=1-T.MathUtils.smoothstep(h,67,104)
+    const range=T.MathUtils.smoothstep(day,.18,.46)*path*returnToDeep
+    sun.color.g*=Math.exp(.013*range)
+    sun.color.b*=Math.exp(.019*range)
     sun.intensity=daylight*2.36
     if(night?.w>0) {
       const blend=1-T.MathUtils.smoothstep(day,.071,.18)

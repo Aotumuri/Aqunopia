@@ -128,7 +128,7 @@ export class Stage {
       return mat
     })
     this.post=primitive(shader(backgroundVS,resolveFS,{
-      ...u,...this.shadows.values,uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
+      ...u,...this.shadows.daylight,uFilter:{value:1},uScattering:{value:0},uScatter:{value:null},
       uContact:{value:null},uColor:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2()},uFar:{value:1},
     },{depthTest:false,depthWrite:false}))
   }
@@ -306,7 +306,8 @@ export class Stage {
     fields.uScatter.value=null
     if(!mode) return this.releaseScatter()
     const {uFar,uDepth}=fields
-    this.haze??=primitive(shader(backgroundVS,scatterFS,{...this.uniforms,...this.shadows.values,uFar,uDepth},
+    this.shadows.bindDaylight()
+    this.haze??=primitive(shader(backgroundVS,scatterFS,{...this.uniforms,...this.shadows.daylight,uFar,uDepth},
       {depthTest:false,depthWrite:false}))
     this.screen??=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
     const buffer=this.screen
