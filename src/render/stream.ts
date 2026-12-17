@@ -1,4 +1,5 @@
 import type { Batches } from './batches.ts'
+import { Shingle } from './shingle.ts'
 import { Bedforms } from './bedding.ts'
 import { dot, sub, vec, type Vec } from '../core/math.ts'
 import { TILE, type Bed } from '../world/ocean.ts'
@@ -10,6 +11,7 @@ declare const WORKER_CODE: string
 
 interface Entry {
   mesh: BufferMesh
+  floor?: Float32Array
   ice?: BufferMesh
   surface?:boolean
   lod: number
@@ -40,6 +42,7 @@ export function tilePlan(eye: Vec,forward: Vec,reach: number) {
 export class TerrainStream {
   entries = new Map<string,Entry>()
   readonly bedforms=new Bedforms()
+  readonly shingle=new Shingle()
   seed: number
   bed: Bed
   private excluded?:(p:Vec)=>boolean
@@ -90,6 +93,7 @@ export class TerrainStream {
     prior?.ice?.dispose()
     const h = (data.hi-data.lo)*.5
     this.entries.set(key,{
+      floor:lod===0?data.vertices:undefined,
       mesh:this.r.mesh(data),lod,ice:job.ice?this.r.mesh(job.ice):undefined,surface:job.surface,pos:vec(x*TILE,0,z*TILE),
       mid:vec((x+.5)*TILE,data.lo+h,(z+.5)*TILE),
       radius:Math.hypot(.71*TILE,h)+1, halfHeight:h+1+2*(1<<lod),
@@ -120,7 +124,7 @@ export class TerrainStream {
     }
   }
 
-  draw(detail?:Batches) {
+  draw(detail?:Batches,stones?:Batches,fine=false) {
     const { eye,forward,reach } = this.r
     if (Math.hypot(eye.x-this.mark.x,eye.z-this.mark.z)>5 ||
         (this.mark.y> -117)!==(eye.y> -117) || this.range !== reach || dot(this.heading,forward)<.74) this.plan()
@@ -142,6 +146,8 @@ export class TerrainStream {
     }
     if(detail) this.bedforms.draw(this.r,this.seed,this.bed,detail,this.excluded)
     else if(this.bedforms.patches.size) this.bedforms.dispose()
+    if(stones) this.shingle.draw(this.r,this.seed,this.entries,stones,fine,this.excluded)
+    else if(this.shingle.patches.size) this.shingle.clear()
     // Tighten the forward bound for tiles immediately behind the camera.
     // Their horizontal bounding circles overlap at the four-tile junction.
     const horizontal = TILE*.5*(Math.abs(forward.x)+Math.abs(forward.z))
@@ -156,6 +162,7 @@ export class TerrainStream {
 
   dispose() {
     this.bedforms.dispose()
+    this.shingle.clear()
     this.worker?.terminate()
     for (const entry of this.entries.values()) {
       entry.ice?.dispose()

@@ -131,10 +131,12 @@ export class Dive {
     const water=this.water
     r.begin({seed:this.seed,travel:this.motion.travel,eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water,quality,
       canopy:waterColumn(this.seed,p,this.sea.floor),lights:this.layer?.lights?.()})
+    const clearance=p.y-this.sea.floor(p.x,p.z)
     if(water.cold>.325 || quality.detail)
-      r.assets.shelf(water.cold,-p.y,p.y-this.sea.floor(p.x,p.z),quality.detail)
-    const shallows=quality.detail && water.cold<.49 && p.y> -44 && p.y-this.sea.floor(p.x,p.z)<9
-    this.stream.draw(shallows?groups:undefined)
+      r.assets.shelf(water.cold,-p.y,clearance,quality.detail)
+    const shallows=quality.detail && water.cold<.49 && p.y> -44 && clearance<9
+    const stones=p.y< -47 && clearance<25
+    this.stream.draw(shallows?groups:undefined,stones?groups:undefined,quality.detail)
     this.grove.draw(groups,quality,world.time)
     this.population=quality.population
     this.life.draw(groups,this.population,options.gentle,world.time)

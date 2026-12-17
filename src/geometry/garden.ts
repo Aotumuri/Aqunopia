@@ -1,3 +1,4 @@
+import { nodules } from './nodules.ts'
 import { grains } from './valves.ts'
 import { add, offset, PI, TAU, tint, vec } from '../core/math.ts'
 import { random } from '../core/random.ts'
@@ -85,6 +86,7 @@ function bells(lod: number) {
 
 export const garden = {
   ...grains,
+  ...nodules,
   marl: (lod:number)=>carbonate(lod,deposits.marl.seed),
   spar: (lod:number)=>carbonate(lod,deposits.spar.seed),
   ledge: (lod:number)=>carbonate(lod,deposits.ledge.seed),

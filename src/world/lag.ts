@@ -7,7 +7,7 @@ import { STEP } from './ground.ts'
 
 // Use the original face to sit on a slope, the interpolated normal
 // and exposure to share the displacement field with its neighbours.
-export function seat(base:Terrain,x:number,z:number,span:number) {
+export function seat(base:Pick<Terrain,'vertices'>,x:number,z:number,span:number) {
   const n=span/STEP,side=n+1
   const a=Math.floor(x/STEP),b=Math.floor(z/STEP)
   const u=x/STEP-a,v=z/STEP-b

@@ -165,12 +165,23 @@ void main() {
       vMat=0;
       vUv.xy=vec2(0.,1.-smoothstep(.54,.97,cos(pose.y)));
     }
-    if(mat==22 || mat==0 || lag) {
+    bool clast=mat==29 || mat==30;
+    if(mat==30) {
+      vMat=0;
+      vUv.xy=vec2(floor(pose.w/16384.)/63.5-1.,1.-smoothstep(.54,.97,cos(pose.y)));
+      vColor.rg=mod(vec2(pose.w,floor(pose.w/128.)),128.)/127.;
+    }
+    if(mat==22 || clast || mat==0 || lag) {
       float angle=pose.z;
       float width=.816+.238*cos(angle*7.);
       float skew=.152*sin(angle*5.);
       // A narrower patch cannot support the same heap of loose sand.
-      if(mat==26) { p.y*=width; n.y/=width; }
+      if(mat==26 || mat==30) { p.y*=width; n.y/=width; }
+      if(mat==29) {
+        float height=.803+.317*cos(angle*3.);
+        p.y*=height;
+        n.y/=height;
+      }
       mat2 yaw=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
       p.xz=yaw*vec2(p.x+skew*p.z,p.z*width);
       n.xz=yaw*vec2(n.x,(n.z-skew*n.x)/width);
@@ -186,7 +197,8 @@ void main() {
     p = center.xyz + place(p*center.w,a,b);
     n = place(n,a,b);
     if(lag) seatFragment(p,vColor,center,pose,mat);
-    else if(!silver && !grazer && !basslet && !paddle) vColor *= pose.w;
+    else if(mat==29) vColor*=1.04+.484*sin(13.*pose.z);
+    else if(!clast && !silver && !grazer && !basslet && !paddle) vColor *= pose.w;
     if(mat==20) {
       ${sway}
     } else if(mat==3 || mat==17) {
@@ -311,6 +323,8 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
       * (vMat==0 ? vec3(1.025,.964,.965) : vec3(1.));
   } else if(vMat==24 || vMat==25) {
     return looseMaterial(p,n,gloss);
+  } else if (vMat==29) {
+    return concretion(p,n,gloss);
   } else if (vMat==22) {
     return grit(p,n,gloss);
   } else if (vMat==21) {
