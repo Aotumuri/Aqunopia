@@ -202,7 +202,8 @@ export class Stage {
     const travel=this.trails.uTravel.value
     if(f.travel) travel.copy(f.travel)
     else travel.set(0,0,0)
-    const spray=this.uniforms.uLunar.value.w>.001 && depth<21 ? base*2:0
+    const bubbles=depth<9 && this.uniforms.uSkylight.value>0 && this.uniforms.uSea.value.y>.54
+    const spray=this.uniforms.uLunar.value.w>.001 && depth<21 ? base*2:bubbles?base*6:0
     this.uniforms.uFocal.value=height*.5/view.sy
     this.trails.uSurfaceCount.value=spray
     const extra=base*suspension(depth,silt,this.uniforms.uZone.value.w)

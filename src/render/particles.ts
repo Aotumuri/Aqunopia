@@ -1,9 +1,11 @@
+import { entrained } from './windrow.ts'
 import { advection } from './advection.ts'
 import { uniforms } from './water.ts'
 
 export const dustVS = `#version 300 es
 ${uniforms}
 ${advection}
+${entrained}
 uniform mat4 projectionMatrix;
 uniform int uCount;
 uniform vec4 uLights[6],uCones[6];
@@ -73,7 +75,7 @@ void plankton(float i) {
   float h=hash(i+520.);
   h=.119+3.76*h*h;
   vec2 q=p+uEye.xz;
-  vec2 bank=textureLod(uAtlas,q*cycles(.0621)+vec2(-.0021,.0014)*t,1.).rg;
+  vec2 bank=textureLod(uAtlas,q*cycles(.0621)+vec2(-.0021,.0014)*uWeather.w,1.).rg;
   vec2 slope=uFocused>0 ? textureLod(uWaves,q*(1./16.),1.).xy-.5 : (bank-.5)*.71;
   float surfaceNoise=length(slope);
   float colony=smoothstep(.421,.68,bank.x*.61+bank.y*.39);
@@ -150,6 +152,40 @@ void expose(vec3 p,float z) {
   tint.a*=width/(width+1.63*span);
 }
 
+// Rising specks below the unresolved return. Follow the same moving
+// banks as the water column and taper a packet before its next birth.
+void airPocket(float i) {
+  float id=floor(i*.125);
+  float age=fract(hash(id+1231.)+uWeather.z*.204);
+  float size=hash(i+998.);
+  float drift=1.-age*(.541+.459*size);
+  vec2 centre=vec2(hash(id+170.),hash(id+1902.))*16.;
+  vec2 offset=(vec2(hash(i+815.),hash(i+618.))-.5)*(.221+age*.374);
+  vec2 p=mod(centre+offset+uWeather.xy-uEye.xz+8.,16.)-8.;
+  float height=.105+1.13*hash(id+781.)*hash(id+276.);
+  vec2 spot=uEye.xz+p;
+  vec3 wave=textureLod(uWaves,spot*(1./16.),1.64).rgb-.5;
+  float h=drift*height+.134*hash(i+113.);
+  vec3 q=vec3(p.x,depth-h+wave.z*(.68-.46*min(1.,h)),p.y);
+  float z=dot(q,uForward),d=length(q);
+  gl_Position=project(q,z);
+  gl_PointSize=1.;
+  tint=vec4(0.);
+  if(d>7.92 || z<.12) return;
+  float bank=aeration(spot,h).x;
+  float breakage=smoothstep(.02,.245,.042+length(wave.xy));
+  float life=smoothstep(.0,.136,age)*(1.-smoothstep(.69,.998,age));
+  float sun=smoothstep(.54,.91,day)*exposure();
+  float fade=smoothstep(.096,.714,d)*(1.-smoothstep(4.1,7.92,d))*(1.-smoothstep(7.1,9.,depth));
+  float rotation=floor((1.61+.83*size)*(5000./6.283185)+.5)*(6.283185/5000.);
+  float glint=.26+.94*smoothstep(.11,.99,cos(i*.623+uWeather.z*rotation));
+  float beam=max(.0,dot(q/d,uSun));
+  float power=life*sun*fade*(.061+bank*1.731)*(.581+.662*breakage);
+  gl_PointSize=clamp(1.47+uFocal*(.00062+.0034*size*size)/max(.34,z),1.,9.2);
+  tint=vec4(.917,.968,1.,min(.93,power*glint*(.731+.67*beam*beam)));
+  expose(q,z);
+}
+
 void main() {
   trace=vec2(0.);
   flake=vec2(0.);
@@ -158,7 +194,9 @@ void main() {
     return;
   }
   if(gl_VertexID>=uAmbientCount-uSurfaceCount) {
-    plankton(float(gl_VertexID-uAmbientCount+uSurfaceCount));
+    float i=float(gl_VertexID-uAmbientCount+uSurfaceCount);
+    if(uLunar.w>.001) plankton(i);
+    else airPocket(i);
     return;
   }
   float i=float(gl_VertexID+1);
@@ -179,7 +217,7 @@ void main() {
   float mote=step(.75,size)*(1.-day)*pulse*pulse*exp(-depth*.021);
   float glow=0.;
   if(uLunar.w>.001 && h<13.) {
-    vec2 st=(p.xz+uEye.xz)*cycles(.0621)+vec2(-.0021,.0014)*t;
+    vec2 st=(p.xz+uEye.xz)*cycles(.0621)+vec2(-.0021,.0014)*uWeather.w;
     vec2 bank=textureLod(uAtlas,st,1.).rg;
     float shear=smoothstep(.47,.7,bank.x*.61+bank.y*.39);
     float spark=smoothstep(.82,.995,pulse)*smoothstep(.32,.71,size);
