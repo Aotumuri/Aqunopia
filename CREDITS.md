@@ -868,3 +868,14 @@ chapter IX](https://exhibitdb.cmog.org/opacimages/PDFs/Books/Rakow_28090_Glassan
 informed the study of refractory forms. Text consulted 2026-12-17.
 Treat the digitized volume as rights reserved. No text, images, data
 or models were imported.
+
+For light below a broken sea surface see Holobionics,
+[Moore Reef underwater ReefScape](https://commons.wikimedia.org/wiki/File:Moore_Reef_underwater_ReefScape.jpg)
+([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)),
+and this National Park Service [reef photograph](https://www.nps.gov/common/uploads/structured_data/3C870833-1DD8-B71B-0BE93D49E0DF6503.jpg).
+For short waves and scattering by entrained air see
+[MIT's wave mechanics notes, §1.4](https://web.mit.edu/fluids-modules/waves/www/material/chap-1.pdf#page=12)
+and [Terrill, Melville and Stramski](https://airsea.ucsd.edu/wp-content/uploads/sites/10/2019/06/2001_Terrill_et_al-Journal_of_Geophysical_Research__Oceans_vol_106.pdf).
+Visual and technical references consulted 2026-12-17. Treat the NPS image
+and both technical sources as rights reserved. No image, data, code
+or text from any of these sources is included.
