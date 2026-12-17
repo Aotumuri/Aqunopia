@@ -6,6 +6,7 @@ import { aliases } from '../tools/libraries.mjs'
 import { tight,open } from '../src/geometry/recruits.ts'
 import { vec } from '../src/core/math.ts'
 import { envelope } from '../src/world/envelope.ts'
+import { table } from '../src/world/sections.ts'
 import { profiles } from '../src/world/profiles.ts'
 import { separation } from '../src/world/solids.ts'
 
@@ -18,7 +19,9 @@ const hooks=registerHooks({
 })
 const T=await import('three')
 const massive=[50,4210,4220,4230]
-const urls=Object.fromEntries([...massive,40,4130,220,4120,4060,4070,4080,4090,4100,4110,4140,4150,4160].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
+const thickets=[10,230,240]
+const layered=[...massive,...thickets,40,4130,220,4120]
+const urls=Object.fromEntries([...layered,4060,4070,4080,4090,4100,4110,4140,4150,4160].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
 Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
@@ -30,7 +33,8 @@ function stone(base:number,pitch=0) {
   function frame(time:number,id=base,cut=0) {
     lib.begin(time)
     const branch=base===220 || base===4120
-    const method=massive.includes(base)?'mantle':branch?'bush':base===40 || base===4130?'plate':'outcrop'
+    const method=massive.includes(base)?'mantle':thickets.includes(base)?'thicket':
+      branch?'bush':base===40 || base===4130?'plate':'outcrop'
     assert(lib[method](id,cut,vec(0,0,-4),.35,1,[1,1,1],pitch))
     return [...lib.records.values()].filter(r=>r.group?.count).map(r=>{
       const g=r.group.parts[0].obj.geometry
@@ -40,7 +44,7 @@ function stone(base:number,pitch=0) {
   const arrive=(id:number)=>{
     const model=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
     const rec=lib.local(id,model)
-    rec.layered=[...massive,40,4130,220,4120].includes(base)
+    rec.layered=layered.includes(base)
     rec.kind=rec.layered?'layered':'budding'
   }
   return {lib,frame,arrive}
@@ -173,7 +177,7 @@ test('the lamp and sun follow the same arrival while the cheap caster is residen
 })
 
 test('inclined branches, shelves and their previews use identical local axes',()=>{
-  for(const base of [...massive,40,4130,220,4120,4090,4100,4110]) {
+  for(const base of [...layered,4090,4100,4110]) {
     const pitch=base===4100?.252:-.324
     const {lib,frame,arrive}=stone(base,pitch)
     const expected=new T.Matrix4().makeRotationY(.35).multiply(new T.Matrix4().makeRotationX(pitch))
@@ -222,6 +226,34 @@ test('temporary crowns cover their measured axes at all three distances and expi
   }
 })
 
+test('temporary branches stay inside each envelope and move to smaller complete meshes',()=>{
+  for(const [base,key] of [[10,'branch'],[230,'table'],[240,'digits']] as const) {
+    const {lib,frame}=stone(base)
+    const shape=envelope(vec(),profiles[key],1,0,0,key==='table'?table:undefined)
+    let count=65536
+    for(let i=0;i<3;i++){
+      frame(2+i/60,base+i)
+      const g=lib.records.get(base+3+i).assets.root.geometry
+      const {position:p,color,normal}=g.attributes
+      assert.equal(color.count,p.count)
+      assert(p.count<count && p.count>0)
+      count=p.count
+      assert.equal(g.index.array.length%3,0)
+      assert.equal(!!g.attributes.uv,!i)
+      if(!i) assert(g.attributes.uv.array.every(Number.isFinite))
+      assert.equal(new Set(g.index.array).size,p.count)
+      for(let j=0;j<p.count;j++) {
+        assert(separation(shape,vec(p.getX(j),p.getY(j),p.getZ(j)))<0)
+        assert(Math.abs(Math.hypot(normal.getX(j),normal.getY(j),normal.getZ(j))-1)<.009)
+        assert.equal(color.getW(j),1)
+      }
+      for(const j of g.index.array) assert(j<p.count)
+    }
+    lib.reset()
+    assert.equal(lib.meshBytes+lib.textureBytes,0)
+  }
+})
+
 test('temporary plates have complete indices and normals at each stage of arrival',()=>{
   for(const [base,key] of [[40,'whorl'],[4130,'plate']] as const) {
     const {lib,frame}=stone(base,.43)
@@ -258,7 +290,7 @@ test('temporary plates have complete indices and normals at each stage of arriva
 })
 
 test('distance and arrival coverage stay independent as each coral resolves',()=>{
-  for(const base of [...massive,40,4130,220,4120]) {
+  for(const base of layered) {
     const {lib,frame,arrive}=stone(base,.733)
     const pair=(id:number)=>{
       const g=lib.records.get(base+id).group
@@ -399,7 +431,7 @@ test('a near mantle prepares the middle surface while borrowing the atlas from i
 })
 
 test('small distant colonies do not request either finer tier',()=>{
-  for(const base of massive) {
+  for(const base of [...massive,...thickets]) {
     const {lib,frame}=stone(base)
     frame(1,base+2)
     assert.deepEqual([...lib.records.keys()].sort(),[base+2,base+5].sort())

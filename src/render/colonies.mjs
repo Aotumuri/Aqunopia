@@ -39,11 +39,11 @@ export class Colonies {
       if(m.name!=='m76') return true
       if(!paired || sway || !part.layout) throw Error('Invalid radial placement')
       if(!prepared.has(m)) {
-        dissolve(m)
+        dissolve(m,layered)
         radials(m,part.source.scale.x)
         prepared.add(m)
       }
-      this.beds.push(new RadialBeds(part,account))
+      this.beds.push(new RadialBeds(part,account,layered))
       return false
     })
     if(this.beds.length && (this.parts.length!==1 ||

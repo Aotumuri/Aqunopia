@@ -153,13 +153,11 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
     // The near fan resolves individual feeding polyps. Keep the curved
     // skeleton until those features approach a pixel on the screen.
     const start=fan?304:152,span=fan?66:24
-    if(coverage>=start+span)
-      return r.assets.budding(base,0,offset,yaw,extent,pigment,fan)
-    if(coverage>start)
-      return r.assets.budding(base,(coverage-start)/span,offset,yaw,extent,pigment,fan)
-    if(coverage>61 && coverage<71)
-      return r.assets.budding(base+1,(coverage-61)/10,offset,yaw,extent,pigment,fan)
-    return r.assets.budding(base+(coverage>=71?1:2),0,offset,yaw,extent,pigment,fan)
+    const id=base+(coverage>start?0:coverage>61?1:2)
+    const cut=id===base?(coverage-start)/span:id===base+1?(coverage-61)/10:0
+    const lens=cut>=1?0:cut
+    if(fan) return r.assets.budding(id,lens,offset,yaw,extent,pigment,true)
+    return r.assets.thicket(id,lens,offset,yaw,extent,pigment,plant.pitch)
   }
   const id=base+(coverage>164?0:coverage>66?1:2)
   if(plant.pitch) return r.assets.instance(id,offset,yaw,extent,pigment,'tissue',plant.pitch)

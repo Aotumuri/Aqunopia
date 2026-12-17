@@ -39,7 +39,7 @@ function regions({layout,source}) {
 
 // Keep one transform per nearby host. The template vertices and indices
 // are shared. Only the visible portion of the local stream is uploaded.
-function batch({source,copies},length) {
+function batch({source,copies},length,components) {
   const geometry=new T.BufferGeometry()
   geometry.setIndex(source.geometry.index)
   for(const [key,attribute] of Object.entries(source.geometry.attributes))
@@ -48,7 +48,7 @@ function batch({source,copies},length) {
   block.setUsage(T.DynamicDrawUsage)
   geometry.setAttribute('localSite',new T.InterleavedBufferAttribute(block,4,0))
   geometry.setAttribute('localTurn',new T.InterleavedBufferAttribute(block,4,4))
-  const cut=new T.InstancedBufferAttribute(new Float32Array(1),1)
+  const cut=new T.InstancedBufferAttribute(new Float32Array(components),components)
   geometry.setAttribute('tierCut',cut.setUsage(T.DynamicDrawUsage))
   const obj=new T.InstancedMesh(geometry,source.material,1)
   obj.count=0
@@ -103,10 +103,11 @@ export class RadialBeds {
   draws=[]
   count=0
 
-  constructor(part,account) {
+  constructor(part,account,layered) {
     this.part=part
     this.account=account
-    this.bytes=part.layout.byteLength+80
+    this.components=layered?2:1
+    this.bytes=part.layout.byteLength+76+4*this.components
     this.patches=regions(part)
     this.inverse=new T.Matrix4()
     this.bounds=new T.Box3()
@@ -124,7 +125,7 @@ export class RadialBeds {
       if(this.bounds.distanceToPoint(p)>this.limit ||
           (frustum && !overlaps(frustum,this.bounds,matrix))) continue
       if(!this.draws[j]) {
-        this.draws[j]=batch(this.part,this.patches.length)
+        this.draws[j]=batch(this.part,this.patches.length,this.components)
         this.account(this.bytes)
       }
       const draw=this.draws[j++]
@@ -135,7 +136,9 @@ export class RadialBeds {
       obj.setMatrixAt(0,matrix)
       host.getColorAt(i,tint)
       obj.setColorAt(0,tint)
-      cut.setX(0,host.geometry.attributes.tierCut.getX(i))
+      const coverage=host.geometry.attributes.tierCut
+      if(this.components===2) cut.setXY(0,coverage.getX(i),coverage.getY(i))
+      else cut.setX(0,coverage.getX(i))
       obj.instanceMatrix.needsUpdate=obj.instanceColor.needsUpdate=cut.needsUpdate=true
       scene.add(obj)
     }

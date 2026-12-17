@@ -154,6 +154,30 @@ test('only nearby colonies allocate radial tissue, with no shadow duplicates',as
   assert.equal(bytes,0)
 })
 
+test('axial cups and branches share both distance and loading masks',async()=>{
+  for(const id of [10,230]){
+    const root=await load(id)
+    let bytes=0
+    const group=new Colonies(root,n=>bytes+=n,null,true,true,id)
+    const scene=new T.Scene()
+    group.plant(vec(0,-.36,-.347),.224,1,[.76,1,1],0,.375,-.5)
+    assert.equal(group.submit(scene,null),1)
+    let expected=4*84
+    assert(group.beds.length)
+    for(const {part,draws} of group.beds){
+      const {obj,cut}=draws[0]
+      assert(obj.count>0)
+      assert.deepEqual([cut.getX(0),cut.getY(0)],[.375,-.5])
+      assert.equal(cut.meshPerAttribute,part.copies)
+      assert(obj.material.customProgramCacheKey().includes('-layered-radial-'))
+      expected+=84+part.layout.byteLength
+    }
+    assert.equal(bytes,expected)
+    group.dispose()
+    assert.equal(bytes,0)
+  }
+})
+
 for(const id of [10,230]) test('visible cups survive turns and a return to colony '+id,async()=>{
   const root=await load(id)
   const group=new Colonies(root,()=>{},null,true)
