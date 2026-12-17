@@ -898,3 +898,17 @@ on [submerged lava](https://www.usgs.gov/observatories/calvo/news/dont-try-have-
 U.S. Geological Survey ([USGS credits and terms](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits)).
 No photographs, footage, sampled textures, text or geometry from these
 sources are incorporated into the project.
+
+Additional seafloor observation references, 2026-12-17.
+[Tracks on the Seafloor](https://oceanexplorer.noaa.gov/multimedia/sediment-bioturbation/)
+(Ocean Exploration Trust, DeepSea),
+[Basalt Nodules](https://oceanexplorer.noaa.gov/multimedia/basalt-nodules/)
+(NOAA Ocean Exploration, 2025 Beyond the Blue),
+[Basalt and Nodules](https://oceanexplorer.noaa.gov/multimedia/basalt-and-nodules/)
+(NOAA Ocean Exploration, 2026 Cook Islands ROV Exploration) and
+[Nodules on the Seafloor](https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-ex1907-logs-nov7-media-seafloor/)
+(NOAA Ocean Exploration, 2019 Southeastern U.S. Deep-sea Exploration).
+See the [NOAA usage terms](https://oceanexplorer.noaa.gov/faqs/).
+These observations informed the relative scale of clasts and exposed
+mud. Treat contributed images as rights reserved. No images, sampled
+textures or other material from these pages are distributed.
