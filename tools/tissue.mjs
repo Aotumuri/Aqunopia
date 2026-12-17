@@ -1,6 +1,6 @@
 // A family shares its cortex with related growth forms at each tier.
 // Source models remain self-contained. Match both channel and hash.
-export const sharedFamilies=new Set([3,21,1,23,24,7,9,22,412,4,413])
+export const sharedFamilies=new Set([3,21,1,23,24,7,9,22,412,4,413,424])
 export const cortex=[
   // Tube sponges
   {role:'normal',sha256:'fe8b94ee0dcb67aa923c976c35dd67e255a94c2852052ff168784a778129b9bd'},

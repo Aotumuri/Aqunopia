@@ -20,7 +20,7 @@ const hooks=registerHooks({
 const T=await import('three')
 const massive=[50,4210,4220,4230]
 const thickets=[10,230,240]
-const layered=[...massive,...thickets,40,4130,220,4120]
+const layered=[...massive,...thickets,4240,40,4130,220,4120]
 const urls=Object.fromEntries([...layered,4060,4070,4080,4090,4100,4110,4140,4150,4160].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
 Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
 const { Library }=await import('../src/render/library.mjs')
@@ -34,7 +34,7 @@ function stone(base:number,pitch=0) {
     lib.begin(time)
     const branch=base===220 || base===4120
     const method=massive.includes(base)?'mantle':thickets.includes(base)?'thicket':
-      branch?'bush':base===40 || base===4130?'plate':'outcrop'
+      base===4240?'vase':branch?'bush':base===40 || base===4130?'plate':'outcrop'
     assert(lib[method](id,cut,vec(0,0,-4),.35,1,[1,1,1],pitch))
     return [...lib.records.values()].filter(r=>r.group?.count).map(r=>{
       const g=r.group.parts[0].obj.geometry
@@ -431,7 +431,7 @@ test('a near mantle prepares the middle surface while borrowing the atlas from i
 })
 
 test('small distant colonies do not request either finer tier',()=>{
-  for(const base of [...massive,...thickets]) {
+  for(const base of [...massive,...thickets,4240]) {
     const {lib,frame}=stone(base)
     frame(1,base+2)
     assert.deepEqual([...lib.records.keys()].sort(),[base+2,base+5].sort())

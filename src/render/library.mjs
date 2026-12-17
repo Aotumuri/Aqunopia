@@ -16,6 +16,7 @@ import { layeredPlant } from './branching.mjs'
 import { recruit } from './recruit.mjs'
 import { mantle } from './mantle.mjs'
 import { sprig } from './sprig.mjs'
+import { vase } from './vase.mjs'
 import { plate } from './plates.mjs'
 import { expose } from './precursor.mjs'
 import { MeshPack } from './mesh-pack.mjs'
@@ -311,6 +312,11 @@ export class Library {
 
   mantle(id,lens,offset,yaw,size,tint,pitch) {
     return this.skeleton(mantle,id,lens,offset,yaw,size,tint,pitch)
+  }
+
+  vase(id,lens,offset,yaw,size,tint,pitch,hidden=false) {
+    if(hidden) return layeredPlant(this,vase,id,lens,offset,yaw,size,tint,pitch,true)
+    return this.skeleton(vase,id,lens,offset,yaw,size,tint,pitch)
   }
 
   thicket(id,lens,offset,yaw,size,tint,pitch) {
