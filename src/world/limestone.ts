@@ -1,5 +1,6 @@
 import { clamp, cross, dot, madd, PI, sub, TAU, unit, vec, type Vec } from '../core/math.ts'
 import { noise, random } from '../core/random.ts'
+import { bands, outcrop } from './outcrops.ts'
 
 export const stoneSeeds={crest:946,lip:226,knoll:708}
 export const rings=[68,31,11]
@@ -116,8 +117,9 @@ const heightBin=(y:number)=>clamp(Math.floor((y+1.5)*4096),0,65535)
 const stride=5 // Three point indices and a conservative interval on Y.
 const sections=new Map<number,ReturnType<typeof index>>()
 
-function index(seed:number,legacy:boolean) {
-  const n=legacy?80:sectors[0],m=legacy?46:rings[0],rock=legacy?surveyed(seed):surface(seed)
+type Patch={cols:number,rows:number,shape:(u:number,v:number)=>Vec}
+
+function index(n:number,m:number,rock:Patch['shape'],forms:Iterable<Patch>) {
   const cells=Array.from({length:bins*bins},()=>[] as number[])
   const points:Vec[]=[]
   function triangle(a:number,b:number,c:number) {
@@ -138,8 +140,7 @@ function index(seed:number,legacy:boolean) {
     }
   }
   patch(n,m,rock)
-  const forms=legacy?stationGrowth:nodules
-  for(const {cols,rows,shape} of forms(rock,seed,0)) patch(cols,rows,shape)
+  for(const {cols,rows,shape} of forms) patch(cols,rows,shape)
   const Entry=points.length<=65536?Uint16Array:Uint32Array
   return {points,n,m,cells:cells.map(list=>new Entry(list))}
 }
@@ -149,7 +150,9 @@ function indexed(seed:number,legacy=false) {
   const map=legacy?stations:sections
   let shape=map.get(seed)
   if(!shape) {
-    shape=index(seed,legacy)
+    const n=legacy?80:sectors[0],m=legacy?46:rings[0],rock=legacy?surveyed(seed):surface(seed)
+    const forms=legacy?stationGrowth:nodules
+    shape=index(n,m,rock,forms(rock,seed,0))
     map.set(seed,shape)
   }
   return shape
@@ -170,7 +173,22 @@ export function faceAt(seed:number,u:number,v:number,legacy=false) {
 }
 
 export function crown(seed:number,x:number,z:number,legacy=false) {
-  const {cells,points}=indexed(seed,legacy)
+  return upper(indexed(seed,legacy),x,z)
+}
+
+const crags=new Map<boolean,ReturnType<typeof index>>()
+// Use the exact near mesh for deep limestone and pillars. The mobile
+// fringe living on it is never part of the rock that supports a colony.
+export function cragHeight(tall:boolean,x:number,z:number) {
+  let shape=crags.get(tall)
+  if(!shape) {
+    shape=index(bands[0],bands[0]-2,outcrop(tall),[])
+    crags.set(tall,shape)
+  }
+  return upper(shape,x,z)
+}
+
+function upper({cells,points}:ReturnType<typeof index>,x:number,z:number) {
   const list=cells[band(x)+bins*band(z)]
   let y=-Infinity
   for(let i=0;i<list.length;i+=stride) {

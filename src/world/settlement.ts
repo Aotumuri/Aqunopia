@@ -1,8 +1,8 @@
 import { TAU, vec } from '../core/math.ts'
 import { noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
-import { tableBearing } from './table-lean.ts'
-import { crown, stoneSeeds } from './limestone.ts'
+import { edgeGrip, tableBearing } from './table-lean.ts'
+import { cragHeight, crown, stoneSeeds } from './limestone.ts'
 import { footholds } from './pocillopora.ts'
 import { boundary, lowScroll, outcrop, rooted } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
@@ -11,23 +11,23 @@ import { profiles } from './profiles.ts'
 import type { Bed } from './ocean.ts'
 import type { Garden, Plant, PlantFilter } from './garden.ts'
 
-interface Ledge {
+type Ledge = {
   x:number
   y:number
   z:number
   size:number
-  seed:number
   c:number
   s:number
-}
+} & ({seed:number} | {tall:boolean})
 
 export function ledges(gardens:Garden[]) {
   const stones:Ledge[]=[]
   for(const g of gardens) for(const p of g.items) {
-    if(p.model!=='boulder') continue
+    if(p.model!=='boulder' && p.model!=='pillar') continue
     const kind=outcrop(p.p,p.phase)
-    if(kind==='limestone') continue
-    stones.push({...p.p,size:p.size,seed:stoneSeeds[kind],c:Math.cos(p.yaw),s:Math.sin(p.yaw)})
+    const base={...p.p,size:p.size,c:Math.cos(p.yaw),s:Math.sin(p.yaw)}
+    if(kind==='limestone' || p.model==='pillar') stones.push({...base,tall:p.model==='pillar'})
+    else stones.push({...base,seed:stoneSeeds[kind]})
   }
   return stones
 }
@@ -36,8 +36,9 @@ export function substrate(bed:Bed,stones:Ledge[],x:number,z:number,legacy=false)
   let y=bed(x,z)
   for(const a of stones) {
     const dx=(x-a.x)/a.size,dz=(z-a.z)/a.size
-    if(dx*dx+dz*dz>2.25 || y>a.y+a.size) continue
-    const top=crown(a.seed,dx*a.c-dz*a.s,dx*a.s+dz*a.c,legacy)
+    if(dx*dx+dz*dz>2.25 || y>a.y+1.15*a.size) continue
+    const u=dx*a.c-dz*a.s,v=dx*a.s+dz*a.c
+    const top='tall' in a ? cragHeight(a.tall,u,v) : crown(a.seed,u,v,legacy)
     y=Math.max(y,a.y+top*a.size)
   }
   return y
@@ -102,7 +103,7 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:P
   const shoulder=(tube?.034:.133)*base
   let station=source.p
   if(surveyed) {
-    const old=near.filter(channel)
+    const old=near.filter(a=>'seed' in a && channel(a))
     if(!high && old.some(a=>(a.x-x)**2+(a.z-z)**2<(a.size*.416+size*.17)**2)) return
     const {h,rim,cliff}=ledgeHeight(bed,old,x,z,base,!high,true)
     const stock=h+Math.max(0,rim-h-shoulder)
@@ -124,8 +125,8 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:P
   const stock=Math.max(top,rim-shoulder)
   const widthAtBed=base*(cliff?.723:broad?1.362:1)
   const rise=high || top>y+.184*size ? 0 : widthAtBed*(.143+.042*Math.sin(phase*2.077)+(broad?.013:0))
-  const cap=Math.max(top+rise,cliff?top+.047*base:stock)
-  const root=vec(u,cap-buried,v)
+  let cap=Math.max(top+rise,cliff?top+.047*base:stock)
+  let root=vec(u,cap-buried,v)
   const extent=Math.min(size,Math.max(.01,(-.52-root.y)/1.11))
   const pad=Math.min(widthAtBed,extent*1.68)
   const table=!surveyed && model==='ember'
@@ -134,13 +135,23 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:P
     const rocks=stones.filter(a=>(a.x-u)**2+(a.z-v)**2<(a.size*1.5+.54*size)**2)
     const surface=rocks.length ? (x:number,z:number)=>substrate(bed,rocks,x,z) : undefined
     const onBed=top===(u===x && v===z?floor:bed(u,v))
-    const fit=tableBearing(source,root,bed,onBed,surface)
+    const wall=rocks.some(a=>'tall' in a)
+    const fit=tableBearing(source,root,bed,onBed,surface,wall)
     yaw=fit.yaw
     pitch=fit.pitch
     if(fit.exposed) root.y=Math.max(root.y,Math.min(cap,-.52-extent*1.11))
+    if(fit.exposed && surface && u===x && v===z && wall) {
+      const next=edgeGrip(source,root,pad,fit,surface,exclude)
+      yaw=next.pose.yaw
+      pitch=next.pose.pitch
+      if(next.root!==root) {
+        root=next.root
+        cap=root.y
+      }
+    }
   }
   const foot={
-    p:vec(u,cap-.013*pad,v),size:pad,yaw:yaw+(pitch?0:phase),
+    p:vec(root.x,cap-.013*pad,root.z),size:pad,yaw:yaw+(pitch?0:phase),
     pitch,phase,tone:source.tone,
     model:phase<2.38?'rubble':phase<4.17?'spur':'talus',
   } as const

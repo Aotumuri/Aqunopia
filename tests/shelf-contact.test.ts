@@ -56,6 +56,10 @@ test('the exposed edge clears the bed and an adjacent outcrop during growth',()=
     ['Aster',15.827826,-72.530070,-97.412604],
     ['Oort',13.973356,-69.026532,-97.367020],
     ['Noctiluca',-77.154111,-34.709810,27.701918],
+    ['Waxwing',67.534115,-72.963577,-77.505192],
+    ['Aster',40.169178,-59.421571,-84.197772],
+    ['Port',-68.591529,-37.709629,-134.190157],
+    ['Haze',240.746550,-54.188603,113.089737],
     ['Fife',-39.801591,-10.819883,45.049417],
     ['Selene',83.517092,-19.768104,60.741262],
     ['Fife',-36.201919,-9.269185,42.030256],
@@ -82,4 +86,29 @@ test('the exposed edge clears the bed and an adjacent outcrop during growth',()=
       }
     }
   }
+})
+
+test('a cramped hollow allows only a short, unobstructed move of the heel',()=>{
+  const seed=seedKey('Port'),bed=ground(naturalBed(seed))
+  const x=-68.59152948,z=-134.19015677
+  const read=(blocked=false)=>{
+    const pool=nursery(seed,bed,blocked?
+      p=>Math.hypot(p.x-x,p.z-z)>.0001 && Math.hypot(p.x-x,p.z-z)<.085:undefined)
+    const i=Math.floor(x/TILE),j=Math.floor(z/TILE)
+    const plots=Array.from({length:9},(_,k)=>pool.tile(i+k%3-1,j+Math.floor(k/3)-1))
+    const plant=plots.flatMap(g=>g.items).find(a=>a.model==='ember' && Math.hypot(a.p.x-x,a.p.z-z)<.00001)
+    assert(plant?.foot && plant.tissue)
+    const {foot,tissue,p}=plant
+    const shift=Math.hypot(foot.p.x-p.x,foot.p.z-p.z)
+    const top=substrate(bed,ledges(plots),foot.p.x,foot.p.z)
+    assert(shift<=.165*foot.size)
+    assert(Math.abs(top-foot.p.y)<.19*foot.size)
+    assert.equal(tissue.p.x,foot.p.x)
+    assert.equal(tissue.p.z,foot.p.z)
+    return {p,shift}
+  }
+  const free=read(),blocked=read(true)
+  assert(free.shift>.04)
+  assert.equal(blocked.shift,0)
+  assert.deepEqual(free.p,blocked.p)
 })

@@ -10,7 +10,7 @@ import { boundary, rooted } from '../src/world/colonies.ts'
 import { random } from '../src/core/random.ts'
 import { vec } from '../src/core/math.ts'
 import { garden } from '../src/geometry/garden.ts'
-import { type Geometry, STRIDE } from '../src/geometry/mesh.ts'
+import { type Geometry, Mat, STRIDE } from '../src/geometry/mesh.ts'
 
 // Exhaustive oracle using only the submitted Float32 triangle stream.
 // Include the scattered nodules that protrude above the main surface.
@@ -43,6 +43,28 @@ test('indexed rock intersections find the upper triangle through overhangs',()=>
       assert(Math.abs(actual-Math.max(-12,-5+h*2))<.00004)
     }
     assert(inside>21 && inside<70)
+  }
+})
+
+test('upright crags and deep boulders support colonies on the drawn stone',()=>{
+  for(const tall of [false,true]) {
+    const mesh=garden[tall?'pillar':'limestone'](0)
+    // Exclude the flexible encrusting layer which shares the same draw.
+    const indices=mesh.indices.filter(i=>mesh.vertices[i*STRIDE+9]===Mat.stone)
+    const rock={vertices:mesh.vertices,indices}
+    const rng=random(tall?618:207)
+    const yaw=.724,c=Math.cos(yaw),s=Math.sin(yaw)
+    const ledge={tall,x:21,y:-65,z:-14,size:5,c,s}
+    let hits=0
+    for(let i=0;i<120;i++) {
+      const x=rng()*2.54-1.27,z=rng()*2.54-1.27
+      const y=ray(rock,x,z)
+      const expected=Math.max(-73,-65+y*5)
+      if(y>-Infinity) hits++
+      const actual=substrate(()=>-73,[ledge],21+5*(c*x+s*z),-14+5*(c*z-s*x))
+      assert(Math.abs(actual-expected)<.00008)
+    }
+    assert(hits>22 && hits<96)
   }
 })
 
