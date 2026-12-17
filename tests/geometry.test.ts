@@ -4,7 +4,7 @@ import { STRIDE, validate, Mat, Mesh } from '../src/geometry/mesh.ts'
 import { band, bevel, oval } from '../src/geometry/shapes.ts'
 import { dot, sub, unit, vec } from '../src/core/math.ts'
 import { terrain } from '../src/world/terrain.ts'
-import { naturalBed, TILE } from '../src/world/ocean.ts'
+import { habitat, naturalBed, TILE } from '../src/world/ocean.ts'
 import { STEP } from '../src/world/ground.ts'
 
 test('every same-LOD tile shares elevation, normal and shading across both axes', () => {
@@ -46,6 +46,22 @@ test('coincident caps preserve tapered section widths and unit normals in every 
       const width=widths[Math.floor(i/STRIDE/13)]
       assert(Math.abs(Math.sqrt(dot(radial,radial))-width)<1e-6)
       assert(Math.abs(Math.hypot(v[i+3],v[i+4],v[i+5])-1)<1e-6)
+    }
+  }
+})
+
+test('local deep bed fields agree with habitat at every reduction',()=>{
+  for(const [seed,i,j] of [[101,12,-15],[819,-91,123],[5,3_104_651,-1]]) {
+    const ox=i*TILE,oz=j*TILE
+    const bed=(x:number,z:number)=>-100-5*(x-ox)-4*(z-oz)
+    for(let level=0;level<=3;level++) {
+      const {vertices:v}=terrain(seed,bed,i,j,level)
+      const n=TILE/(STEP*(1<<level))
+      for(let k=0;k<STRIDE*(n+1)**2;k+=STRIDE) {
+        const site=habitat(seed,ox+v[k],oz+v[k+2],v[k+1])
+        assert.equal(v[k+6],Math.fround(site.rock))
+        assert.equal(v[k+7],Math.fround(site.heat))
+      }
     }
   }
 })

@@ -131,7 +131,7 @@ export class Dive {
     const water=this.water
     r.begin({seed:this.seed,travel:this.motion.travel,eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water,quality,
       canopy:waterColumn(this.seed,p,this.sea.floor),lights:this.layer?.lights?.()})
-    if(water.cold>.325 || (quality.detail && p.y> -42))
+    if(water.cold>.325 || quality.detail)
       r.assets.shelf(water.cold,-p.y,p.y-this.sea.floor(p.x,p.z),quality.detail)
     const shallows=quality.detail && water.cold<.49 && p.y> -44 && p.y-this.sea.floor(p.x,p.z)<9
     this.stream.draw(shallows?groups:undefined)

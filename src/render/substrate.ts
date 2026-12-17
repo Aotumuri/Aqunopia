@@ -1,3 +1,4 @@
+import { abyss } from './abyss.ts'
 import { ridges } from './bedforms.ts'
 import { coastalRock, rubble } from './coast.ts'
 
@@ -160,6 +161,7 @@ vec3 limestone(vec3 p,vec3 weights,vec3 n,vec4 a,vec4 b,vec4 c,float reef,out ve
   return mineral;
 }
 
+${abyss}
 vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   // Anchor projection to the triangle plane as well as the smooth
   // vertex field. Microrelief must not alter the choice of UV plane.
@@ -182,7 +184,17 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   float rock=vMat==1?1.:smoothstep(.43,.82,vUv.y+.22*vUv.x+.56*a.g+.19*b.r-.193);
 
   vec2 relief;
-  vec3 mineral=limestone(p,weights,n,a,b,c,reef,relief);
+  float deep=smoothstep(57.,127.,-p.y);
+  // Test the entire viewing range together so a depth boundary never
+  // splits a derivative quad in either height field.
+  vec3 mineral=crustAt(p,reference,a,b,c,relief);
+  float radius=uFrame.z*2.2*length(vec3(1.,uScale));
+  if(-uEye.y-radius<127.) {
+    vec2 shallowSlope;
+    vec3 chalk=limestone(p,weights,n,a,b,c,reef,shallowSlope);
+    relief=mix(shallowSlope,relief,deep);
+    mineral=mix(chalk,mineral,deep);
+  }
   if(vMat==1) {
     gloss=.036;
     n=reliefNormal(dx,dy,n,relief);
@@ -191,6 +203,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
       ledge=mix(ledge,ledge*1.12+vec3(.036,.029,.015),warm);
       ledge=weathered(p,weights,n,gloss,ledge,cycles(1.054),.915*warm);
     }
+    if(deep>0.) ledge=basalt(p,ledge,n,gloss,deep,dx,dy);
     return scree(p,ledge,n,gloss,a,b,c,1.);
   }
 
@@ -201,7 +214,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   float fine=1.-smoothstep(.41,1.82,mix(footprint.x,footprint.y,trains.z));
   float rake=reliefWeight(n.y,vUv.y,depth-vPoint.y);
   float bedload=smoothstep(.33,.72,a.g*.38+a.r*.62);
-  float settled=smoothstep(47.,192.,depth);
+  float settled=smoothstep(47.,192.,-p.y);
   float mobile=mix(1.,.34,smoothstep(2.25,12.6,length(vPoint)));
   float sorted=fine*mobile*(.231+.769*rake)*(1.-.912*fragmentsAt(a,b,c)*(1.-smoothstep(13.,29.,length(vPoint))));
   float ridge=mix(.0062,.0118,bedload);
@@ -245,6 +258,8 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   }
   if(uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock,lee);
   color=scree(p,color,n,gloss,a,b,c,rock);
+  color=basalt(p,color,n,gloss,rock*deep,dx,dy);
+  color=driftBed(p,color,n,gloss,a,b,c,deep*(1.-rock));
   // As the bed becomes edge-on a single pixel covers a long strip.
   // A height difference across that strip is a poor estimate of slope.
   float size=dot(dx,dx)+dot(dy,dy);

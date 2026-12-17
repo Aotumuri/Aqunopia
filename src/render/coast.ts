@@ -4,23 +4,30 @@
 export const coastalRock=`
 uniform sampler2D uCoastColor,uCoastRelief;
 uniform float uCoast;
-vec3 outcrop(vec3 p,inout vec3 n,inout float rough,float amount) {
+vec3 rockSample(sampler2D field,vec2 p,vec2 dx,vec2 dy) {
+  return textureGrad(field,p,dx,dy).rgb;
+}
+vec3 outcropGrad(vec3 q,inout vec3 n,inout float rough,float amount,vec3 dx,vec3 dy) {
   vec3 w=n*n;
   w*=w;
   w/=max(.001,dot(w,vec3(1.)));
-  vec3 q=p*.5;
   vec2 yz=vec2(q.z,-q.y);
   vec2 xy=vec2(q.x,-q.y);
-  vec3 base=texture(uCoastColor,yz).rgb*w.x+texture(uCoastColor,q.xz).rgb*w.y
-    +texture(uCoastColor,xy).rgb*w.z;
-  vec3 left=texture(uCoastRelief,yz).rgb,top=texture(uCoastRelief,q.xz).rgb;
-  vec3 front=texture(uCoastRelief,xy).rgb;
+  vec2 aX=vec2(dx.z,-dx.y),aY=vec2(dy.z,-dy.y);
+  vec2 cX=vec2(dx.x,-dx.y),cY=vec2(dy.x,-dy.y);
+  vec3 base=rockSample(uCoastColor,yz,aX,aY)*w.x+rockSample(uCoastColor,q.xz,dx.xz,dy.xz)*w.y
+    +rockSample(uCoastColor,xy,cX,cY)*w.z;
+  vec3 left=rockSample(uCoastRelief,yz,aX,aY),top=rockSample(uCoastRelief,q.xz,dx.xz,dy.xz);
+  vec3 front=rockSample(uCoastRelief,xy,cX,cY);
   vec2 a=left.rg*2.-1.,b=top.rg*2.-1.,c=front.rg*2.-1.;
   vec3 slope=vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,-b.y)*w.y+vec3(c,0.)*w.z;
   n=normalize(n+(slope-n*dot(slope,n))*amount*1.43);
   float coarse=dot(w,vec3(left.b,top.b,front.b));
   rough=mix(rough,clamp(coarse,.35,.98),amount);
   return base;
+}
+vec3 outcrop(vec3 p,inout vec3 n,inout float rough,float amount) {
+  return outcropGrad(p*.5,n,rough,amount,dFdx(p)*.5,dFdy(p)*.5);
 }
 `
 

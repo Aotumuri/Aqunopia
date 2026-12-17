@@ -2,7 +2,7 @@ import { clamp, smooth, type Color } from '../core/math.ts'
 import { noise } from '../core/random.ts'
 import { Mat, STRIDE, type Geometry } from '../geometry/mesh.ts'
 import { STEP } from './ground.ts'
-import { TILE, type Bed } from './ocean.ts'
+import { hardGround, thermalField, TILE, type Bed } from './ocean.ts'
 
 export interface Terrain extends Geometry {
   lo: number
@@ -49,8 +49,10 @@ export function terrain(seed: number, bed: Bed, tx: number, tz: number, lod: num
     vertices[k+3] = dx*inv
     vertices[k+4] = inv
     vertices[k+5] = dz*inv
-    vertices[k+6] = sand[0]
-    vertices[k+7] = sand[1]
+    // The deep bed material uses local geology, not the observer's
+    // habitat. Reuse the two colour channels below the shallow shelf.
+    vertices[k+6] = y< -45?hardGround(seed,ox+x,oz+z):sand[0]
+    vertices[k+7] = y< -45?thermalField(seed,ox+x,oz+z,-y):sand[1]
     vertices[k+8] = sand[2]
     vertices[k+9] = Mat.sand
     vertices[k+10] = noise(seed+92,ox+x,oz+z,6.8)

@@ -349,3 +349,22 @@ test('each seabed map fades from the frame it becomes available',async()=>{
   assert.equal(u.uShore.value,1,'a still view shows the finished material')
   lib.reset()
 })
+
+test('load only the shared stone pair on approach to the deep bed',()=>{
+  const lib=new Library({})
+  function requests(cold:number,depth:number,clearance:number,detail=true) {
+    const loads:string[]=[]
+    for(const key of ['shore','sediment','coast'] as const)
+      lib[key].use=async()=>{loads.push(key)}
+    lib.shelf(cold,depth,clearance,detail)
+    return loads.sort()
+  }
+  assert.deepEqual(requests(.7,380,28),[])
+  assert.deepEqual(requests(.14,445,1,false),[])
+  assert.deepEqual(requests(.16,445,3),['coast'])
+  assert.deepEqual(requests(.94,436,4),['coast'])
+  assert.deepEqual(requests(.91,56,4),['coast','sediment'])
+  assert.deepEqual(requests(.1,16,5),['sediment','shore'])
+  assert.deepEqual(requests(.37,16,5),['sediment','shore'])
+  lib.reset()
+})

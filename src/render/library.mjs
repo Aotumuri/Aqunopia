@@ -315,13 +315,11 @@ export class Library {
   }
 
   shelf(cold,depth,clearance,detail) {
-    if(detail && cold<.48 && depth<42 && clearance<30) {
-      this.shore.use(this.frame)
-      this.sediment.use(this.frame)
-    }
-    if(cold<.325 || depth>93 || clearance>39) return
-    this.sediment.use(this.frame)
-    if(cold>.48 && clearance<27) this.coast.use(this.frame)
+    const sand=detail && cold<.48 && depth<42 && clearance<30
+    const ice=cold>.48 && depth<=93 && clearance<27
+    if(sand) this.shore.use(this.frame)
+    if(sand || (cold>=.325 && depth<=93 && clearance<=39)) this.sediment.use(this.frame)
+    if(ice || (detail && depth>45 && clearance<26)) this.coast.use(this.frame)
   }
 
   group(rec,sway) {

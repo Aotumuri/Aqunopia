@@ -83,12 +83,20 @@ export function surfaceCold(s:number,x:number,z:number) {
   return smooth(.17,.8,noise(s+41,x,z,350))*smooth(28,130,Math.hypot(x,z))
 }
 
+export function thermalField(s:number,x:number,z:number,depth:number) {
+  return smooth(.23,.8,noise(s+42,x,z,165))*smooth(80,310,depth)
+}
+
+export function hardGround(s:number,x:number,z:number) {
+  return smooth(-.6,.45,noise(s+43,x,z,23)-noise(s+44,x,z,8)*.21)
+}
+
 export function habitat(s: number, x: number, z: number, y: number) {
   const depth = Math.max(0,-y)
   const home = 1 - smooth(28,130, Math.hypot(x,z))
   const cold = surfaceCold(s,x,z)
-  const heat = smooth(.23,.8,noise(s + 42,x,z,165)) * smooth(80,310,depth)
-  const rock = smooth(-.6,.45,noise(s + 43,x,z,23) - noise(s + 44,x,z,8) * .21)
+  const heat = thermalField(s,x,z,depth)
+  const rock = hardGround(s,x,z)
   const food = smooth(-.5,.52,noise(s + 48,x,z,119))
   const light = Math.exp(-depth * .015)
   const canopyPotential = smooth(.035,.6,food) * smooth(9,26,depth) * (1-smooth(58,91,depth)) *
