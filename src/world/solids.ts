@@ -249,14 +249,45 @@ function slide(space:WaterSpace,start:Vec,d:Vec,r:number,contact:Vec) {
   }
 }
 
+// Resolve uphill motion against the supporting slope. A vertical lift
+// alone adds distance to a horizontal command. Sample the same footprint
+// as free(), since a neighbouring triangle can carry the contact.
+function uphill(space:WaterSpace,start:Vec,d:Vec,r:number,p:Vec,base:number) {
+  const limit=dot(d,d)
+  const bound=(Math.sqrt(limit)+Math.max(1,Math.abs(p.x),Math.abs(p.z))*Number.EPSILON)**2
+  for(let i=0;i<3;i++) {
+    const e=1/512 // Exactly representable even at the travel horizon.
+    const height=(x:number,z:number)=>bottom(space,vec(p.x+x,0,p.z+z),r)
+    const n=vec(height(-e,0)-height(e,0),2*e,height(0,-e)-height(0,e))
+    p=madd(p,n,(base-p.y)*n.y/dot(n,n))
+    const moved=dist2(start,p)
+    if(moved>limit) p=madd(start,sub(p,start),Math.sqrt(limit/moved))
+    base=bottom(space,p,r)
+    // Quantisation at a far-away contact or a second supporting
+    // triangle can leave the projection just under the floor.
+    const q=vec(p.x,Math.max(base,p.y),p.z)
+    if(dot(sub(q,start),d)>0 && dist2(start,q)<=bound) return q
+    if(p.y>=base) break
+  }
+  // At a change of slope a tangent to one face can enter the next.
+  for(let t=.5;t>=1/16;t*=.5) {
+    const q=madd(start,d,t)
+    q.y=Math.max(q.y,bottom(space,q,r))
+    if(dot(sub(q,start),d)>0 && dist2(start,q)<=bound) return q
+  }
+}
+
 function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
   let p = add(start,d)
   const {surface,obstacles} = space
-  const base = bottom(space,p,r)
-  if (base-p.y > r*.85) p = vec(start.x,p.y,start.z)
-  p.y = clamp(p.y, bottom(space,p,r), surface-r)
+  let base = bottom(space,p,r)
+  if(base>p.y && base>start.y+Math.abs(d.y)) {
+    const q=uphill(space,start,d,r,p,base)
+    if(q) { p=q; base=p.y }
+  } else p.y=Math.max(p.y,base)
+  p.y = Math.min(p.y,surface-r)
   const clearance=obstacles.clearance(p,r)
-  if (clearance >= r && p.y >= base) return p
+  if (clearance>=r && p.y>=base) return p
 
   const normal=gradient(obstacles,p,r)
   // Retain the valid fraction of a head-on step, independent of speed.
