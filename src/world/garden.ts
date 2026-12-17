@@ -1,7 +1,7 @@
 import { clamp, offset, smooth, TAU, vec, type Vec } from '../core/math.ts'
 import { cell, noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
-import { tubes } from './springs.ts'
+import { pressure, riseLimit, tubes } from './springs.ts'
 import { gentle } from './ground.ts'
 import { habitat, TILE, type Bed, type Habitat } from './ocean.ts'
 import { crowdedSites, fringe, ledgePatch } from './understory.ts'
@@ -14,6 +14,7 @@ import { ellipsoid, type Solid } from './solids.ts'
 export interface Plant extends Instance {
   priority: number
   vigour?: number
+  pressure?: number
   fixed: boolean
   // The survey point is stable. Tissue and its bound can sit higher
   // where the supporting crest reaches through the loose bed.
@@ -77,7 +78,11 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
     lo = Math.min(lo,p.y-size)
     const giant=forestPlant(plant)
     if(giant && water) plant.vigour=vigour(plant,water)
-    hi=Math.max(hi,p.y+(giant?frondLength(plant,1.085)+.61:size*1.6))
+    if(model==='vent' && water) plant.pressure=pressure(seed,plant,water.heat)
+    // Keep the tile in the visible set when only a plume clears the
+    // brow of a ridge or the stone lies below the frame.
+    const extent=giant?frondLength(plant,1.085)+.61:plant.pressure?size*1.22+riseLimit:size*1.6
+    hi=Math.max(hi,p.y+extent)
     const hull=boundary(plant)
     if(giant) {
       const a=anchorSize(plant)
@@ -145,7 +150,7 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
         } else lower.understory=ledgePatch(lower,bed,solids,excluded,frond.vigour)
       }
     } else if (h.heat>.52 && rand()<.26) {
-      place('vent',p,1.1+rand()*5,true)
+      place('vent',p,1.1+rand()*5,true,rand(),rand()*TAU,h)
     } else if (h.cold>.66 && rand()<.39 && y>-190) {
       place('frost',p,1.1+rand()*6,true,rand(),rand()*TAU,h)
     } else if (y<-115 && h.food>.6 && rand()<.53) {

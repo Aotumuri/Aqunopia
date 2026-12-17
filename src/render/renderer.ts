@@ -45,7 +45,7 @@ export class Renderer {
   get shadowBytes() { return this.stage.shadowBytes }
   get raster() { return this.stage.raster }
   get crownBytes() { return this.stage.crownBytes }
-  get gpuBytes() { return this.stage.bytes+this.assets.meshBytes+this.assets.textureBytes }
+  get gpuBytes() { return this.stage.bytes+this.stage.plumeBytes+this.assets.meshBytes+this.assets.textureBytes }
   maxSide: number
 
   constructor(canvas: HTMLCanvasElement) {
@@ -59,6 +59,10 @@ export class Renderer {
 
   mesh(data: Geometry, instanced = false) {
     return this.stage.buffer(data,instanced)
+  }
+
+  plume(p:Vec,radius:number,height:number,flow:Vec,phase:number,mass:number,fade:number,time:number) {
+    this.stage.plume(sub(p,this.eye),radius,height,flow,phase,mass,fade,time)
   }
 
   visible(p: Vec, radius: number) {

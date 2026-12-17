@@ -27,6 +27,7 @@ export class Stage {
   readonly beam: Vec & {w:number}
   readonly bytes: number
   readonly crownBytes: number
+  readonly plumeBytes: number
   readonly shadowBytes: { sun:number, fixture:number, inspection:number }
   readonly raster: { samples:number, resolved:number, multisample:number, contact:number, scattering:number }
   readonly library: {
@@ -63,6 +64,7 @@ export class Stage {
   begin(view: Renderer, frame: Frame, width: number, height: number): void
   draw(model: BufferMesh, offset: Vec, center: Vec, radius: number): void
   batch(model: BufferMesh, items: Float32Array, count: number, casters: number): void
+  plume(p:Vec,radius:number,height:number,flow:Vec,phase:number,mass:number,fade:number,time:number):void
   lift(offset:Vec,phase:number,force:number): void
   end(): {calls: number, triangles: number}
   dispose(): void

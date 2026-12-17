@@ -512,6 +512,8 @@ export class Library {
     this.school.length=0
     this.populations.clear()
     this.ice.release()
+    this.plumes?.dispose()
+    this.plumes=null
     this.volume.release()
     this.volume.generation=0
     this.surfaces.release()

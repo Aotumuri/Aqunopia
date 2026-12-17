@@ -134,7 +134,7 @@ export class Grove {
         const fade = 1-smooth(.64,1,d2/(reach*reach))
         const growth = plant.fixed ? 1 : 1+.085*Math.sin(time*.0013+plant.phase)
         if(plant.model==='vent') {
-          discharge(r,plant,fade,d2)
+          discharge(r,plant,fade,d2,this.seed,time)
           if(d2<324) this.nearest.push(plant)
           continue
         }

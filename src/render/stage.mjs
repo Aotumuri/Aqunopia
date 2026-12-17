@@ -12,6 +12,7 @@ import { buffer } from './buffers.mjs'
 import { inCone } from './penumbra.ts'
 import { Rig } from './physical.mjs'
 import { Mirror } from './mirror.mjs'
+import { Plumes } from './plumes.mjs'
 import { Waves } from './waves.mjs'
 import { solar } from './occlusion.mjs'
 import { Shadows } from './shadows.mjs'
@@ -180,7 +181,15 @@ export class Stage {
     if(r.domElement.width!==width || r.domElement.height!==height)
       r.setSize(width,height,false)
     this.library.volume.update(f.quality.rays && f.lights?f.lights.filter(source=>source.indirect):[],f.eye,view.reach)
-    this.setTargets(width,height,f.quality.detail,this.library.volume.bytes>0)
+    // Keep a depth receiver between consecutive views of a plume.
+    this.setTargets(width,height,f.quality.detail,this.library.volume.bytes>0 || this.library.plumes?.count)
+    if(this.library.plumes) {
+      this.library.plumes.begin()
+      if(this.library.plumes.idle>240) {
+        this.library.plumes.dispose()
+        this.library.plumes=null
+      }
+    }
     camera.near=.052
     camera.far=view.reach*2.2
     camera.fov=f.fov
@@ -245,6 +254,13 @@ export class Stage {
     this.tails++
     this.dust.geometry.setDrawRange(0,this.trails.uAmbientCount.value+144*this.tails)
   }
+
+  plume(p,radius,height,flow,phase,mass,fade,time) {
+    this.library.plumes??=new Plumes(shader,this.post.material.uniforms)
+    this.library.plumes.add(p,radius,height,flow,phase,mass,fade,time)
+  }
+
+  get plumeBytes() { return this.library.plumes?.bytes??0 }
 
   get shadowBytes() { return this.shadows.storage(this.rig) }
 
@@ -320,6 +336,10 @@ export class Stage {
   }
 
   end() {
+    if(this.library.plumes?.count && !this.target) {
+      const {width,height}=this.r.domElement
+      this.setTargets(width,height,false,true)
+    }
     const {r,camera,scene,target,detail}=this
     r.info.reset()
     const u=this.uniforms
@@ -368,6 +388,7 @@ export class Stage {
       this.scatter(target)
       r.setRenderTarget(null)
       r.render(this.post,camera)
+      this.library.plumes?.draw(r,camera)
       if(detail && panes) drawPanes(r,scene,camera,this.uniforms,target)
     }
     return r.info.render
