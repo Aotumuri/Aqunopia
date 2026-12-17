@@ -58,9 +58,12 @@ function actions(host: Host, w: Session) {
     const item=file.files?.[0]
     if(!item) return
     try {
-      const {world,photos}=await importFile(item,shelf.edition)
+      const {world,photos}=await importFile(item,shelf.edition,()=>window.confirm(tr('largeImport')))
       await host.switchWorld(world,photos)
-    } catch(e) { host.tell(e instanceof Error && e.message==='version'?'version':'error') }
+    } catch(e) {
+      if(e instanceof Error && e.message==='large') return
+      host.tell(e instanceof Error && e.message==='version'?'version':'error')
+    }
     finally { file.value='' }
   }
   const save=button(tr('export'),async()=>{

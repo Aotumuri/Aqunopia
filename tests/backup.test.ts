@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { backup, importFile, readPages } from '../src/state/backup.ts'
+import { Shelf } from '../src/state/store.ts'
 import { fresh, identifier } from '../src/state/session.ts'
 import { readArchive } from '../src/state/validate.ts'
 import { vec } from '../src/core/math.ts'
@@ -75,4 +76,38 @@ test('empty archives, malformed framing and photo failures never produce a parti
     await assert.rejects(readPages(new Blob([changed]),0))
   }
   await assert.rejects(readPages(new Blob([file,new Uint8Array([255])]),0))
+})
+
+test('saving another sighting beyond the old reader limit keeps the entire journal usable',async()=>{
+  const shelf=new Shelf(0)
+  const w=fresh(0,'潮流')
+  for(let i=0;i<=30000;i++) w.observations.push({
+    id:i.toString(16).padStart(32,'0'),p:vec(-12,-5,17),time:i,
+    subject:'sea',alias:'沖 '+i,text:'海流',star:i%8===0,
+  })
+  const never=async()=>{throw Error('No pictures expected')}
+  await shelf.save(w)
+  const latest=await shelf.load(w.id)
+  const file=await backup(latest,never)
+  const {world}=await importFile(file,0)
+  for(const restored of [latest,world]) {
+    assert.equal(restored.observations.length,30001)
+    for(const i of [0,63,64,29999,30000]) {
+      assert.equal(restored.observations[i].id,w.observations[i].id)
+      assert.equal(restored.observations[i].alias,'沖 '+i)
+    }
+  }
+})
+
+test('a duplicate across pages and a page wider than the writer are rejected',async()=>{
+  const w=fresh(1)
+  const never=async()=>{throw Error('No pictures expected')}
+  for(let i=0;i<65;i++) w.observations.push({
+    id:identifier(),p:vec(0,-5,6),time:i,subject:'sea',alias:'',text:'',star:false,
+  })
+  const raw=await (await backup(w,never)).text()
+  const crossed=raw.replace(w.observations[64].id,w.observations[0].id)
+  const wide=raw.replace('\n,{',',{')
+  assert.equal(JSON.parse(wide).world.observations.length,65)
+  for(const input of [crossed,wide]) await assert.rejects(importFile(new Blob([input]),1),/invalid/)
 })

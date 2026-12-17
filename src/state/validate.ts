@@ -3,8 +3,6 @@ import { PI, vec, type Vec } from '../core/math.ts'
 import { identifier, type Entry, type Reading, type Session } from './session.ts'
 
 export const FILE_LIMIT = 128 * 1024 * 1024
-export const NOTE_LIMIT=30000
-export const SAMPLE_LIMIT=2500000
 const maxTime = 1e10
 const idFormat = /^[a-f0-9]{32}$/
 const word = /^[a-zA-Z0-9_-]{1,48}$/
@@ -31,25 +29,25 @@ export function location(value: unknown): Vec {
   const {x,y,z} = record(value)
   return vec(number(x,-MAX_COORD,MAX_COORD),number(y,-8192,1),number(z,-MAX_COORD,MAX_COORD))
 }
-function list<T>(value: unknown, limit: number, parse: (item: unknown) => T) {
-  if (!Array.isArray(value) || value.length>limit) fail()
+function list<T>(value: unknown, parse: (item: unknown) => T) {
+  if (!Array.isArray(value)) fail()
   return value.map(parse)
 }
 function deltas(value: unknown) {
-  const source = Object.entries(record(value))
-  if (source.length>200000) fail()
-  return Object.fromEntries(source.map(([k,n]) => {
+  const source=record(value),result:Record<string,number>={}
+  for(const k of Object.keys(source)) {
     if (!change.test(k) || Object.hasOwn(Object.prototype,k)) fail()
-    return [k,number(n,-MAX_COORD,MAX_COORD)]
-  }))
+    result[k]=number(source[k],-MAX_COORD,MAX_COORD)
+  }
+  return result
 }
-function note(value: unknown): Entry {
+export function note(value: unknown): Entry {
   const n = record(value)
   return { id:text(n.id,32,idFormat),subject:text(n.subject,48,word),
     alias:text(n.alias,96),text:text(n.text,8000), time:number(n.time,0,maxTime),
     p:location(n.p),photo:n.photo===undefined ? undefined : text(n.photo,32,idFormat),star:bool(n.star) }
 }
-function sample(value: unknown): Reading {
+export function sample(value: unknown): Reading {
   if (!Array.isArray(value) || value.length!==4) fail()
   const p = location({x:value[0],y:value[1],z:value[2]})
   const kind = number(value[3],0,3)
@@ -57,18 +55,34 @@ function sample(value: unknown): Reading {
   return [p.x,p.y,p.z,kind]
 }
 
-export function readSession(value: unknown, edition: number): Session {
+export function header(value: unknown, edition: number): Session {
   const w = record(value), a = record(w.pose)
   if (w.version!==GENERATION || w.format!==1 || w.edition!==edition) throw new Error('version')
   const seed = text(w.seed,96)
   if (!seed || seed.trim()!==seed || /[\x00-\x1f]/.test(seed)) fail()
-  const observations = list(w.observations,NOTE_LIMIT,note)
-  if (new Set(observations.map(n=>n.id)).size!==observations.length) fail()
   return { id:text(w.id,32,idFormat),format:1,version:GENERATION,edition,seed,time:number(w.time,0,maxTime),
     pose:{ p:location(a.p), yaw:number(a.yaw,-1e8,1e8), pitch:number(a.pitch,-PI/2,PI/2),
       speed:number(a.speed,.35,18),lamp:bool(a.lamp) },
-    observations, samples:list(w.samples,SAMPLE_LIMIT,sample),
+    observations:[], samples:[],
     alterations:deltas(w.alterations),stock:deltas(w.stock), target:w.target===null?null:location(w.target) }
+}
+
+export function unique(notes:Entry[]) {
+  const ids=new Set<string>()
+  for(const {id} of notes) {
+    if(ids.has(id)) fail()
+    ids.add(id)
+  }
+}
+
+// Live slots and imported records share field validation. Never
+// invalidate an entire existing dive when one more note is added.
+export function readSession(value:unknown,edition:number) {
+  const w=record(value),world=header(w,edition)
+  world.observations=list(w.observations,note)
+  unique(world.observations)
+  world.samples=list(w.samples,sample)
+  return world
 }
 
 export type Picture=string|Blob
@@ -82,8 +96,7 @@ export function checkImage(value:unknown) {
 
 // Imported data must be independent of the original slot. Reuse one
 // fresh key for every reference to the same image within the copy.
-export function copyWorld(value:unknown,edition:number) {
-  const world=readSession(value,edition)
+export function rekey(world:Session) {
   const copies=new Map<string,string>()
   for(const n of world.observations) if(n.photo) {
     const key=copies.get(n.photo)??identifier()
@@ -97,7 +110,7 @@ export function copyWorld(value:unknown,edition:number) {
 export function readArchive(raw:string,edition:number) {
   if(raw.length>FILE_LIMIT) fail()
   const data=record(JSON.parse(raw))
-  const {world,copies}=copyWorld(data.world,edition)
+  const {world,copies}=rekey(readSession(data.world,edition))
   const source=record(data.photos),photos:Record<string,string>={}
   for(const [id,key] of copies) photos[key]=checkImage(source[id])
   return {world,photos}

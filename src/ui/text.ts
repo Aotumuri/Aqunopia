@@ -58,6 +58,7 @@ const copy = {
   random:['ランダム','Randomize'], enter:['この海を開く','Open world'], generation:['生成バージョン','Generation'],
   previous:['保存した海','Saved worlds'], local:['このブラウザに自動保存します。','Changes save automatically in this browser.'],
   export:['ファイルに書き出す','Export save'], import:['ファイルから読み込む','Import save'],
+  largeImport:['海図と観測記録が非常に大きく、読み込むとメモリを大量に使います。続けますか？','This chart and journal require a lot of memory. Continue importing?'],
   importHelp:['別の保存枠として読み込みます。','Imports open in a new slot.'],
   shareSeed:['シードを共有','Share seed'], sharePoint:['地点を共有','Share position'],
   pasteLink:['共有リンク・観測記録を開く','Open a shared link or observation'], useLink:['この海へ','Explore this world'],

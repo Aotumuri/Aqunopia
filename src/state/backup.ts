@@ -1,7 +1,8 @@
-import { FILE_LIMIT, NOTE_LIMIT, SAMPLE_LIMIT, checkImage, copyWorld, readArchive } from './validate.ts'
+import { FILE_LIMIT, checkImage, header, note, readArchive, readSession, rekey, sample, unique } from './validate.ts'
 import type { Session } from './session.ts'
 
 type Photos=(id:string)=>Promise<string>
+const noteWidth=64, readingWidth=8192
 const start='{"world":'
 const notes='"observations":['
 const readings='],"samples":['
@@ -22,10 +23,9 @@ function pages(values:unknown[],width:number) {
 export async function backup(source:Session,photo:Photos) {
   // Freeze all mutable fields before the first read from IndexedDB.
   const {observations,samples,...session}=source
-  if(observations.length>NOTE_LIMIT || samples.length>SAMPLE_LIMIT) invalid()
   const head=JSON.stringify(session).slice(0,-1)
-  const parts:BlobPart[]=[start,'\n',head,',\n',notes,'\n',...pages(observations,64),
-    readings,'\n',...pages(samples,8192),pictures,'\n']
+  const parts:BlobPart[]=[start,'\n',head,',\n',notes,'\n',...pages(observations,noteWidth),
+    readings,'\n',...pages(samples,readingWidth),pictures,'\n']
   const ids=new Set<string>()
   for(const n of observations) if(n.photo) ids.add(n.photo)
   let separator=''
@@ -71,23 +71,26 @@ function strip(line:string,first:boolean) {
 
 type Next=()=>Promise<string>
 
-async function collect(next:Next,stop:string,limit:number) {
-  const values:unknown[]=[]
+// Parse, validate and append one writer page at a time. In particular
+// never build a second complete array of raw chart readings.
+async function collect<T>(next:Next,stop:string,width:number,values:T[],parse:(v:unknown)=>T) {
   for(let line=await next();line!==stop;line=await next()) {
     const batch=JSON.parse('['+strip(line,!values.length)+']')
-    if(!Array.isArray(batch) || !batch.length || batch.length>8192 || values.length+batch.length>limit) invalid()
-    for(const item of batch) values.push(item)
+    if(!Array.isArray(batch) || !batch.length || batch.length>width) invalid()
+    for(const item of batch) values.push(parse(item))
   }
-  return values
 }
 
-async function pageWorld(next:Next) {
+async function pageWorld(next:Next,edition:number) {
   if(await next()!==start) invalid()
-  const header=await next()
-  if(!header.startsWith('{') || !header.endsWith(',') || await next()!==notes) invalid()
-  const world=JSON.parse(header.slice(0,-1)+'}')
-  world.observations=await collect(next,readings,NOTE_LIMIT)
-  world.samples=await collect(next,pictures,SAMPLE_LIMIT)
+  const top=await next()
+  if(!top.startsWith('{') || !top.endsWith(',') || await next()!==notes) invalid()
+  const raw=JSON.parse(top.slice(0,-1)+'}')
+  if(Object.hasOwn(raw,'observations') || Object.hasOwn(raw,'samples')) invalid()
+  const world=header(raw,edition)
+  await collect(next,readings,noteWidth,world.observations,note)
+  unique(world.observations)
+  await collect(next,pictures,readingWidth,world.samples,sample)
   return world
 }
 
@@ -99,15 +102,27 @@ function oldWorld(header:string) {
 // Only the exact two exporter layouts get the paged path. Blob-backed
 // photos let IndexedDB commit the import atomically without retaining
 // a whole album of decoded strings in JavaScript.
-export async function readPages(blob:Blob,edition:number,legacy=false) {
+export async function readPages(blob:Blob,edition:number,legacy=false,large?:()=>boolean) {
   const input=fields(blob,legacy)
   const next=async()=>{
     const {value,done}=await input.next()
     if(done) invalid()
     return value
   }
-  const source=legacy?oldWorld(await next()):await pageWorld(next)
-  const {world,copies}=copyWorld(source,edition)
+  // Keep the compact-reader threshold as a warning for unusually
+  // large decoded metadata. Photo bytes stay blob-backed throughout.
+  let remaining=FILE_LIMIT
+  const metadata=async()=>{
+    const line=await next()
+    remaining-=line.length
+    if(remaining<0) {
+      if(!large?.()) throw new Error('large')
+      remaining=Infinity
+    }
+    return line
+  }
+  const source=legacy?readSession(oldWorld(await next()),edition):await pageWorld(metadata,edition)
+  const {world,copies}=rekey(source)
   const photos:Record<string,Blob>={}
   let first=true
   while(copies.size) {
@@ -127,9 +142,9 @@ export async function readPages(blob:Blob,edition:number,legacy=false) {
   return {world,photos}
 }
 
-export async function importFile(blob:Blob,edition:number) {
+export async function importFile(blob:Blob,edition:number,large?:()=>boolean) {
   const prefix=await blob.slice(0,start.length+1).text()
-  if(prefix===start+'\n') return readPages(blob,edition)
+  if(prefix===start+'\n') return readPages(blob,edition,false,large)
   if(blob.size<=FILE_LIMIT) return readArchive(await blob.text(),edition)
-  return readPages(blob,edition,prefix===start+'{')
+  return readPages(blob,edition,prefix===start+'{',large)
 }
