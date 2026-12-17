@@ -7,7 +7,7 @@ export const Mat = {
   wing: 8, mantle: 9, porcelain: 10, metal: 11, patina: 12, pearl: 13,
   glass: 14, fabric: 15, plankton: 16, reed: 17, fluke: 18, pack: 19, grass: 20, carbonate: 21, grit: 22,
   plume: 23, fragment: 24, valve: 25, rim: 26,
-  folds: 27, whorl: 28, nodule: 29, silt: 30,
+  folds: 27, whorl: 28, nodule: 29, silt: 30, crust: 31,
 } as const
 
 export interface Geometry {

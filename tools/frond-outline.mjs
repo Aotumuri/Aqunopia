@@ -9,8 +9,20 @@ const materials={62:['m06','m07','m08'],72:['m06','m07'],82:['m06','m07'],
 export function frondOutline(id,bytes) {
   const expected=materials[id]
   if(!expected) return
+  return streams(bytes,expected,id===62?.5:1)
+}
+
+export function bedOutline(bytes) {
   const end=20+bytes.readUInt32LE(12),g=JSON.parse(bytes.subarray(20,end))
-  const scale=id===62?.5:1
+  const scale=g.nodes[0].scale[0]
+  assert(scale===.5 || scale===.75)
+  const parts=streams(bytes,['m77'],scale)
+  assert.equal(parts[0].length,6)
+  return {scale,parts}
+}
+
+function streams(bytes,expected,scale) {
+  const end=20+bytes.readUInt32LE(12),g=JSON.parse(bytes.subarray(20,end))
   assert.deepEqual(g.nodes,[{mesh:0,name:'g01',scale:[scale,scale,scale]}])
   const parts=g.meshes[0].primitives
   assert.deepEqual(parts.map(p=>g.materials[p.material].name),expected)

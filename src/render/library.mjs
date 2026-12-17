@@ -16,7 +16,8 @@ import { layeredPlant } from './branching.mjs'
 import { recruit } from './recruit.mjs'
 import { plate } from './plates.mjs'
 import { expose } from './precursor.mjs'
-import { FrondPack } from './frond-pack.mjs'
+import { MeshPack } from './mesh-pack.mjs'
+import { CrustPack } from './crust-pack.mjs'
 import { outlined, stand } from './young.mjs'
 import { Colonies } from './colonies.mjs'
 
@@ -154,7 +155,8 @@ export class Library {
 
   constructor(uniforms) {
     this.uniforms=uniforms
-    this.outlines=new FrondPack(urls.outlines,read,this)
+    this.outlines=new MeshPack(urls.outlines,read,this)
+    this.crust=new CrustPack(urls.crust,read,this)
     this.ice=new IceCover(uniforms,this)
     this.volume=new Volume(uniforms,this)
     this.surfaces=new Surfaces(uniforms,urls.surfaces,read,this)

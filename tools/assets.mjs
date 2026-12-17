@@ -2,7 +2,7 @@ import { cortex, sharedFamilies } from './tissue.mjs'
 import { cleanPng } from './png.mjs'
 import assert from 'node:assert/strict'
 import { separateMaps, digest } from './shared.mjs'
-import { frondOutline, bundleOutlines } from './frond-outline.mjs'
+import { bedOutline, frondOutline, bundleOutlines } from './frond-outline.mjs'
 import { lstat, readFile, realpath } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -142,6 +142,7 @@ async function checked({source,sha256}) {
 export async function resources({additional=[],images=[],maps=[],web=false}={}) {
   const files={},urls={},outlines={},store=new Map()
   const sources=[...maps,...cortex]
+  const crust={},scales={}
   function include(base,extension,data) {
     const name='assets/'+base+(web?extension:'.js')
     assert(!Object.hasOwn(files,name),'Duplicate asset')
@@ -150,9 +151,17 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
   }
   for(const asset of [...approved,...additional]) {
     const {id}=asset
-    assert(Number.isSafeInteger(id) && id>0 && !Object.hasOwn(urls,id),'Duplicate asset')
+    assert(Number.isSafeInteger(id) && id>0 && !Object.hasOwn(urls,id) && !Object.hasOwn(crust,id),'Duplicate asset')
     let data=await checked(asset)
     validateGlb(data)
+    // All three levels of a coating share one instanced shader.
+    // Keep one compressed copy without per-model container headers.
+    if(id>=4170 && id<=4202 && id%10<3) {
+      const {scale,parts}=bedOutline(data)
+      scales[id]=scale
+      crust[id]=parts
+      continue
+    }
     const shape=frondOutline(id,data)
     if(shape) outlines[id-2]=shape
     if(asset.share) {
@@ -200,5 +209,8 @@ export async function resources({additional=[],images=[],maps=[],web=false}={}) 
   }
   const {layout,content}=bundleOutlines(outlines)
   urls.outlines={layout,url:include('k0','.bin',content)}
+  assert.equal(Object.keys(crust).length,12,'Incomplete reef geometry')
+  const beds=bundleOutlines(crust)
+  urls.crust={layout:beds.layout,scales,url:include('k1','.bin',beds.content)}
   return {files,urls}
 }

@@ -931,3 +931,8 @@ and [colony record](https://api.datacite.org/dois/10.17630/b0086b3f-fec9-4765-9a
 were checked against [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en).
 Neither model collection was obtained, modified or used. No third-party
 meshes, survey data or images from these sources enter the product.
+
+The four low banks in `art/reefstone.py` and their baked vertex colours
+are original work. Blender fuses the shapes and reduces them from the
+same masters. The exposed layers share the ground maps credited above.
+No external coral models or additional texture sources are used.

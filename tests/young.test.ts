@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { digest } from '../tools/shared.mjs'
 import { frondOutline, bundleOutlines } from '../tools/frond-outline.mjs'
-import { load, young, FrondPack } from '../tools/skins.mjs'
+import { load, young, MeshPack } from '../tools/skins.mjs'
 import { succession } from '../src/render/succession.mjs'
 
 test('first growth keeps every coarse vertex, bend joint, index and world transform',async()=>{
@@ -100,7 +100,7 @@ test('one optional packet serves the whole forest and rejects damaged streams',a
   const lib={pending:0,requests:0,failures:0}
   let packet=Uint8Array.from(content)
   packet[812]^=9
-  const pack=new FrondPack(source,async()=>packet.buffer,lib)
+  const pack=new MeshPack(source,async()=>packet.buffer,lib)
   const first=pack.request()
   assert.equal(pack.request(),first)
   await first

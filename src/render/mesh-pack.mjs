@@ -12,11 +12,11 @@ function split(layout,buffer) {
       return view
     })])
   }
-  if(offset!==buffer.byteLength) throw new Error('Unexpected outline size')
+  if(offset!==buffer.byteLength) throw new Error('Unexpected mesh packet size')
   return shapes
 }
 
-export class FrondPack {
+export class MeshPack {
   bytes=0
   retry=0
 
@@ -44,7 +44,7 @@ export class FrondPack {
       if(globalThis.crypto?.subtle) {
         const sum=await crypto.subtle.digest('SHA-256',buffer)
         const tag=Array.from(new Uint8Array(sum,0,8),x=>x.toString(16).padStart(2,'0')).join('')
-        if(!this.source.url.endsWith('?'+tag)) throw new Error('Unexpected outline digest')
+        if(!this.source.url.endsWith('?'+tag)) throw new Error('Unexpected mesh packet digest')
       }
       this.shapes=split(this.source.layout,buffer)
       this.bytes=buffer.byteLength
