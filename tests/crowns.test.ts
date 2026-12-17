@@ -195,3 +195,50 @@ test('the close stream retains every visible cup through a turn and a return',as
   }
   group.dispose()
 })
+
+test('whole colonies compact by parent while preserving each tier, tint and off-camera caster',async()=>{
+  const scene=new T.Scene()
+  const eye=new T.Frustum().setFromProjectionMatrix(new T.PerspectiveCamera(52,1.6,.01,16).projectionMatrix)
+  const matrix=new T.Matrix4()
+  for(const id of [20,21,22,290,291,292]) {
+    const batch=new Colonies(await load(id),()=>{},{uEye:{},uFrame:{}},true)
+    for(let i=0;i<5;i++) {
+      batch.plant(vec(0,-.55,i%2?-3-i:7),.276*i,1,[i/8,.1,.93],.125,-i/8)
+    }
+    batch.shadowCopies.push({offset:vec(0,0,-4),yaw:0,size:1})
+    assert.equal(batch.submit(scene,null,eye),5)
+    for(const {obj,copies} of batch.parts) {
+      assert(obj.userData.shadowBounds)
+      assert.equal(obj.count,2*copies)
+      for(const [j,index] of [1,3].entries()) {
+        obj.getMatrixAt(j,matrix)
+        assert.equal(matrix.elements[14],-3-index)
+        assert.equal(obj.instanceColor.getX(j),index/8)
+        assert.equal(obj.geometry.attributes.tierCut.getX(j),-index/8)
+      }
+      obj.onBeforeShadow(null,null,null,null,null,{})
+      assert.equal(obj.count,6*copies)
+      obj.onAfterShadow()
+      assert.equal(obj.count,2*copies)
+    }
+    batch.dispose()
+  }
+})
+
+test('a fan tip can swing across a clipping plane even when its resting branch is outside',()=>{
+  const scene=new T.Scene(),root=new T.Group()
+  const branch=new T.Mesh(new T.BoxGeometry(.016,1,.016))
+  branch.geometry.translate(0,.5,0)
+  branch.material.name='m56'
+  root.add(branch)
+  const batch=new Colonies(root,()=>{},{uEye:{},uFrame:{}},true)
+  const view={planes:[new T.Plane(new T.Vector3(0,0,-1),0)]}
+  batch.plant(vec(0,0,.25),0,1,[1,1,1])
+  batch.plant(vec(0,0,.082),0,1,[1,1,1])
+  batch.submit(scene,null,view)
+  const {obj}=batch.parts[0]
+  assert.equal(obj.count,1)
+  assert.equal(obj.instanceMatrix.array[14],Math.fround(.082))
+  assert.equal(obj.userData.casters,2)
+  batch.dispose()
+})

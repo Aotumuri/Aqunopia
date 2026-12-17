@@ -43,6 +43,37 @@ test('the paired stream survives resize, clipping and shadow-only copies',()=>{
   assert.equal(bytes,0)
 })
 
+test('the lens and arrival cuts follow a clipped skeleton without hiding a flexible fallback',()=>{
+  const {library,resident}=fixture()
+  const scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(64,1,.1,40)
+  const eye=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  library.populations=new Map()
+  for(const [id,kind] of [[10,'layered'],[11,'flow'],[12,'local']] as const) {
+    resident(id)
+    const rec=library.records.get(id)
+    rec.kind=kind
+    rec.layered=kind==='layered'
+    rec.sway=kind==='local'
+    rec.assets.root=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
+    const group=library.group(rec,kind!=='layered')
+    group.plant(vec(12,0,-3),0,1,[1,1,1],0,.25,.75)
+    group.plant(vec(0,0,-3),0,1,[.25,1,1],0,-.5,-.375)
+  }
+  library.populate(scene,eye)
+  for(const {group,id} of library.records.values()) {
+    const [{obj}]=group.parts
+    assert.equal(obj.count,id===10?1:2)
+    assert.equal(obj.userData.casters,2)
+    if(id===10) {
+      assert.equal(obj.geometry.attributes.tierCut.getX(0),-.5)
+      assert.equal(obj.geometry.attributes.tierCut.getY(0),-.375)
+      assert.equal(obj.instanceColor.getX(0),.25)
+    }
+    group.dispose()
+  }
+})
+
 function fixture() {
   const library=Object.create(Library.prototype)
   library.frame=1

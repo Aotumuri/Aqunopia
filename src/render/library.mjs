@@ -415,7 +415,10 @@ export class Library {
     for(const rec of this.records.values()) {
       if(!rec.group) continue
       const depth=rec.group.arriving?this.depth.get(rec.layered):null
-      const n=rec.group.submit(scene,rec.soft?null:frustum,frustum,depth)
+      // Lens and arrival masks only trim fragments. A stationary
+      // paired skeleton can use the same test as rigid construction.
+      const rigid=!rec.soft || rec.paired && rec.kind!=='flow' && !rec.sway
+      const n=rec.group.submit(scene,rigid?frustum:null,frustum,depth)
       if(!n) continue
       if(rec.group.detail.length) this.finish(rec.detailId,rec.assets,rec.group.parts)
       this.populations.set(rec.id,n)

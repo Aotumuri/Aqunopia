@@ -6,7 +6,7 @@ import { dissolve } from './dissolve.mjs'
 import { radials } from './radials.mjs'
 import { RadialBeds } from './beds.mjs'
 import { flexible } from './fronds.mjs'
-import { collect,featherBounds,repeat } from './rosettes.mjs'
+import { collect,fanBounds,featherBounds,repeat } from './rosettes.mjs'
 
 // The instance buffers have a different lifetime from the imported GLB.
 // The owning library disposes geometry, maps and materials only once.
@@ -53,7 +53,7 @@ export class Colonies {
     this.depth=new Map()
     for(const part of this.parts){
       const {source,layout}=part
-      if(sway) part.shadowBounds=featherBounds(part)
+      if(sway) part.shadowBounds=featherBounds(part)??fanBounds(part)
       this.stride+=(layered?84:paired?80:76)+(layout?.length??0)*4
       const m=source.material
       if(prepared.has(m)) continue
@@ -159,8 +159,11 @@ export class Colonies {
     // During the short arrival, the light sees the same complementary
     // coverage as the camera. Restore reusable rigid depth afterwards.
     for(const part of this.parts) {
-      const {obj}=part
-      obj.count=part.visible=part.copies*visibleFirst(obj,part.layout?null:frustum,this.visible,this.detail)
+      const {obj,shadowBounds}=part
+      // Repeated sites move in their parent frame. Compact whole
+      // runs only when a bound includes the full animated colony.
+      const eye=shadowBounds?view:part.layout?null:frustum
+      obj.count=part.visible=part.copies*visibleFirst(obj,eye,this.visible,this.detail,shadowBounds)
       const casts=this.casts && !obj.layers.isEnabled(paneLayer)
       if(!obj.count && !casts) continue
       obj.customDepthMaterial=arrival??this.depth.get(obj.material)

@@ -92,3 +92,29 @@ export function featherBounds({source,layout}) {
   return new T.Box3(new T.Vector3(-side,low-lift,-drift),
     new T.Vector3(side,h+lift,drift)).expandByScalar(.004)
 }
+
+// A fan bends only across its plane by h² times two waves of
+// amplitude .061 and .028. Bound an open crown in any orientation,
+// then bend the whole branch, including the highest moving tip.
+export function fanBounds({source,layout}) {
+  const m=source.material.name
+  if(!/^m5[4-6]$/.test(m) && m!=='m71') return
+  const g=source.geometry
+  if(!g.boundingBox) g.computeBoundingBox()
+  const bounds=g.boundingBox.clone()
+  if(layout) {
+    const p=new T.Vector3()
+    let scale=0
+    const radius=p.copy(bounds.min).negate().max(bounds.max).length()
+    bounds.makeEmpty()
+    for(let i=0;i<layout.length;i+=8) {
+      bounds.expandByPoint(p.fromArray(layout,i))
+      scale=Math.max(scale,layout[i+3])
+    }
+    bounds.expandByScalar(1.079*radius*scale)
+  }
+  const drift=.09*Math.max(0,bounds.max.y)**2
+  bounds.min.z-=drift
+  bounds.max.z+=drift
+  return bounds.expandByScalar(.0002)
+}
