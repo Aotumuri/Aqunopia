@@ -957,3 +957,14 @@ builds the geometry in `art/labyrinth.py`. The top detail uses
 full-chroma JPEGs from `art/maps.mjs` and the lower tiers retain
 their smaller PNGs. The same field supplies the packed previews.
 See the Blender, NumPy and libjpeg-turbo entries above.
+
+### Branching tables, 17 December 2026
+
+For growth and colour, see [Dai and Horng, Scleractinia Fauna of
+Taiwan I, p. 62](https://www.vliz.be/imisdocs/publications/ocrd/245731.pdf#page=64)
+and the [Acropora hyacinthus account](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/acropora-hyacinthus/?version=0.01)
+in Corals of the World. For the scale and spacing of the skeleton
+see [Nur-Addawiah et al., figure 5D–F](https://journal.nsm.or.th/sites/default/files/2025-12/THNHMJ%2019%282%29-01.pdf#page=11),
+copyright National Science Museum Thailand, 2025. Read and compared
+for anatomy only. Treat all images and text as rights reserved.
+No source image, model or texture is included in the artwork or distributed.
