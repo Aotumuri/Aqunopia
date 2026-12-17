@@ -6,6 +6,7 @@ import { exponent, spotVisibility } from './penumbra.ts'
 import { inspection, point } from './inspection.mjs'
 import { sulfide } from './sulfide.mjs'
 import { limestone } from './limestone.mjs'
+import { preview as previewMantle } from './mantle.mjs'
 import { meander } from './meander.mjs'
 import { rind } from './rind.mjs'
 import { fixtures } from './fixtures.mjs'
@@ -175,6 +176,7 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
   if(m.name==='m08' || ledge || carbonate || chimney) soft=false
   if(carbonate || chimney) m.side=T.FrontSide
   const pen=soft && (m.name==='m59' || m.name==='m60')
+  const mantle=soft && m.name==='m85'
   const folds=soft && m.name==='m84'
   const polyp=soft && m.name==='m71'
   const fan=soft && /^m5[4-6]$/.test(m.name)
@@ -243,6 +245,7 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
     if((swimming || preview) && this===m) linkedSkin(m,shader.uniforms)
     fixtures(shader,solid)
     if(folds) meander(shader)
+    if(mantle) previewMantle(shader)
     if(polyp) shader.fragmentShader='varying vec4 vCalyx;\n'+shader.fragmentShader
     if(carbonate) limestone(shader)
     else if(chimney) sulfide(shader)
@@ -270,7 +273,7 @@ export function immerse(m,u,soft=false,swimming=false,preview=false) {
         'float waterLength; gl_FragColor.rgb = underWater(gl_FragColor.rgb,-vViewPosition,'+(hide || eye || (swimming && m.name==='m01')?'opacity':'1.')+',waterLength);'+
         '\n#ifdef OPAQUE\ngl_FragColor.a=waterLength;\n#endif\n')
   }
-  m.customProgramCacheKey=()=>chimney?'sulfide01':carbonate?'carbonate01':ledge?'rind01':reef?'reef-'+(m.name==='m73'?'m72':m.name):tail?'filament01':disc?'ray01':mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':folds?'mantle01':polyp?'polyp01':fan?'fan01':soft?'tissue01':'ocean01'
+  m.customProgramCacheKey=()=>chimney?'sulfide01':carbonate?'carbonate01':ledge?'rind01':reef?'reef-'+(m.name==='m73'?'m72':m.name):tail?'filament01':disc?'ray01':mirror?'silver01':ice?'glacial-'+m.name:solid?'deposits-'+m.name:lens?'diffuseLens':guided?'channel':gel?'gel-'+m.name:hide?'skin-'+m.name:eye?'cornea01':swimming && m.name==='m01'?'rim01':fin?'fin01':swimming?'cavity01':leaf?'blade-'+m.name:pen?'feather01':mantle?'mantlePreview':folds?'mantle01':polyp?'polyp01':fan?'fan01':soft?'tissue01':'ocean01'
 }
 
 // Angular incident radiance. The surface has bright narrow openings, the

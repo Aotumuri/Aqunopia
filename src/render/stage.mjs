@@ -47,12 +47,12 @@ function crownTexture() {
   // The temporary crown and its resident sculpture share the same
   // pattern. Retain one small monochrome map across all three batches.
   const packed=atob(folds)
-  const sample=i=>((packed.charCodeAt(i>>2)>>(2*(i&3)))&3)*85
+  const sample=i=>((packed.charCodeAt(i>>3)>>(i&7))&1)*255
   // Filter the quantised steps once. The pole and seam are sampled
   // inside the border. Keep a guard ring for coarse mip levels.
   const field=Uint8Array.from({length:side*side},(_,i)=>{
     if(i<side || i>=side*(side-1) || !((i+1)%side) || !(i%side)) return sample(i)
-    return .68*sample(i)+.08*(sample(i-1)+sample(i+1)+sample(i-side)+sample(i+side))
+    return .37*sample(i)+.1575*(sample(i-1)+sample(i+1)+sample(i-side)+sample(i+side))
   })
   const brain=new T.DataTexture(field,side,side,T.RedFormat)
   brain.generateMipmaps=true
@@ -122,9 +122,10 @@ export class Stage {
     }),true)
     this.shadows=new Shadows(r,shader,u)
     const brain=this.brain=crownTexture()
+    u.uCrown={value:brain}
     this.crownBytes=Math.ceil(side*side*4/3)
     this.material=[false,true,true].map((value,i)=>{
-      const mat=shader(surfaceVS,surfaceFS,{...u,...this.shadows.values,uCrown:{value:brain},uInstanced:{value}},{side:T.DoubleSide})
+      const mat=shader(surfaceVS,surfaceFS,{...u,...this.shadows.values,uInstanced:{value}},{side:T.DoubleSide})
       if(i===2) mat.defines={SCHOOL:1}
       mat.onBeforeRender=this.shadows.bind
       return mat

@@ -950,3 +950,10 @@ and the [Colpophyllia account in Corals of the World](https://www.coralsofthewor
 Observation and reading only. Treat the sources as rights reserved.
 No photographs, textures, scans or text from these sources are part
 of the assets or redistributed with the project.
+
+All four colony surfaces are original. The spherical field in
+`art/meanders.py` controls wall orientation and branching. Blender
+builds the geometry in `art/labyrinth.py`. The top detail uses
+full-chroma JPEGs from `art/maps.mjs` and the lower tiers retain
+their smaller PNGs. The same field supplies the packed previews.
+See the Blender, NumPy and libjpeg-turbo entries above.

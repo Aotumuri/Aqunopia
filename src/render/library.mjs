@@ -14,6 +14,7 @@ import { IceCover } from './pack.mjs'
 import { Finder, hasFronds } from './finder.mjs'
 import { layeredPlant } from './branching.mjs'
 import { recruit } from './recruit.mjs'
+import { mantle } from './mantle.mjs'
 import { plate } from './plates.mjs'
 import { expose } from './precursor.mjs'
 import { MeshPack } from './mesh-pack.mjs'
@@ -305,6 +306,15 @@ export class Library {
 
   bush(id,lens,offset,yaw,size,tint,pitch,hidden=false) {
     return layeredPlant(this,recruit,id,lens,offset,yaw,size,tint,pitch,hidden)
+  }
+
+  mantle(id,lens,offset,yaw,size,tint,pitch) {
+    const submitted=layeredPlant(this,mantle,id,lens,offset,yaw,size,tint,pitch)
+    // At the nearest tier the far shadow is already in flight. Prime
+    // the intermediate surface, so retreat does not briefly exchange
+    // the finished crest for a pending model at the first overlap.
+    if(id%10===0 && !lens) this.request(id+1,'layered',true)
+    return submitted
   }
 
   plate(id,lens,offset,yaw,size,tint,pitch) {

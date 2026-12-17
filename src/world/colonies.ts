@@ -32,6 +32,7 @@ const proxies:Readonly<Record<string,string>>={
 const shelves:Readonly<Record<string,string>>={
   indigo:'duskPlate',peony:'rosePlate',gold:'ochrePlate',
 }
+const massive=[50,4210,4220,4230]
 const foliose=(id:number)=>id===40 || id===4130
 
 export function smallGrowth(item:Instance):Instance {
@@ -71,7 +72,7 @@ export function rooted(plant:Plant) {
 function family(model:string,phase:number) {
   // Use the existing random phase. The survey stream and neighbouring
   // candidates do not depend on how many variants are available.
-  if(model==='lobe') return [50,4210,4220,4230][Math.floor(24*phase/Math.PI)&3]
+  if(model==='lobe') return massive[Math.floor(24*phase/Math.PI)&3]
   if(model==='sponge' && ((phase>1.71 && phase<3.59) || phase>5.48)) return 210
   const base=morphs[model]?.[0]
   if(base===40 && Math.cos(phase*2+.72)>.5) return 4130
@@ -135,9 +136,9 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
     // Mute large hue shifts under green light, retaining individual
     // pigmentation along with the shelf's common exposure.
     const tint=[tone*(1+.132*Math.sin(1.91*phase)),tone*(1+.146*Math.sin(phase)),tone*(1+.175*Math.cos(phase))]
-    const id=base+(pixels>301?0:pixels>104?1:2)
-    const cut=id===base?(pixels-301)/56:id===base+1?(pixels-104)/26:0
-    return r.assets.budding(id,cut>=1?0:cut,offset,yaw,extent,tint,false,plant.pitch)
+    const id=base+(pixels>242?0:pixels>76?1:2)
+    const cut=id===base?(pixels-242)/100:id===base+1?(pixels-76)/34:0
+    return r.assets.mantle(id,cut>=1?0:cut,offset,yaw,extent,tint,plant.pitch)
   }
   if(cool && distanceSq<256*size*size) r.burrow(offset,2.61*extent)
   if(foliose(base)) {

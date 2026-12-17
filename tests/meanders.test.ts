@@ -21,16 +21,16 @@ test('the same phase selects preview, solid and both visible detail bands at any
     assert.equal(boundary(plant)?.planes,profiles[key].planes)
     const seen:number[][]=[]
     const renderer={eye:vec(),visible:()=>true,sy:.5,canvas:{height:1000},
-      assets:{budding(id:number,cut:number,where:typeof p,yaw:number,size:number,tint:number[],sway:boolean,pitch:number){
+      assets:{mantle(id:number,cut:number,where:typeof p,yaw:number,size:number,tint:number[],pitch:number){
         assert.deepEqual(where,p)
         assert.equal(pitch,plant.pitch)
         assert.equal(yaw,plant.yaw)
         assert.equal(size,plant.size)
-        assert(!sway && tint.every(v=>v>0))
+        assert(tint.every(v=>v>0))
         seen.push([id,Math.round(100*cut)])
         return true
       }}} as unknown as Parameters<typeof colony>[0]
-    for(const px of [419,329,182,117,57,24]) {
+    for(const px of [419,292,182,93,57,24]) {
       assert.equal(colony(renderer,plant,1,(1000*plant.size/px)**2),px>24)
     }
     assert.deepEqual(seen,[[base,0],[base,50],[base+1,0],[base+1,50],[base+2,0]])
@@ -39,14 +39,14 @@ test('the same phase selects preview, solid and both visible detail bands at any
 
 test('four low-pass previews correspond to four original near bakes',()=>{
   const field=Buffer.from(folds,'base64')
-  assert.equal(field.length,side*side/4)
+  assert.equal(field.length,side*side/8)
   const patches=new Set<string>()
   const coatings=new Set<string>()
   for(const [i,id] of bases.entries()) {
-    const start=Math.floor(i/2)*side*side/8+(i%2)*side/8
+    const start=Math.floor(i/2)*side*side/16+(i%2)*side/16
     patches.add(Buffer.concat(Array.from({length:side/2},(_,row)=>{
-      const k=start+row*side/4
-      return field.subarray(k,k+side/8)
+      const k=start+row*side/8
+      return field.subarray(k,k+side/16)
     })).toString('base64'))
     let last=Infinity
     for(let lod=0;lod<3;lod++) {

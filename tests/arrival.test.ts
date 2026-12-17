@@ -17,7 +17,8 @@ const hooks=registerHooks({
   },
 })
 const T=await import('three')
-const urls=Object.fromEntries([40,4130,220,4120,4060,4070,4080,4090,4100,4110,4140,4150,4160].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
+const massive=[50,4210,4220,4230]
+const urls=Object.fromEntries([...massive,40,4130,220,4120,4060,4070,4080,4090,4100,4110,4140,4150,4160].flatMap(k=>[k,k+1,k+2].map(i=>[i,'sample'])))
 Reflect.set(globalThis,'MODEL_JSON',JSON.stringify(urls))
 const { Library }=await import('../src/render/library.mjs')
 Reflect.deleteProperty(globalThis,'MODEL_JSON')
@@ -29,7 +30,7 @@ function stone(base:number,pitch=0) {
   function frame(time:number,id=base,cut=0) {
     lib.begin(time)
     const branch=base===220 || base===4120
-    const method=branch?'bush':base===40 || base===4130?'plate':'outcrop'
+    const method=massive.includes(base)?'mantle':branch?'bush':base===40 || base===4130?'plate':'outcrop'
     assert(lib[method](id,cut,vec(0,0,-4),.35,1,[1,1,1],pitch))
     return [...lib.records.values()].filter(r=>r.group?.count).map(r=>{
       const g=r.group.parts[0].obj.geometry
@@ -39,7 +40,7 @@ function stone(base:number,pitch=0) {
   const arrive=(id:number)=>{
     const model=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
     const rec=lib.local(id,model)
-    rec.layered=[40,4130,220,4120].includes(base)
+    rec.layered=[...massive,40,4130,220,4120].includes(base)
     rec.kind=rec.layered?'layered':'budding'
   }
   return {lib,frame,arrive}
@@ -172,7 +173,7 @@ test('the lamp and sun follow the same arrival while the cheap caster is residen
 })
 
 test('inclined branches, shelves and their previews use identical local axes',()=>{
-  for(const base of [40,4130,220,4120,4090,4100,4110]) {
+  for(const base of [...massive,40,4130,220,4120,4090,4100,4110]) {
     const pitch=base===4100?.252:-.324
     const {lib,frame,arrive}=stone(base,pitch)
     const expected=new T.Matrix4().makeRotationY(.35).multiply(new T.Matrix4().makeRotationX(pitch))
@@ -257,7 +258,7 @@ test('temporary plates have complete indices and normals at each stage of arriva
 })
 
 test('distance and arrival coverage stay independent as each coral resolves',()=>{
-  for(const base of [40,4130,220,4120]) {
+  for(const base of [...massive,40,4130,220,4120]) {
     const {lib,frame,arrive}=stone(base,.733)
     const pair=(id:number)=>{
       const g=lib.records.get(base+id).group
@@ -367,4 +368,41 @@ test('load only the shared stone pair on approach to the deep bed',()=>{
   assert.deepEqual(requests(.1,16,5),['sediment','shore'])
   assert.deepEqual(requests(.37,16,5),['sediment','shore'])
   lib.reset()
+})
+
+test('a near mantle prepares the middle surface while borrowing the atlas from its stage',()=>{
+  for(const [i,base] of massive.entries()) {
+    const {lib,frame,arrive}=stone(base)
+    frame(0)
+    const prepared=lib.records.get(base+1)
+    assert(prepared?.layered && !lib.records.has(base+4))
+    const g=lib.records.get(base+3).assets.root.geometry
+    const {position:p,uv,normal}=g.attributes
+    assert.equal(uv.count,p.count)
+    assert.equal(normal.count,p.count)
+    assert.equal(lib.textureBytes,0)
+    assert.equal(new Set(g.index.array).size,p.count)
+    for(let j=0;j<p.count;j++) {
+      assert.equal(Math.floor(2*uv.getX(j)),i%2)
+      assert.equal(Math.floor(2*uv.getY(j)),Math.floor(i/2))
+    }
+    for(const id of [base,base+1,base+2]) arrive(id)
+    frame(.01)
+    frame(.35,base,.535)
+    frame(.38,base+1)
+    assert(!lib.records.has(base+4))
+    assert(!lib.records.has(base+3))
+    lib.reset()
+    assert.equal(lib.meshBytes,0)
+    assert.equal(lib.textureBytes,0)
+  }
+})
+
+test('small distant colonies do not request either finer tier',()=>{
+  for(const base of massive) {
+    const {lib,frame}=stone(base)
+    frame(1,base+2)
+    assert.deepEqual([...lib.records.keys()].sort(),[base+2,base+5].sort())
+    lib.reset()
+  }
 })

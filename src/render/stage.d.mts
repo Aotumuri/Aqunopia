@@ -50,6 +50,7 @@ export class Stage {
     releaseProxy(id:number): void
     instance(id:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],kind?:'rigid'|'tissue'|'flow',pitch?:number,shadowOnly?:boolean): boolean
     bush(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch:number,hidden?:boolean):boolean
+    mantle(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch:number):boolean
     plate(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch:number):boolean
     outcrop(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],pitch?:number):boolean
     budding(id:number,cut:number,offset:Vec,yaw:number,scale:number,tint:readonly number[],sway?:boolean,pitch?:number):boolean

@@ -192,7 +192,7 @@ def make(folder,index):
 
 
 
-def distant(path,n=160):
+def distant(path,n=320):
     """Quantize four low-pass previews into one guarded single-channel atlas."""
     import base64
     import json
@@ -200,15 +200,14 @@ def distant(path,n=160):
     sheet=np.zeros((side,side),dtype=np.uint8)
     for index,(seed,degree,width,steps,_) in enumerate(WALLS):
         wave=mantle(seed,degree,width,steps)
-        full,q=polar(wave,4*n)
-        filtered=np.tanh(1.28*full).reshape(n,4,n,4).mean(axis=(1,3))
-        a=np.searchsorted([-.39,.03,.417],filtered)
+        full,_=polar(wave,2*n)
+        filtered=np.tanh(1.28*full).reshape(n,2,n,2).mean(axis=(1,3))
+        a=filtered>-.028
         i,j=divmod(index,2)
         sheet[i*n:i*n+n,j*n:j*n+n]=a
-    p=sheet.ravel()
-    data=p[0::4]+4*p[1::4]+16*p[2::4]+64*p[3::4]
+    data=np.packbits(sheet.ravel(),bitorder='little')
     encoded=base64.b64encode(data.tobytes()).decode('ascii')
-    lines=['// From art/labyrinth.py. Four polar field samples in each byte.',
+    lines=['// From art/labyrinth.py. Eight polar field samples in each byte.',
            'export const side='+str(side),
            'export const shells='+json.dumps(SHELLS,separators=(',',':')),
            'export const folds=']
