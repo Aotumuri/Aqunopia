@@ -6,6 +6,8 @@ export const OFFICIAL = 'Aqunopia'
 export const TILE = 32
 export const DAY = 36 * 60
 export const MAX_COORD = 2 ** 38
+// A sighting can be beyond the travel limit by the length of a look ray.
+export const SIGHT_RANGE = 52
 export type Bed = (x: number, z: number) => number
 export type Contour = (x: number, z: number, y: number) => number
 export const climates = ['lagoon','garden','forest','sands','ridge','blue','shelf','trench','ice','vents','bloom'] as const

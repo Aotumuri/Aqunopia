@@ -18,7 +18,7 @@ import { climate, current, habitat, oceanBed, seaLevel, seedKey } from '../world
 import { free, Obstacles, type WaterSpace } from '../world/solids.ts'
 import { TerrainStream } from '../render/stream.ts'
 import type { Composition, Layer } from './layer.ts'
-import { manual, Motion } from './motion.ts'
+import { confine, manual, Motion, withinWorld } from './motion.ts'
 import { Pilot } from './pilot.ts'
 import { gardenSubjects } from './garden-subjects.ts'
 import { firstSurface, Survey, viewSubject, type Subject } from './survey.ts'
@@ -87,7 +87,7 @@ export class Dive {
     const y = Math.min(this.sea.surface-.31,Math.max(pos.y,this.sea.floor(pos.x,pos.z)+.6))
     for (let i=0;i<360;i++) {
       const p = madd(vec(pos.x,y,pos.z),look(i*2.4,Math.sin(i*5.3)*PI/2),i*.093)
-      if(free(this.sea,p,.31)) return p
+      if(withinWorld(p) && free(this.sea,p,.31)) return p
     }
     throw new Error('position')
   }
@@ -117,7 +117,7 @@ export class Dive {
     if(!options.gentle) {
       const pass=skim(sea,life.animals,t,p,this.position,this.motion.velocity)
       if(pass) {
-        world.pose.p=pass.position
+        world.pose.p=confine(sea,p,pass.position)
         this.motion.velocity=pass.velocity
         this.motion.track(p,this.position,dt)
       }

@@ -27,6 +27,24 @@ export function manual(keys: Set<string>,pose: Pose,dt: number): Command {
   return { direction:scale(direction,1/Math.max(1,length(direction))), speed:Math.min(MAX,pose.speed*(faster?2.4:1)) }
 }
 
+export function withinWorld(p:Vec) {
+  return Math.abs(p.x)<=MAX_COORD && Math.abs(p.z)<=MAX_COORD
+}
+
+// Preserve a distant sighting for the chart, but steer only as far as
+// the navigable water. Re-run contact for a truncated step so that
+// projecting a deflection onto the limit cannot put the eye in a wall.
+export function destination(p:Vec) {
+  const bound=(x:number)=>clamp(x,-MAX_COORD,MAX_COORD)
+  return vec(bound(p.x),p.y,bound(p.z))
+}
+
+export function confine(space:WaterSpace,start:Vec,next:Vec) {
+  if(withinWorld(next)) return next
+  const q=sweep(space,start,sub(destination(next),start))
+  return withinWorld(q)?q:start
+}
+
 export class Motion {
   velocity = vec()
   travel = vec()
@@ -39,9 +57,7 @@ export class Motion {
     this.velocity = lerp(this.velocity,desired,ease(length(steer)>.1 ? 4.5 : 5.7,dt))
     if(length(this.velocity)>MAX) this.velocity = scale(this.velocity, MAX/length(this.velocity))
     const start = pose.p
-    const next = sweep(space,start,scale(this.velocity,dt))
-    next.x = clamp(next.x,-MAX_COORD,MAX_COORD)
-    next.z = clamp(next.z,-MAX_COORD,MAX_COORD)
+    const next = confine(space,start,sweep(space,start,scale(this.velocity,dt)))
     this.track(start,next,dt)
     pose.p = next
   }

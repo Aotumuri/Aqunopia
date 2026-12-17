@@ -1,9 +1,14 @@
 import { add, cross, dist2, dot, look, madd, scale, sub, unit, vec, type Vec } from '../core/math.ts'
+import { SIGHT_RANGE } from '../world/ocean.ts'
 import { recessed, type Support } from '../world/limestone.ts'
 import { unobstructed, type WaterSpace } from '../world/solids.ts'
 import type { Pose, Reading } from '../state/session.ts'
 
 export type Subject = { p: Vec, subject: string, size: number, support?:Support, normal?:Vec }
+
+// JSON represents both signed zeroes as 0. Match the portable value
+// before deduplication and enrollment in a visited cell.
+const tenth=(x:number)=>Math.round(x*10)/10+0
 
 const key = (x:number,y:number,z:number,kind:number) =>
   [Math.floor(x/2),Math.floor(y/2),Math.floor(z/2),kind].join('/')
@@ -31,7 +36,7 @@ export class Survey {
 
   mark(p: Vec,kind: number) {
     // Deduplicate and register visits at the precision that survives a save.
-    const x=Math.round(p.x*10)/10, y=Math.round(p.y*10)/10, z=Math.round(p.z*10)/10
+    const x=tenth(p.x), y=tenth(p.y), z=tenth(p.z)
     const k = key(x,y,z,kind)
     if(this.known.has(k)) return
     this.known.add(k)
@@ -75,7 +80,7 @@ export function viewSubject(pose: Pose,candidates: Iterable<Subject>,space: Wate
   let best = Infinity, found: Subject | undefined
   for(const item of candidates) {
     const d2 = dist2(item.p,pose.p)
-    if (d2>Math.min(52,12+item.size*18)**2 || d2<.04) continue
+    if (d2>Math.min(SIGHT_RANGE,12+item.size*18)**2 || d2<.04) continue
     // The near side of a large sample may lie entirely behind the
     // substrate. Test the visible side before shortening the ray.
     const to = sub(item.p,pose.p)

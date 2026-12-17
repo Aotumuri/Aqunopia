@@ -1,4 +1,4 @@
-import { MAX_COORD, GENERATION } from '../world/ocean.ts'
+import { MAX_COORD, GENERATION, SIGHT_RANGE } from '../world/ocean.ts'
 import { PI, vec, type Vec } from '../core/math.ts'
 import { identifier, type Entry, type Reading, type Session } from './session.ts'
 
@@ -25,9 +25,11 @@ function bool(v: unknown) {
   if (typeof v!=='boolean') fail()
   return v
 }
-export function location(value: unknown): Vec {
+// Targets, chart hits and subjects can be visible beyond the last
+// navigable metre. Keep their measured positions, including on import.
+export function location(value: unknown,limit=MAX_COORD+SIGHT_RANGE): Vec {
   const {x,y,z} = record(value)
-  return vec(number(x,-MAX_COORD,MAX_COORD),number(y,-8192,1),number(z,-MAX_COORD,MAX_COORD))
+  return vec(number(x,-limit,limit),number(y,-8192,1),number(z,-limit,limit))
 }
 function list<T>(value: unknown, parse: (item: unknown) => T) {
   if (!Array.isArray(value)) fail()
@@ -61,7 +63,7 @@ export function header(value: unknown, edition: number): Session {
   const seed = text(w.seed,96)
   if (!seed || seed.trim()!==seed || /[\x00-\x1f]/.test(seed)) fail()
   return { id:text(w.id,32,idFormat),format:1,version:GENERATION,edition,seed,time:number(w.time,0,maxTime),
-    pose:{ p:location(a.p), yaw:number(a.yaw,-1e8,1e8), pitch:number(a.pitch,-PI/2,PI/2),
+    pose:{ p:location(a.p,MAX_COORD), yaw:number(a.yaw,-1e8,1e8), pitch:number(a.pitch,-PI/2,PI/2),
       speed:number(a.speed,.35,18),lamp:bool(a.lamp) },
     observations:[], samples:[],
     alterations:deltas(w.alterations),stock:deltas(w.stock), target:w.target===null?null:location(w.target) }

@@ -7,7 +7,7 @@ import type { Command } from './motion.ts'
 import { Crossing } from './passages.ts'
 import { frontierGoal } from './frontier.ts'
 import { scenicGoal, type Column } from './scenery.ts'
-import { rotate } from './motion.ts'
+import { destination, rotate } from './motion.ts'
 import { bearing, detour, terrainBearing } from './route.ts'
 import type { Survey } from './survey.ts'
 
@@ -65,7 +65,7 @@ export class Pilot {
     const {p,yaw} = s.pose
     this.nextLook = s.time+6.3
     if (this.mode==='course'||this.mode==='revisit') {
-      this.goal = s.target ?? undefined
+      this.goal = s.target ? destination(s.target) : undefined
       return
     }
     if (this.mode==='scenic' || this.mode==='frontier') {
