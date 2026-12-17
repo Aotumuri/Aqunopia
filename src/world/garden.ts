@@ -8,7 +8,7 @@ import { crowdedSites, fringe, ledgePatch } from './understory.ts'
 import { anchorSize, forestPlant, frondLength, vigour } from './kelp.ts'
 import type { Bush } from './pocillopora.ts'
 import { ledges, settle } from './settlement.ts'
-import { boundary, rooted, scrollSlope } from './colonies.ts'
+import { boundary, rooted, shelfLean } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
 
 export interface Plant extends Instance {
@@ -68,12 +68,7 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       const h=habitat(seed,p.x,p.z,p.y)
       plant.recruits=h.reef>.29 && h.stress<.5
     }
-    const tilt=scrollSlope(plant,bed)
-    if(tilt!==undefined) {
-      plant.pitch=tilt
-      plant.foot={model:phase<2.38?'rubble':phase<4.17?'spur':'talus',
-        p:offset(p,0,.083*size,0),size:size*.827,yaw,pitch:tilt,phase,tone:tone*.596}
-    }
+    plant.pitch=shelfLean(plant,bed)
     items.push(plant)
     lo = Math.min(lo,p.y-size)
     const giant=forestPlant(plant)

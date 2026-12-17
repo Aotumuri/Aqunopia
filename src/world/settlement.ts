@@ -1,9 +1,10 @@
 import { TAU, vec } from '../core/math.ts'
 import { noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
+import { tableBearing } from './table-lean.ts'
 import { crown, stoneSeeds } from './limestone.ts'
 import { footholds } from './pocillopora.ts'
-import { boundary, outcrop, rooted } from './colonies.ts'
+import { boundary, lowScroll, outcrop, rooted } from './colonies.ts'
 import { ellipsoid, type Solid } from './solids.ts'
 import { envelope } from './envelope.ts'
 import { profiles } from './profiles.ts'
@@ -91,7 +92,7 @@ function grip(bed:Bed,near:Ledge[],x:number,z:number,base:number,high:boolean,ex
 
 function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:PlantFilter) {
   const {p:{x,y,z},size,model,phase}=source
-  const high=y>bed(x,z)+.2*size
+  const floor=bed(x,z),high=y>floor+.2*size
   const broad=model==='antler' || model==='violet' || model==='ember'
   const width=model==='fan'?.64:model==='sponge'?1.09:model==='lobe'?1.18:1.
   const base=size*width*(.95+.171*Math.sin(3.185*phase))
@@ -110,6 +111,16 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:P
   }
   // Refit the living tissue and its mineral foot to the visible stone.
   const {x:u,z:v,h:top,rim,cliff}=grip(bed,near,x,z,base,high,exclude)
+  // On bare ground the low, inclined scrolls already have a broad
+  // foot in contact with the bed. Raising that foot like the taller
+  // species exposes a column and changes their original eye clearance.
+  if(lowScroll(source) && u===x && v===z && top===floor) {
+    const foot={
+      p:vec(x,y+.083*size,z),size:size*.827,yaw:source.yaw,pitch:source.pitch,
+      phase,tone:source.tone*.596,model:phase<2.38?'rubble':phase<4.17?'spur':'talus',
+    } as const
+    return {...source,foot,tissue:source}
+  }
   const stock=Math.max(top,rim-shoulder)
   const widthAtBed=base*(cliff?.723:broad?1.362:1)
   const rise=high || top>y+.184*size ? 0 : widthAtBed*(.143+.042*Math.sin(phase*2.077)+(broad?.013:0))
@@ -117,15 +128,27 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:P
   const root=vec(u,cap-buried,v)
   const extent=Math.min(size,Math.max(.01,(-.52-root.y)/1.11))
   const pad=Math.min(widthAtBed,extent*1.68)
+  const table=!surveyed && model==='ember'
+  let {yaw,pitch}=source
+  if(table) {
+    const rocks=stones.filter(a=>(a.x-u)**2+(a.z-v)**2<(a.size*1.5+.54*size)**2)
+    const surface=rocks.length ? (x:number,z:number)=>substrate(bed,rocks,x,z) : undefined
+    const onBed=top===(u===x && v===z?floor:bed(u,v))
+    const fit=tableBearing(source,root,bed,onBed,surface)
+    yaw=fit.yaw
+    pitch=fit.pitch
+    if(fit.exposed) root.y=Math.max(root.y,Math.min(cap,-.52-extent*1.11))
+  }
   const foot={
-    p:vec(u,cap-.013*pad,v),size:pad,yaw:source.yaw+phase,pitch:0,phase,tone:source.tone,
+    p:vec(u,cap-.013*pad,v),size:pad,yaw:yaw+(pitch?0:phase),
+    pitch,phase,tone:source.tone,
     model:phase<2.38?'rubble':phase<4.17?'spur':'talus',
   } as const
   // Where the new skin runs higher, a little more of the buried
   // stem can stay inside the mineral foot without moving the crown.
   if(surveyed && top>y+.184*size && station.y<root.y)
     root.y=Math.min(root.y,Math.max(station.y,foot.p.y-.081*pad))
-  const tissue={...source,p:root,size:extent}
+  const tissue={...source,p:root,size:extent,yaw,pitch}
   return {...source,p:station,foot,tissue}
 }
 
@@ -158,6 +181,10 @@ function skirting(a:Plant,bed:Bed,near:Ledge[],pieces:Instance[],solids:Solid[],
     if(p.y>-.531-size*.296 || exclude?.(p) || substrate(bed,near,u,v)>h+.073*size) continue
     const lo=bed(u-dx,v-dz),hi=bed(u+dx,v+dz)
     if(Math.abs(hi-lo)>size*.278 || Math.abs(h-(hi+lo)*.5)>.072*size) continue
+    // The long axis can track a contour while the ground drops away
+    // across the short one. Do not suspend a flat chip on its edge.
+    const left=bed(u+dz*.55,v-dx*.55),other=bed(u-dz*.55,v+dx*.55)
+    if(Math.max(Math.abs(left-h),Math.abs(other-h))>size*.156) continue
     const tilt=Math.atan((lo-hi)/(.718*size))
     const model=shape<.33?'marl':shape<.67?'spar':'ledge'
     pieces.push({p,size,yaw:along,pitch:tilt,tone,phase,model})
@@ -190,6 +217,8 @@ function debris(source:Plant,bed:Bed,stones:Ledge[],solids:Solid[],exclude?:Plan
     const dx=Math.sin(yaw)*span*.32,dz=Math.cos(yaw)*span*.32
     if(Math.abs(y-substrate(bed,near,x+dx,z+dz))>span*.31 ||
       Math.abs(y-substrate(bed,near,x-dx,z-dz))>span*.31) continue
+    if(Math.abs(y-substrate(bed,near,x+dz*.72,z-dx*.72))>span*.178 ||
+      Math.abs(y-substrate(bed,near,x-dz*.72,z+dx*.72))>span*.178) continue
     const model=shape<.28?'gravel':shape<.737?'hash':'chip'
     const point=vec(x,y-.031*span,z)
     if(!exclude?.(point)) pieces.push({model,p:point,size:span,yaw,phase,tone,pitch:0})
@@ -225,8 +254,8 @@ export function settle(input:Garden,bed:Bed,stones:Ledge[],exclude?:PlantFilter,
     const hull=boundary(a)
     if(hull) {
       solids.push(hull)
-      const {p,model,size,yaw}=a.foot
-      solids.push(envelope(p,profiles[model],size,yaw))
+      const {p,model,size,yaw,pitch}=a.foot
+      solids.push(envelope(p,profiles[model],size,yaw,pitch))
     }
   }
   return {items,solids,lo:input.lo,hi}

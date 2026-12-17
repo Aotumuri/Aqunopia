@@ -56,17 +56,24 @@ const fields:Record<number,keyof typeof profiles>={
 }
 const expansion=(base:number,p:Vec)=>foliose(base) ? (inStand(p)?.986:1.27) : 1
 
-// The exposed part of the scroll grows toward the light, so turn its
-// axis part way to the local surface normal. Keep survey positions fixed.
-export function scrollSlope(a:Plant,bed:Bed) {
-  if(morphs[a.model]?.[0]!==40 || !inStand(a.p)) return
+// On the shaded shelf the older heel follows the local slope. The
+// crown grows part way back toward the light. Preserve its azimuth.
+export function shelfLean(a:Plant,bed:Bed) {
+  if(!rooted(a) || !inStand(a.p)) return 0
   const {p:{x,z},yaw,size}=a
   const radius=.317*size,dx=Math.sin(yaw)*radius,dz=Math.cos(yaw)*radius
-  return Math.atan((bed(x-dx,z-dz)-bed(x+dx,z+dz))/(2*radius))*.662
+  const incline=Math.atan((bed(x-dx,z-dz)-bed(x+dx,z+dz))/(2*radius))
+  return incline*(a.model==='fan'?.356:a.model==='sponge'?.488:.662)
+}
+
+export function lowScroll(plant:Plant) {
+  return morphs[plant.model]?.[0]===40 && inStand(plant.p)
 }
 
 export function rooted(plant:Plant) {
-  return !inStand(plant.p) && plant.model!=='basket' && !!morphs[plant.model]
+  // The stand changes scroll growth and exposure, never the need to
+  // fasten the underlying skeleton to a physical patch of substrate.
+  return plant.model!=='basket' && !!morphs[plant.model]
 }
 
 function family(model:string,phase:number) {
@@ -80,7 +87,7 @@ function family(model:string,phase:number) {
 }
 
 export function boundary(plant:Plant) {
-  const {model,p,size,yaw,phase}=plant.tissue??plant
+  const {model,p,size,yaw,phase,pitch}=plant.tissue??plant
   if(model==='frost') return frozenBoundary(plant)
   if(model==='pillar') return cliff(p,size,yaw,true)
   if(model==='boulder') {
@@ -91,7 +98,7 @@ export function boundary(plant:Plant) {
   if(!base || (!plant.fixed && plant.size<.74)) return
   const variation=plant.fixed?1:1.085
   const field=base===40?whorl:base===4130?plate:base===230?table:undefined
-  return envelope(p,profiles[fields[base]],size*expansion(base,p)*variation,yaw,plant.pitch,field)
+  return envelope(p,profiles[fields[base]],size*expansion(base,p)*variation,yaw,pitch,field)
 }
 
 // Soft-bottom colonies occur in deep water beyond the reef. Keep the
@@ -156,7 +163,7 @@ export function colony(r:Renderer,plant:Instance & {fixed?:boolean},scale:number
     const id=base+(coverage>start?0:coverage>61?1:2)
     const cut=id===base?(coverage-start)/span:id===base+1?(coverage-61)/10:0
     const lens=cut>=1?0:cut
-    if(fan) return r.assets.budding(id,lens,offset,yaw,extent,pigment,true)
+    if(fan) return r.assets.budding(id,lens,offset,yaw,extent,pigment,true,plant.pitch)
     return r.assets.thicket(id,lens,offset,yaw,extent,pigment,plant.pitch)
   }
   const id=base+(coverage>164?0:coverage>66?1:2)
