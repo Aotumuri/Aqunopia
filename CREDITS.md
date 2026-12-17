@@ -936,3 +936,17 @@ The four low banks in `art/reefstone.py` and their baked vertex colours
 are original work. Blender fuses the shapes and reduces them from the
 same masters. The exposed layers share the ground maps credited above.
 No external coral models or additional texture sources are used.
+
+### Living meanders, 17 December 2026
+
+Visual references for the relative scale of the colony, valleys and
+septa in [A Guide to Common Stony Corals of Florida, figures 11–14](https://ask.ifas.ufl.edu/publication/FA210/pdf#page=7).
+Credits as printed by UF/IFAS in figure order are Joseph Henry,
+Wikimedia Commons, Jan Derk and Ryan McMinds. Further anatomical
+references include the Warwick Coralpedia accounts of
+[Diploria labyrinthiformis](https://coralpedia.bio.warwick.ac.uk/en/corals/diploria_labyrinthiformis)
+and [Colpophyllia natans](https://coralpedia.bio.warwick.ac.uk/en/corals/colpophyllia_natans)
+and the [Colpophyllia account in Corals of the World](https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/colpophyllia-natans/).
+Observation and reading only. Treat the sources as rights reserved.
+No photographs, textures, scans or text from these sources are part
+of the assets or redistributed with the project.
