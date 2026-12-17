@@ -912,3 +912,22 @@ See the [NOAA usage terms](https://oceanexplorer.noaa.gov/faqs/).
 These observations informed the relative scale of clasts and exposed
 mud. Treat contributed images as rights reserved. No images, sampled
 textures or other material from these pages are distributed.
+
+### Substrate and colony scale, 17 December 2026
+
+Revisited figure 19 of the NOAA field guide above and the Smithsonian
+coral catalogue. NOAA's [Fagatele Bay coral rubble entry](https://sanctuaries.noaa.gov/pgallery/pgfagatele/habitats/habitats_12.html)
+describes the consolidation of skeletons after storms. No image was
+taken from that entry. The photograph belongs to Kip Evans. All of
+these are references only.
+
+Two further datasets were assessed for model production. Andrew Pomeroy,
+Marco Ghisalberti, Michael Peterson and Vahid Etminan Farooji (2020),
+[flow through reefs of varying cover and morphology](https://doi.org/10.5281/zenodo.4281963)
+and Garrett Fundakowski et al. (2026), [Tracking morphological development
+in stony corals, colony meshes](https://doi.org/10.17630/b0086b3f-fec9-4765-9a0f-fe9021aa79e3).
+The [flow record](https://api.datacite.org/dois/10.5281/zenodo.4281963)
+and [colony record](https://api.datacite.org/dois/10.17630/b0086b3f-fec9-4765-9a0f-fe9021aa79e3)
+were checked against [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en).
+Neither model collection was obtained, modified or used. No third-party
+meshes, survey data or images from these sources enter the product.
