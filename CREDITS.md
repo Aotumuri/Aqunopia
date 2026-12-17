@@ -862,3 +862,9 @@ and the Conservatory Heritage Society
 [illustrated history](https://www.conservatoryheritage.org/historic-conservatories-library/19-century/the-palm-house).
 Treat both as rights reserved. No text, drawings, measurements,
 photographs or models were imported.
+
+The Corning Museum of Glass copy of [Glass and Glass Manufacture,
+chapter IX](https://exhibitdb.cmog.org/opacimages/PDFs/Books/Rakow_28090_GlassandGlassManufacture_1919.pdf#page=76)
+informed the study of refractory forms. Text consulted 2026-12-17.
+Treat the digitized volume as rights reserved. No text, images, data
+or models were imported.
