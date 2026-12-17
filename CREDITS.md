@@ -889,7 +889,8 @@ Seafloor geology and mineral deposition references, 2026-12-17.
 (MARUM, University of Bremen and NOAA-Pacific Marine Environmental Laboratory)
 were consulted for silhouettes and lighting. For mineral colour and
 precipitation see the NOAA Ocean Exploration accounts from
-[Voyage to the Ridge 2022](https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-22voyage-to-the-ridge-gallery-media-ex2205-dive02-smoker/)
+[Voyage to the Ridge 2022](https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-22voyage-to-the-ridge-gallery-media-ex2205-dive02-smoker/),
+the [vent fact sheet](https://oceanexplorer.noaa.gov/wp-content/uploads/2022/10/hydrothermal-vents-fact-sheet.pdf)
 and [Marianas 2016](https://oceanexplorer.noaa.gov/multimedia/edu-themes-vents-and-volcanoes-media-multimedia-smoker/).
 See the [NOAA usage terms](https://oceanexplorer.noaa.gov/faqs/).
 Treat contributed imagery as rights reserved. See also Anthony Pivarunas
