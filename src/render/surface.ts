@@ -161,6 +161,7 @@ void main() {
     // Turn a loose clast and its sediment lip together before pitching
     // the pair down the actual slope. Normal uses the inverse transpose.
     bool lag=mat>=24 && mat<=26;
+    if(mat==0 || mat==26 || mat==30) vColor.b=0.;
     if(mat==26) {
       vMat=0;
       vUv.xy=vec2(0.,1.-smoothstep(.54,.97,cos(pose.y)));
@@ -212,7 +213,8 @@ void main() {
   // Each fine vertex sits on the exact substrate diagonal. Only the
   // thin upper layer of loose grains can rise above the firm surface.
   if(!uInstanced && mat==0 && flex.x>.5) {
-    float weight=reliefWeight(n.y,info.z,depth-p.y)*(1.-smoothstep(2.13,3.94,length(p)));
+    float weight=reliefWeight(n.y,info.z,depth-p.y)*(1.-smoothstep(2.13,3.94,length(p)))
+      *(1.-smoothstep(.35,.646,albedo.b));
     if(weight>0.) {
       p.y+=weight*grainHeight(p.xz+uEye.xz);
     }

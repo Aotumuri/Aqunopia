@@ -1,6 +1,7 @@
-import { clamp, smooth, type Color } from '../core/math.ts'
+import { clamp, smooth } from '../core/math.ts'
 import { noise } from '../core/random.ts'
 import { Mat, STRIDE, type Geometry } from '../geometry/mesh.ts'
+import { shoals } from './shoals.ts'
 import { STEP } from './ground.ts'
 import { hardGround, thermalField, TILE, type Bed } from './ocean.ts'
 
@@ -8,8 +9,6 @@ export interface Terrain extends Geometry {
   lo: number
   hi: number
 }
-
-const sand: Color = [.93,.875,.71]
 
 // A one-sample halo makes normals agree across independently produced tiles.
 // Mesh x,z are local. The vertical datum remains absolute until draw submission.
@@ -49,11 +48,12 @@ export function terrain(seed: number, bed: Bed, tx: number, tz: number, lod: num
     vertices[k+3] = dx*inv
     vertices[k+4] = inv
     vertices[k+5] = dz*inv
-    // The deep bed material uses local geology, not the observer's
-    // habitat. Reuse the two colour channels below the shallow shelf.
-    vertices[k+6] = y< -45?hardGround(seed,ox+x,oz+z):sand[0]
-    vertices[k+7] = y< -45?thermalField(seed,ox+x,oz+z,-y):sand[1]
-    vertices[k+8] = sand[2]
+    // Store the local geology in the colour channels. The third holds
+    // the shallow carbonate banks filled after the height pass.
+    if(y< -45) {
+      vertices[k+6] = hardGround(seed,ox+x,oz+z)
+      vertices[k+7] = thermalField(seed,ox+x,oz+z,-y)
+    }
     vertices[k+9] = Mat.sand
     vertices[k+10] = noise(seed+92,ox+x,oz+z,6.8)
     vertices[k+11] = smooth(.97,.54,inv)
@@ -61,6 +61,8 @@ export function terrain(seed: number, bed: Bed, tx: number, tz: number, lod: num
     vertices[k+13] = clamp(1-.36*concave,.59,1.1)
     if (i<n && j<n) quad(v, v+side, v+side+1, v+1)
   }
+
+  if(hi> -44) shoals(seed,vertices,n,step,ox,oz)
 
   // Overlap only below the surface, so different sampling densities leave no sky cracks.
   let lower = side*side

@@ -20,7 +20,7 @@ export function seat(base:Pick<Terrain,'vertices'>,x:number,z:number,span:number
   const dx=u>=v?l:r,dz=u>=v?r:l
   const pitch=Math.atan(Math.hypot(dx,dz)),yaw=Math.atan2(-dz,dx)
   const rake=smooth(.736,.971,sample(4))*(1.-smooth(.38,.89,sample(11)))
-  return {y:sample(1),pitch,yaw,rake}
+  return {y:sample(1),pitch,yaw,rake,bank:sample(8)}
 }
 
 // Uneven banks of valves and abraded carbonate. Every fragment has a
@@ -50,8 +50,10 @@ export function lag(seed:number,base:Terrain,i:number,j:number,span:number,exclu
       const v=z+d*Math.sin(orientation)+w*Math.sin(angle)
       const phase=rng()*TAU,t=rng(),r=rng()
       if(u<0 || u>=span || v<0 || v>=span) continue
-      const {y,pitch,yaw,rake}=seat(base,u,v,span)
-      if(y>-.57 || y< -36 || pitch>.782) continue
+      const {y,pitch,yaw,rake,bank}=seat(base,u,v,span)
+      // Exclude hard crust after the draws for this fragment. Loose sand
+      // does not form a raised ring around a shell on these banks.
+      if(y>-.57 || y< -36 || pitch>.782 || bank>.349) continue
       const p=vec(ox+u,y,oz+v)
       const model=t<.22?'valve':t<.39?'nacre':t<.627?'stem':'worn'
       const size=(.016+.077*r**2)*(.839+.31*(1.-Math.abs(d/length)))

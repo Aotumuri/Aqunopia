@@ -7,22 +7,30 @@ uniform float uCoast;
 vec3 rockSample(sampler2D field,vec2 p,vec2 dx,vec2 dy) {
   return textureGrad(field,p,dx,dy).rgb;
 }
-vec3 outcropGrad(vec3 q,inout vec3 n,inout float rough,float amount,vec3 dx,vec3 dy) {
-  vec3 w=n*n;
-  w*=w;
-  w/=max(.001,dot(w,vec3(1.)));
+// Take gradients from the unsplit surface. At a material boundary
+// adjacent pixels can be sampling different pairs of maps.
+vec3 rockField(sampler2D albedo,sampler2D relief,vec3 q,vec3 w,vec3 dx,vec3 dy,out vec3 slope,out float coarse) {
   vec2 yz=vec2(q.z,-q.y);
   vec2 xy=vec2(q.x,-q.y);
   vec2 aX=vec2(dx.z,-dx.y),aY=vec2(dy.z,-dy.y);
   vec2 cX=vec2(dx.x,-dx.y),cY=vec2(dy.x,-dy.y);
-  vec3 base=rockSample(uCoastColor,yz,aX,aY)*w.x+rockSample(uCoastColor,q.xz,dx.xz,dy.xz)*w.y
-    +rockSample(uCoastColor,xy,cX,cY)*w.z;
-  vec3 left=rockSample(uCoastRelief,yz,aX,aY),top=rockSample(uCoastRelief,q.xz,dx.xz,dy.xz);
-  vec3 front=rockSample(uCoastRelief,xy,cX,cY);
+  vec3 base=rockSample(albedo,yz,aX,aY)*w.x+rockSample(albedo,q.xz,dx.xz,dy.xz)*w.y
+    +rockSample(albedo,xy,cX,cY)*w.z;
+  vec3 left=rockSample(relief,yz,aX,aY),top=rockSample(relief,q.xz,dx.xz,dy.xz);
+  vec3 front=rockSample(relief,xy,cX,cY);
   vec2 a=left.rg*2.-1.,b=top.rg*2.-1.,c=front.rg*2.-1.;
-  vec3 slope=vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,-b.y)*w.y+vec3(c,0.)*w.z;
+  slope=vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,-b.y)*w.y+vec3(c,0.)*w.z;
+  coarse=dot(w,vec3(left.b,top.b,front.b));
+  return base;
+}
+vec3 outcropGrad(vec3 q,inout vec3 n,inout float rough,float amount,vec3 dx,vec3 dy) {
+  vec3 w=n*n;
+  w*=w;
+  w/=max(.001,dot(w,vec3(1.)));
+  vec3 slope;
+  float coarse;
+  vec3 base=rockField(uCoastColor,uCoastRelief,q,w,dx,dy,slope,coarse);
   n=normalize(n+(slope-n*dot(slope,n))*amount*1.43);
-  float coarse=dot(w,vec3(left.b,top.b,front.b));
   rough=mix(rough,clamp(coarse,.35,.98),amount);
   return base;
 }

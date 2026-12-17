@@ -48,19 +48,13 @@ vec3 carved(vec3 p,vec3 n,float height) {
 
 // Metre-scale faces share shell fragments with the loose rubble. Keep
 // chip normals in their world planes even along an undercut or a corner.
-vec3 weathered(vec3 p,vec3 w,inout vec3 n,inout float gloss,vec3 color,float size,float weight) {
+vec3 weathered(vec3 p,vec3 w,inout vec3 n,inout float gloss,vec3 color,float size,float weight,vec3 dx,vec3 dy) {
   if(uSediment<=0. || weight<=0. || length(vPoint)>21.) return color;
   float blend=weight*uSediment*(1.-smoothstep(10.,21.,length(vPoint)));
-  vec3 s=p*size;
-  vec2 a=vec2(s.z,-s.y),b=s.xz,c=vec2(s.x,-s.y);
-  vec3 grain=sqrt(w.x*texture(uSedimentColor,a).rgb+w.y*texture(uSedimentColor,b).rgb
-    +w.z*texture(uSedimentColor,c).rgb);
-  vec3 left=texture(uSedimentRelief,a).rgb,top=texture(uSedimentRelief,b).rgb;
-  vec3 front=texture(uSedimentRelief,c).rgb;
-  vec2 yz=left.rg*2.-1.,xz=top.rg*2.-1.,xy=front.rg*2.-1.;
-  vec3 bump=w.x*vec3(0.,yz.y,yz.x)+w.y*vec3(xz.x,0.,-xz.y)+w.z*vec3(xy,0.);
+  vec3 bump;
+  float rough;
+  vec3 grain=sqrt(rockField(uSedimentColor,uSedimentRelief,p*size,w,dx*size,dy*size,bump,rough));
   n=normalize(n+blend*(bump-n*dot(n,bump))*1.32);
-  float rough=dot(w,vec3(left.b,top.b,front.b));
   gloss=mix(gloss,.145*(1.-rough),blend);
   vec3 worn=grain*vec3(1.,1.028,1.093);
   return mix(color,worn*(.423+.941*color),blend);
@@ -84,7 +78,7 @@ vec3 carbonate(vec3 p, inout vec3 n, inout float gloss) {
   n=carved(p,n,relief);
   gloss=.039;
   c*=.632+.467*b.g+.135*b.a-.075*pits-.263*stain;
-  return weathered(p,w,n,gloss,c,cycles(1.36),.84);
+  return weathered(p,w,n,gloss,c,cycles(1.36),.84,dFdx(vPoint),dFdy(vPoint));
 }
 
 // Keep fine broken faces attached to the same metre-scale field as
@@ -183,6 +177,14 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   vec4 c=strata(p*cycles(2.387)+.032*b.ggr,weights);
   float rock=vMat==1?1.:smoothstep(.43,.82,vUv.y+.22*vUv.x+.56*a.g+.19*b.r-.193);
 
+  // Limestone shoulders break into smaller platforms where currents
+  // scour the last sand out of the gaps between old spurs.
+  float bank=vMat==0?vColor.b:0.;
+  float exposure=.424*a.r+.327*b.g+.237*c.r+.12*b.a;
+  float series=bank*.862+.737*(exposure-.52)+.253*vUv.y;
+  float crust=smoothstep(.441,.672,series)*smoothstep(.15,.54,bank);
+  rock=max(rock,crust);
+
   vec2 relief;
   float deep=smoothstep(57.,127.,-p.y);
   // Test the entire viewing range together so a depth boundary never
@@ -201,7 +203,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
     vec3 ledge=mineral*vColor*2.16;
     if(warm>0.) {
       ledge=mix(ledge,ledge*1.12+vec3(.036,.029,.015),warm);
-      ledge=weathered(p,weights,n,gloss,ledge,cycles(1.054),.915*warm);
+      ledge=weathered(p,weights,n,gloss,ledge,cycles(1.054),.915*warm,dx,dy);
     }
     if(deep>0.) ledge=basalt(p,ledge,n,gloss,deep,dx,dy);
     return scree(p,ledge,n,gloss,a,b,c,1.);
@@ -254,7 +256,15 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   vec3 color=mix(sand,mineral,rock);
   if(uSediment>0. && uZone.w>.001) {
     float shore=smoothstep(.06,.519,uZone.w)*(1.-smoothstep(34.,44.,depth));
-    color=weathered(p,weights,n,gloss,color,cycles(1.37),shore*rock*.863);
+    color=weathered(p,weights,n,gloss,color,cycles(1.37),shore*rock*.863,dx,dy);
+  }
+  if(crust>0.) {
+    float salt=smoothstep(.483,.71,.46*a.g+.369*c.g+.221*b.a);
+    float hollow=1.-smoothstep(.372,.541,.359*b.r+.214*c.r+.427*c.g);
+    vec3 coat=mix(color,color*vec3(.685,1.184,.817),salt*.79);
+    coat*=.939-.436*hollow+.189*(b.g-.464);
+    color=mix(color,coat,crust);
+    color=weathered(p,weights,n,gloss,color,cycles(.862),crust*.671,dx,dy);
   }
   if(uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock,lee);
   color=scree(p,color,n,gloss,a,b,c,rock);

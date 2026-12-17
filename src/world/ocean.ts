@@ -27,10 +27,13 @@ export function sky(time: number) {
 
 const hump = (x: number, z: number, w: number, d: number) => Math.exp(-((x/w) ** 2 + (z/d) ** 2))
 
+export function runnel(s:number,x:number,z:number) {
+  return x-(Math.sin(z*.16+.5)*2.4+noise(s+45,x,z,19)*1.8)
+}
+
 // A drowned saddle. The winding pale runnel is framed by two irregular shoulders.
 function nursery(s: number, x: number, z: number) {
-  const crest = Math.sin(z * .16 + .5) * 2.4 + noise(s + 45, x, z, 19) * 1.8
-  const run = x - crest
+  const run = runnel(s,x,z)
   let y = -9.6 + 1.45 * noise(s + 1,x,z,13) + 2 * noise(s + 3,x,z,28)
   y -= (1 - smooth(1, 6, Math.abs(run))) * (1.9 + smooth(4,32,-z) * 4)
   y += 4.8 * hump(x + 7.6,z + 7.8,5.3,6.5) + 4.3 * hump(x - 9,z + 11,5.5,8.4)
