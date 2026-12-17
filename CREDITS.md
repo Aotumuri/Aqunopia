@@ -879,3 +879,21 @@ and [Terrill, Melville and Stramski](https://airsea.ucsd.edu/wp-content/uploads/
 Visual and technical references consulted 2026-12-17. Treat the NPS image
 and both technical sources as rights reserved. No image, data, code
 or text from any of these sources is included.
+
+Seafloor geology and mineral deposition references, 2026-12-17.
+[Cook Islands lava and nodules](https://oceanexplorer.noaa.gov/multimedia/lava-forms/)
+(Ocean Exploration Trust, DeepSea),
+[Hafa Adai](https://oceanexplorer.noaa.gov/multimedia/hafa-adai-nydrothermal-vent-field/)
+(Ocean Exploration Trust) and
+[Niua South](https://oceanexplorer.noaa.gov/multimedia/daily-image-media-20210519/)
+(MARUM, University of Bremen and NOAA-Pacific Marine Environmental Laboratory)
+were consulted for silhouettes and lighting. For mineral colour and
+precipitation see the NOAA Ocean Exploration accounts from
+[Voyage to the Ridge 2022](https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-22voyage-to-the-ridge-gallery-media-ex2205-dive02-smoker/)
+and [Marianas 2016](https://oceanexplorer.noaa.gov/multimedia/edu-themes-vents-and-volcanoes-media-multimedia-smoker/).
+See the [NOAA usage terms](https://oceanexplorer.noaa.gov/faqs/).
+Treat contributed imagery as rights reserved. See also Anthony Pivarunas
+on [submerged lava](https://www.usgs.gov/observatories/calvo/news/dont-try-have-a-pillow-fight-these-pillows),
+U.S. Geological Survey ([USGS credits and terms](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits)).
+No photographs, footage, sampled textures, text or geometry from these
+sources are incorporated into the project.
