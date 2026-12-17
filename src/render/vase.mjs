@@ -49,7 +49,7 @@ function sleeve(buffers,model,rows,n) {
       const patch=sin(41*p.x+83*p.z+11*p.y)+.53*sin(19*p.z+69*p.y-97*p.x)
       const value=(.81+.132*patch)*(.51+.49*clamp(p.y*7))*(1-.746*side*(1-edge))
       const shade=.08*patch+.23*edge
-      color.push((.29+shade)*value,(.312+.64*shade)*value,(.37+.38*shade)*value,1)
+      color.push((.191+shade)*value,(.225+.64*shade)*value,(.31+.38*shade)*value,1)
       const u=first+i,v=first+(i+1)%n
       if(k) index.push(u-n,v-n,u,u,v-n,v)
       else if(i>1) index.push(first,u,u-1)

@@ -8,7 +8,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from mathutils.kdtree import KDTree
 from form import Form, TAU, Vector, Y, begin
 from colony import coordinates, fuse, publish
-from cortex import channels, gen, saturate, tissue
+from cortex import channels, gen, saturate, settlement, tissue
+from epibionts import cover
 from porifera import Column, radial
 from sleeves import tubes
 
@@ -114,10 +115,10 @@ def veil(rims,cores):
         low=saturate(1.-p.z*7.86)
         ash=saturate(.34+patches*.93-.24*wear+.45*low)
         warmth=saturate(.183+.56*gen(p*7.31)+.177*wear+.093*patches)
-        base=(.24+.24*warmth,.27+.164*warmth,.341+.097*warmth)
-        crust=(.134,.107,.079)
+        base=(.124+.172*warmth,.168+.131*warmth,.266+.086*warmth)
+        crust=(.137,.106,.091)
         flush=(.27,.187,.13)
-        stain=(.19+.68*low)*ash*(1-inner)
+        stain=saturate(.37*ash+.329*low)*(1-inner)
         tone=(.206+.794*exposure)*(.936+.161*wear+.225*patches)
         tone*=1.-.641*inner*(1.-rim)
         return tuple(tone*(a+(b-a)*stain+c*rim) for a,b,c in zip(base,crust,flush))
@@ -138,17 +139,43 @@ def grow():
     return [Vase(*s,rng) for s in shape]
 
 
+def base(g):
+    """Thin adherent lamellae spread across the rock below the shared foot."""
+    last=None
+    for j in range(29):
+        b=(j/28-.5)*math.pi
+        loop=[]
+        for i in range(122):
+            a=TAU*i/122
+            rib=sin(5*a+1.31)+.81*sin(7*a-.68)+.421*cos(13*a+b)
+            edge=.019*sin(3*a+.81)+.004*sin(17*a-2*b)
+            r=(.068+.0078*rib+.56*edge)*max(.031,cos(b))**.612
+            height=-.028+.029*sin(b)+.016*sin(b)**2+.0049*rib*cos(b)
+            p=radial(a)*r+Y*height
+            rough=channels(p)*.0065*max(.07,cos(b))
+            loop.append(p+(radial(a)*cos(b)+Y*sin(b))*rough)
+        ring=g.points(loop)
+        if last is None:
+            g.face(tuple(reversed(ring)),0)
+        else:
+            g.stitch(last,ring,0)
+        last=ring
+    g.face(last,0)
+
+
 def produce(folder):
     begin()
     g=Form()
-    g.revolve((0,-.01,0),Y,[(.036,-.047),(.076,-.012),(.067,.029),(.043,.062)],0)
+    base(g)
     rims,cores=[],[]
     colonies=grow()
     for a in colonies:
         a.skin(g,rims,cores)
     obj=fuse(g,.00124)
-    publish(obj,folder,'vases',tissue,veil(coordinates(rims),coordinates(cores)),
-            [38100,8160,1780],6.51,unwrap=tubes(colonies))
+    rims,cores=coordinates(rims),coordinates(cores)
+    tuft=cover(settlement(rims,cores),21,244)
+    publish(obj,folder,'vases',tissue,veil(rims,cores),
+            [38100,8160,1780],6.51,tuft,tubes(colonies))
 
 
 def stations(path):
