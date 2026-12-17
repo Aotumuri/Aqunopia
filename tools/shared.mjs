@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
-import { chunk, cleanPng } from './png.mjs'
+import { chunk } from './png.mjs'
+import { embeddedImage } from './embedded.mjs'
 
 const align=n=>Math.ceil(n/4)*4
 export const digest=b=>createHash('sha256').update(b).digest('hex')
@@ -24,7 +25,7 @@ const neutral={normal:pixel(128,128,255),factors:white,color:white}
 // The offline mesh packer appends image views last, with zero padding.
 // Rewrite exactly that tail, keeping the compressed vertex streams,
 // accessor offsets, texture transforms and sampler references intact.
-export function replaceMaps(data,rewrite) {
+export function replaceMaps(data,rewrite,type='image/png') {
   const start=28+data.readUInt32LE(12)
   const g=JSON.parse(data.toString('utf8',20,start-8))
   assert(g.images?.length)
@@ -38,7 +39,8 @@ export function replaceMaps(data,rewrite) {
     assert(v.buffer===0 && v.byteOffset===old && image.mimeType==='image/png')
     const png=data.subarray(start+old,start+old+v.byteLength)
     old+=align(v.byteLength)
-    const bytes=cleanPng(rewrite(png,i),true)
+    const bytes=embeddedImage(rewrite(png,i),type)
+    image.mimeType=type
     const size=align(bytes.length)
     binary.push(bytes,Buffer.alloc(size-bytes.length))
     v.byteLength=bytes.length
