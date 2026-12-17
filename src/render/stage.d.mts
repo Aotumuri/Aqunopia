@@ -23,6 +23,7 @@ export class Stage {
   readonly gl: WebGL2RenderingContext
   readonly light: Vec
   inBeam(x:number,y:number,z:number,r:number): boolean
+  readonly sunlit: boolean
   readonly beam: Vec & {w:number}
   readonly bytes: number
   readonly crownBytes: number

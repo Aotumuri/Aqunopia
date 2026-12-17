@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { uniforms, optics } from './water.ts'
 import { defaultHalfAngle, falloff, lighting, peakIntensity, penumbra, reachScale } from './lights.ts'
-import { localSignature } from './occlusion.mjs'
+import { localSignature, solar } from './occlusion.mjs'
 import { exponent, spotVisibility } from './penumbra.ts'
 import { inspection, point } from './inspection.mjs'
 import { limestone } from './limestone.mjs'
@@ -365,6 +365,7 @@ export class Rig {
     key.updateMatrixWorld()
     key.target.updateMatrixWorld()
     key.shadow.updateMatrices(key)
+    key.shadow.camera.userData.simultaneous=solar(u.uSea.value)
     const shape=localSignature(scene,key,u.uEye.value,undefined,torch)
     if(shape===null || shape!==this.signature || !key.shadow.map ||
       instances.some(item=>item.changed && item.obj.position.lengthSq()<225)) {

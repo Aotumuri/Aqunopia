@@ -13,6 +13,7 @@ import { inCone } from './penumbra.ts'
 import { Rig } from './physical.mjs'
 import { Mirror } from './mirror.mjs'
 import { Waves } from './waves.mjs'
+import { solar } from './occlusion.mjs'
 import { Shadows } from './shadows.mjs'
 import { Library } from './library.mjs'
 import { ocean, advance } from './ocean.mjs'
@@ -187,6 +188,7 @@ export class Stage {
     camera.lookAt(view.forward.x,view.forward.y,view.forward.z)
     camera.updateProjectionMatrix()
     advance(this.uniforms,view,f)
+    this.sunlit=solar(this.uniforms.uSea.value)
     const i=this.uniforms.uFixture.value
     if(i<0) this.beam.w=0
     else {

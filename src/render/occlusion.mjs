@@ -14,6 +14,10 @@ export function silhouette(renderer,object,camera,light,geometry,depth) {
   depth.map=depth.alphaMap=null
 }
 
+export function solar(sea) {
+  return sea.x<=87 && sea.y>=.18
+}
+
 function exchange(buffer,i,j) {
   const {array,itemSize}=buffer
   for(let k=0;k<itemSize;k++) {
@@ -114,21 +118,64 @@ export function stipeLimit(obj,frustum,source,range) {
   return 0
 }
 
-// The mirror has already read the full stream. The lamp and the sun
-// keep independent prefix lengths until the next colour submission.
-export function sunStipes(scene,sun,inspection) {
+// A visible receiver lies on a positive combination of the four
+// view corner rays. A caster adds another nonnegative displacement
+// toward the source. Take just the supporting planes of that cone.
+// Leave a margin for depth bias, shadow filtering and shaft sampling.
+export function shadowCone(u) {
+  const {x,y}=u.uScale.value
+  const rays=[u.uSun.value]
+  for(const i of [-x,x]) for(const j of [-y,y])
+    rays.push(u.uForward.value.clone().addScaledVector(u.uRight.value,i).addScaledVector(u.uUp.value,j))
+  const planes=[]
+  for(let i=0;i<rays.length;i++) for(let j=0;j<i;j++){
+    const n=new T.Vector3().crossVectors(rays[i],rays[j])
+    if(n.lengthSq()<1e-12) continue
+    n.normalize()
+    let lo=0,hi=0
+    for(const d of rays) {
+      const q=n.dot(d)
+      lo=Math.min(lo,q)
+      hi=Math.max(hi,q)
+    }
+    if(lo< -1e-9 && hi>1e-9) continue
+    if(hi<1e-9) n.negate()
+    planes.push(new T.Plane(n,.493))
+  }
+  return planes
+}
+
+// Reuse a rigid bound or an envelope that already covers deformation.
+// The paired streams store one instance transform for a run of copies.
+function solidLimit(obj,volume) {
+  const g=obj.geometry
+  if(!g.boundingBox) g.computeBoundingBox()
+  const bounds=obj.userData.shadowBounds??g.boundingBox
+  const stride=obj.instanceMatrix.meshPerAttribute
+  for(let n=obj.userData.casters/stride;n;n--) {
+    obj.getMatrixAt(n-1,local)
+    if(overlaps(volume,bounds,local)) return n*stride
+  }
+  return 0
+}
+
+// The mirror has already read the full stream. The hand light,
+// fixed light and sun each retain their own prefix until resubmission.
+export function sunCasters(scene,sun,inspection,fixed=false,u) {
   let volume
   for(const obj of scene.children) {
-    if(!obj.castShadow || !obj.userData.stipe) continue
+    if(!obj.castShadow || !obj.isInstancedMesh) continue
+    const data=obj.userData
+    if(!data.stipe && (!data.casters || obj.customDepthMaterial && !data.shadowBounds)) continue
     if(!volume) {
       sun.updateMatrixWorld()
       sun.target.updateMatrixWorld()
       sun.shadow.updateMatrices(sun)
       volume=sun.shadow.getFrustum()
+      if(u) volume={planes:volume.planes.concat(shadowCone(u))}
     }
-    const data=obj.userData
-    data.casters=stipeLimit(obj,volume)
-    obj.castShadow=data.casters>0 || !!(inspection && data.inspection)
+    data.casters=data.stipe?stipeLimit(obj,volume):solidLimit(obj,volume)
+    obj.castShadow=data.casters>0 || !!(inspection && data.inspection) || !!(fixed && data.fixture)
   }
 }
 
@@ -192,9 +239,10 @@ export function localSignature(scene,light,eye,sample,keepTorch=false) {
       const count=data.stipe?stipeLimit(object,volume,p,range):moving && !data.shadowBounds?data.casters:
         castInstances(object,volume,p,moving?null:entries,range)
       if(moving && count) dynamic=true
-      // The lamp and fixture share the matrix stream. Preserve a separate
-      // prefix for each. A new submit restores both the count and flag.
+      // Leave the field available for the later solar pass when
+      // all lights are on. Each submission restores the full stream.
       if(inspection) data.inspection=count
+      else if(shadow.camera.userData.simultaneous) data.fixture=count
       else {
         data.casters=count
         object.castShadow=count>0 || (keepTorch && data.inspection>0)

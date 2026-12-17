@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { sunStipes } from './occlusion.mjs'
+import { solar, sunCasters } from './occlusion.mjs'
 import { surfaceVS } from './surface.ts'
 import { occluderFS } from './shade.ts'
 
@@ -56,11 +56,11 @@ export class Shadows {
       this.values.uShade.value=2
       this.values.uShadeWeight.value=rig.key.shadow.intensity
       this.values.uSource.value.copy(rig.key.position)
-      return
+      if(!solar(sea)) return
     }
     const sun=this.sun,light=u.uSun.value
     const target=sun.target.position
-    const dark=sea.x>87 || sea.y<.18
+    const dark=!solar(sea)
     if(dark && !rig) return
     sun.intensity=rig?.sun.intensity??0
     if(rig) {
@@ -87,14 +87,19 @@ export class Shadows {
       target.addScaledVector(axis,Math.round(x/pixel)*pixel-x)
     }
     sun.position.copy(target).addScaledVector(light,52)
-    this.source=sun
-    this.values.uShade.value=1
     const direct=T.MathUtils.smoothstep(sea.y,.18,.33)*(1-T.MathUtils.smoothstep(sea.x,70,87))
-    sun.shadow.intensity=this.values.uShadeWeight.value=direct*(rig?.dayShadow??1)
-    this.values.uSource.value.copy(light)
+    // PBR takes the directional map as well as any nearby spot.
+    // Keep the existing single-source handover on terrain.
+    sun.shadow.intensity=direct
+    if(!this.source) {
+      this.source=sun
+      this.values.uShade.value=1
+      this.values.uShadeWeight.value=direct*(rig?.dayShadow??1)
+      this.values.uSource.value.copy(light)
+    }
     // Stationary inspection and paused worlds can reuse a map exactly.
     // Refresh on any changed stream or transform, also at animation cadence.
-    sunStipes(scene,sun,this.inspection)
+    sunCasters(scene,sun,this.inspection,rig?.key.castShadow,u)
     const t=u.uFrame.value.x
     let key=0
     for(const o of scene.children) {

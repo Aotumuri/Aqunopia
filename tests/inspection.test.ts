@@ -17,7 +17,7 @@ const { Colonies }=await import('../src/render/colonies.mjs')
 const { advance, ocean }=await import('../src/render/ocean.mjs')
 const { Rig,immerse }=await import('../src/render/physical.mjs')
 const { Shadows }=await import('../src/render/shadows.mjs')
-const { localSignature }=await import('../src/render/occlusion.mjs')
+const { localSignature,shadowCone }=await import('../src/render/occlusion.mjs')
 hooks.deregister()
 
 function station() {
@@ -257,5 +257,67 @@ test('local return survives actor removal, permutation and shadow changes',()=>{
   assert.deepEqual(draw([beam]),fixed)
   assert.deepEqual(draw([pool]),active)
   assert.deepEqual(draw([],[near]),empty)
+  dispose()
+})
+
+test('the sun, a fixed spot and a hand light retain separate rigid streams',()=>{
+  const {rig,scene,shade,u,eye,r,dispose}=station()
+  eye.y=-31
+  const root=new T.Group()
+  root.add(new T.Mesh(new T.BoxGeometry(.4,.4,.4)))
+  const batch=new Colonies(root,()=>{})
+  const forward=new T.Vector3(0,0,-1)
+  const view={right:new T.Vector3(1,0,0),up:new T.Vector3(0,1,0),forward,sx:1,sy:1,reach:170}
+  const light={p:eye.clone().add(new T.Vector3(8,0,0)),aim:eye.clone().add(new T.Vector3(8,0,-3)),
+    halfAngle:.42,reach:11,color:[1,.6,.3]}
+  const water={silt:.21,cold:0,forest:0,heat:0}
+  for(const [time,day] of [[40,true],[1260,false],[50,true]] as const) {
+    scene.clear()
+    batch.begin()
+    for(const [x,z] of [[0,-2],[0,-17],[8,-2],[32,-12]])
+      batch.plant({x,y:0,z},0,1,[1,1,1])
+    batch.submit(scene)
+    const mesh=scene.children[0]
+    advance(u,view,{eye,time,water,lights:[light],quality:{detail:true,rays:true},lamp:true})
+    rig.light(r,scene,u,[],true)
+    shade.attach(r,scene,u,rig,true)
+    assert.equal(shade.source,rig.key)
+    assert.equal(rig.key.shadow.camera.userData.simultaneous,day)
+    assert.equal(scene.children.includes(shade.sun),day)
+    if(day) assert(shade.sun.shadow.intensity>.99)
+    const samples=[[rig.lamp,1],[rig.key,3]]
+    if(day) samples.push([shade.sun,2])
+    for(const [light,n] of samples) {
+      mesh.onBeforeShadow(null,mesh,null,light.shadow.camera,mesh.geometry,{})
+      assert.equal(mesh.count,n)
+      mesh.onAfterShadow()
+      assert.equal(mesh.count,4)
+    }
+  }
+  batch.dispose()
+  dispose()
+})
+
+test('projected shadow planes retain receivers, upstream casters and filter margins',()=>{
+  const {u,dispose}=station()
+  u.uRight.value.set(1,0,0)
+  u.uForward.value.set(0,0,-1)
+  u.uUp.value.set(0,1,0)
+  for(const wide of [.37,1,3.31]) for(const z of [-1,-.1,0,.621,.9,1]){
+    u.uScale.value.set(wide,.71)
+    for(const [x,y] of [[0,1],[0,0],[.8,.9]]) {
+      u.uSun.value.set(x,y,z).normalize()
+      if(!u.uSun.value.lengthSq()) continue
+      const planes=shadowCone(u)
+      if(z<0) assert(planes.length>=3)
+      for(const k of [-1,-.5,0,.3,1]) for(const t of [-1,0,.76,1]) {
+        const point=new T.Vector3(wide*k,.71*t,-1)
+        for(const d of [.048,7,56]) for(const along of [0,2,51]) {
+          const p=point.clone().multiplyScalar(d).addScaledVector(u.uSun.value,along)
+          for(const plane of planes) assert(plane.distanceToPoint(p)>.45)
+        }
+      }
+    }
+  }
   dispose()
 })

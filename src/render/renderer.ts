@@ -94,7 +94,8 @@ export class Renderer {
     const dx=p.x-this.eye.x,dy=p.y-this.eye.y,dz=p.z-this.eye.z
     if(beam.w>0) {
       const x=dx-beam.x,y=dy-beam.y,z=dz-beam.z
-      return x*x+y*y+z*z<=(radius+beam.w)**2 || this.stage.inBeam(dx,dy,dz,radius)
+      if(x*x+y*y+z*z<=(radius+beam.w)**2) return true
+      if(!this.stage.sunlit) return this.stage.inBeam(dx,dy,dz,radius)
     }
     const x=dx-this.forward.x*7
     const y=dy-this.forward.y*7

@@ -98,7 +98,8 @@ export class Colonies {
       }
       obj.receiveShadow=true
       obj.onBeforeShadow=(r,o,c,s,g,d)=>{
-        obj.count=s?.userData?.inspection?obj.userData.inspection:obj.userData.casters
+        const light=s?.userData,data=obj.userData
+        obj.count=light?.inspection?data.inspection:light?.simultaneous?data.fixture:data.casters
         silhouette(r,o,c,s,g,d)
       }
       obj.onAfterShadow=()=>{obj.count=part.visible}

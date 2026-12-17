@@ -14,7 +14,7 @@ const hooks=registerHooks({
   },
 })
 const { Colonies }=await import('../src/render/colonies.mjs')
-const { localSignature,stipeLimit,sunStipes }=await import('../src/render/occlusion.mjs')
+const { localSignature,stipeLimit,sunCasters }=await import('../src/render/occlusion.mjs')
 hooks.deregister()
 
 test('shadow trim respects bent blades on either side of a moving light plane',async()=>{
@@ -87,7 +87,7 @@ test('the hand light and the directional map keep independent prefixes and leave
     for(const d of z) batch.plant(vec(0,-1,d),0,2,[1,1,1])
     batch.submit(scene)
     const stationary=localSignature(scene,lamp,eye)
-    sunStipes(scene,sun,true)
+    sunCasters(scene,sun,true)
     for(const o of scene.children) assert.equal(o.count,z.length)
     return stationary
   }
