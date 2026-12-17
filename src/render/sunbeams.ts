@@ -1,3 +1,4 @@
+import { entrained } from './windrow.ts'
 import { lightAtDepth } from './projection.ts'
 import { smooth } from '../core/math.ts'
 
@@ -18,6 +19,7 @@ uniform vec3 uSun;
 uniform sampler2D uFocus;
 ${lightAtDepth}
 uniform vec4 uZone;
+${entrained}
 
 // Scatter warm light close to the direction of the sun. The
 // higher-angle return comes through a longer path in green water.
@@ -26,6 +28,9 @@ vec3 shaftTint(vec3 dir) {
   vec3 bank=mix(vec3(.641,1.151,1.294),vec3(1.321,1.176,.836),toward);
   float lower=smoothstep(21.,63.,uSea.x);
   vec3 water=mix(vec3(.659,.89,1.),vec3(.354,.817,1.028),lower);
+  vec3 sun=mix(vec3(.583,.965,1.104),vec3(1.239,1.115,1.12),toward);
+  float open=exposure();
+  water=mix(water,sun,open*(1.-smoothstep(16.,34.,uSea.x)));
   return mix(water,bank,uZone.w);
 }
 
@@ -68,11 +73,23 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
   float level=clamp(log2(max(1.,radius*24.)),3.74,4.63);
   vec3 shadow=uProjection[3].xyz;
   vec3 shadowRate=mat3(uProjection)*dir;
-  vec2 drift=vec2(.00067,-.00052)*uFrame.x;
+  vec2 drift=vec2(.00067,-.00052)*uWeather.w;
   vec2 cloud=origin*(71./4096.)+drift;
   vec2 travel=speed*(71./4096.);
   vec4 sums=vec4(0.);
   float through=0.;
+  float openWater=exposure();
+  // Near the solar direction the footprint moves a shorter way
+  // on the receiver. Resolve the narrow foci there, then broaden
+  // across the sun to avoid isolated steps in the water column.
+  float channel=openWater*(1.-smoothstep(15.,33.,depth));
+  float forward=max(.0,dot(dir,uSun));
+  level-=(.329+.578*smoothstep(.639,.961,forward))*channel;
+  // Accumulate the two kinds of return separately to the same
+  // four intersections. Foam and focused sun have different lobes.
+  float aerated=openWater*(.36+.64*exp(-.284*depth))*(1.-smoothstep(12.,21.,depth));
+  float bubbles=0.;
+  vec4 mist=vec4(0.);
   // Greater irradiance closer to the moving interface.
   float decay=exp((-.057+.021*dir.y*diffuse)*interval);
   float transmit=sqrt(decay);
@@ -86,21 +103,28 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
     if(diffuse<1.) {
       float lens=projectedLight((origin+speed*s)*(1./16.),level,depth-dir.y*s);
       power=mix(.139+2.24*smoothstep(.108,.213,lens),1.,diffuse);
+      power=mix(power,.106+3.61*smoothstep(.132,.222,lens),channel);
     }
     float visibility=beamTransmission(shadow+shadowRate*s,shadowRate*(interval*.2),depth-dir.y*s,penumbra);
     float cloudBreak=.39+1.01*smoothstep(.439,.607,sky);
     through+=visibility*mix(source,cloudBreak,diffuse)*power*transmit;
-    if(i==3) sums.x=through;
-    if(i==8) sums.y=through;
-    if(i==16) sums.z=through;
+    float h=depth-dir.y*s;
+    if(aerated>0. && h<3.2) {
+      vec2 pos=uEye.xz+dir.xz*s;
+      float density=aeration(pos,h).x;
+      bubbles+=density*visibility*(.59+.49*source)*(.881+.146*power)*transmit;
+    }
+    if(i==3) { sums.x=through; mist.x=bubbles; }
+    if(i==8) { sums.y=through; mist.y=bubbles; }
+    if(i==16) { sums.z=through; mist.z=bubbles; }
     transmit*=decay;
   }
-  float forward=max(.0,dot(dir,uSun));
   float phase=.036+.291*forward*forward+1.37*pow(forward,9.);
   // Side scatter from the upper water. Use the same time-dependent
   // caster tests and caustic focus as the directional component.
   float upper=smoothstep(-.28,.46,dir.y);
   phase+=uZone.w*(.046+.126*upper)*(1.-.491*forward);
+  phase+=channel*(.016+.135*upper+1.256*pow(forward,7.));
   float side=1.-smoothstep(.32,1.,forward);
   phase+=diffuse*(.119+.081*upper)*side;
   sums.w=through;
@@ -109,6 +133,8 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
   // Use a slower diffuse attenuation for the remaining water window.
   weight*=exp(-.032*depth+.013*max(0.,depth-22.));
   vec4 value=sums*phase*weight*(1.+uZone.w*(.683-.306*smoothstep(.807,.986,forward)));
+  mist.w=bubbles;
+  value+=mist*interval*(.376+1.057*forward*forward)*aerated*uSkylight;
   vec4 returnLight=value/(1.+.91*value);
   // Preserve small differences between darkness and a thin illuminated
   // column. Use a finite derivative at the edge of a complete shadow.

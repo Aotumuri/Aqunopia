@@ -13,16 +13,19 @@ vec3 waterPath(vec3 signal,vec3 veil,float range,vec3 base) {
   float weight=clearDay();
   if(weight<.0001) return through;
   float path=max(.0,range)*(.823+.996*uSea.w);
-  vec3 pass=exp(-path*vec3(.158,.096,.081));
-  vec3 ambient=1.-exp(-path*vec3(.048,.058,.079));
+  vec3 pass=exp(-path*vec3(.14,.083,.075));
+  vec3 ambient=1.-exp(-path*vec3(.063,.070,.083));
   // Set the warm shelf white point using the near sunlit carbonate.
   // Retain colour loss on distant faces. Avoid tinting the floodlight.
   float whiteBalance=exp(-path*.084)*(1.-.78*uFrame.y);
   vec3 value=max(vec3(.0),signal);
   float diffuse=dot(value,vec3(.213,.715,.072));
   float lit=smoothstep(.138,.83,diffuse);
-  value=mix(value,vec3(diffuse),.034+.092*lit);
-  value*=1.+whiteBalance*(vec3(.269,.026,.042)+vec3(.182,.11,.144)*lit);
+  value=mix(value,vec3(diffuse),.028+.127*lit);
+  value*=1.+whiteBalance*(vec3(.38,.084,.016)+vec3(.211,.137,.126)*lit);
+  // Return from a shallow, directly lit receiver.
+  float under=mix(.34,.78,lit)*(1.-.57*uFrame.y);
+  value*=1.+under*smoothstep(1.,8.,path)*exp(-.164*depth)*vec3(.362,.292,.225);
   vec3 light=sqrt(value*value*pass+veil*veil*ambient);
   return mix(through,light,weight);
 }

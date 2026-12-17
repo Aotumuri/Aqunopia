@@ -74,8 +74,14 @@ vec3 seaHue(vec3 dir) {
   vec3 shallow = mix(vec3(.006,.108,.282),vec3(.026,.75,.81),pow(above,1.25));
   vec3 blue = mix(vec3(.008,.035,.108),vec3(.016,.32,.59),above);
   vec3 tone = mix(blue,shallow,exp(-depth*.032));
-  vec3 lagoon=mix(vec3(.007,.066,.139),vec3(.053,.369,.538),above*above+.17*above);
-  lagoon+=vec3(.0,.063,.128)*pow(max(.0,dot(dir,uSun)),2.);
+  float cap=smoothstep(-.53,.264,dir.y);
+  float clearPath=exp(-.042*depth);
+  vec3 deepBlue=mix(vec3(.006,.061,.102),vec3(.041,.265,.396),above);
+  vec3 lagoon=mix(deepBlue,vec3(.058,.456,.604)*(.87+.16*above),clearPath*cap);
+  float intoSun=max(.0,dot(dir,uSun));
+  float fromSky=clearPath*smoothstep(.19,.93,dir.y);
+  lagoon+=vec3(.038,.142,.116)*clearPath*cap*intoSun*intoSun;
+  lagoon+=vec3(.361,.271,.327)*fromSky*pow(intoSun,5.);
   tone=mix(tone,lagoon,clearDay());
   tone=mix(tone,tone*vec3(1.65,1.06,.68),uZone.z*.88);
   vec3 green=mix(vec3(.017,.106,.16),vec3(.043,.572,.655),above*above);
@@ -85,7 +91,7 @@ vec3 seaHue(vec3 dir) {
   tone = mix(tone, vec3(.13,.18,.25)*(.58+above*.44),uZone.y*.74);
   float mu = max(dot(dir,uSun),0.);
   vec3 scatter = vec3(.123,.267,.241) * pow(mu,5.) + vec3(.72,.66,.45)*pow(mu,52.);
-  scatter*=1.-uMoon.w;
+  scatter*=(1.-uMoon.w)*(1.-.69*clearDay());
   scatter*=mix(vec3(1.),vec3(1.02,.925,.779),uZone.w);
   vec3 gold = mix(vec3(1.),vec3(1.48,.87,.65),uSea.z);
   vec3 moon = vec3(.052,.099,.205)*pow(above,2.)*(1.-day)*exp(-depth*.041);

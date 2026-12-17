@@ -1,14 +1,18 @@
+import { entrained } from './windrow.ts'
+
 // Direction from inside the water. Intersect the displaced boundary twice,
 // then exchange the reflected and transmitted hemispheres by their Fresnel
 // weights. The external horizon occupies only the refracted sky window.
 export const waterIndex=1.333
 export const refraction=`
 const float waterIndex=${waterIndex};
-vec3 windowRay(vec3 dir,vec3 normal,float dayMix,out float skyWeight) {
+vec3 windowRay(vec3 dir,vec3 normal,float dayMix,float sea,out float skyWeight) {
   float cosI=clamp(dot(dir,normal),.001,1.);
   float eta=waterIndex;
   float disc=1.-eta*eta*(1.-cosI*cosI);
-  float aa=clamp(fwidth(disc)*.33,.004,.095);
+  // Integrate also over short unresolved slopes on exposed water.
+  float footprint=fwidth(disc);
+  float aa=mix(clamp(footprint*.33,.004,.095),clamp(footprint*.62+.082,.105,.251),sea);
   // For a pixel straddling total internal reflection integrate the
   // transmissive portion separately. Its centre lies on the sky side.
   float openDisc=disc+.5*dayMix*max(.0,aa-disc);
@@ -27,19 +31,20 @@ uniform highp int uMirrored;
 uniform mat4 uReflection;
 uniform vec3 uShift;
 ${refraction}
+${entrained}
 
 vec3 waveSample(vec2 p) {
   if(uFocused>0) {
     vec3 w=texture(uWaves,p*(1./16.),-.75).rgb-.5;
     return vec3(w.xy,w.z/1.4)*(1.-smoothstep(51.,65.,depth));
   }
-  vec2 drift=vec2(.012,-.007)*t;
+  vec2 drift=vec2(.012,-.007)*uWeather.z;
   vec2 s=texture(uAtlas,p*cycles(vec2(.046,.081))+drift).rg-.5;
   return vec3(s*.65,0.);
 }
 
 vec2 surfaceSlope(vec3 wave,vec2 hit,float plane,float dayMix,out vec2 cap,out vec2 tiny) {
-  vec2 drift=vec2(t*.043,-t*.019);
+  vec2 drift=vec2(.043,-.019)*uWeather.z;
   cap=texture(uAtlas,hit*cycles(vec2(.291,.961))+drift+wave.xy*.067).rg-.5;
   tiny=texture(uAtlas,hit.yx*cycles(vec2(1.62,.47))-drift*1.6).gr-.5;
   vec2 slope=wave.xy*(1.+.225*clearDay())+.27*cap+.152*tiny;
@@ -48,10 +53,17 @@ vec2 surfaceSlope(vec3 wave,vec2 hit,float plane,float dayMix,out vec2 cap,out v
   // patch. Rates wrap at the same camera rebase as the large waves.
   if(dayMix>0.) {
     vec2 fine=mat2(2.4375,.3125,-.75,.9375)*hit+.29*wave.xy+.096*cap;
-    vec2 shortWave=texture(uAtlas,fine+fract(vec2(-.715,.013)*t)).rg-.5;
+    vec2 shortWave=texture(uAtlas,fine+fract(vec2(-.715,.013)*uWeather.z)).rg-.5;
     float exposed=smoothstep(-.141,.103,dot(wave.xy,vec2(-.92,.38))+.39*cap.x);
     float wind=dayMix*(1.-smoothstep(2.,15.,plane))*(.476+.611*exposed);
     slope+=mat2(.217,-.067,.035,.091)*shortWave*wind;
+    if(uFocused>0 && clearDay()>0.) {
+      vec2 chop=hit+.124*wave.xy+.033*cap;
+      vec2 ripple=vec2(texture(uWaves,.5*chop).a,
+        texture(uWaves,mat2(.3125,.4375,-.4375,.3125)*chop).a)-.5;
+      float spread=clearDay()*(.236+.562*exposed)*(1.-smoothstep(5.,23.,plane));
+      slope+=mat2(.697,-.241,.218,.332)*ripple*spread;
+    }
   }
   return slope;
 }
@@ -66,11 +78,13 @@ vec3 airLight(vec3 exitDir,vec3 noon,float alignment,float spread,float spot,flo
   vec3 late=mix(blue,vec3(1.482,.673,.302),sat(heat));
   float scattering=dot(exitDir,uIncident);
   vec3 clear=noon*mix(vec3(.573,.609,.776),vec3(.865,.966,1.128),scattering*scattering);
+  float hazy=pow(max(.0,scattering),3.);
+  clear=mix(clear,vec3(.811,.973,1.111),clearDay()*(.141+.44*hazy));
   vec3 dome=mix(clear,late,uSea.z);
   // A high, wind-stretched veil is fixed in air space. A passing
   // wave changes which part is visible through the same pixel.
   vec2 weather=exitDir.xz/(.163+altitude);
-  weather=mat2(.84,-.543,.543,.84)*weather*vec2(.331,.561)+t*vec2(.00048,-.00037);
+  weather=mat2(.84,-.543,.543,.84)*weather*vec2(.331,.561)+uWeather.w*vec2(.00048,-.00037);
   vec2 cirrus=texture(uAtlas,weather).rg;
   float streak=smoothstep(.513,.841,dot(cirrus,vec2(.641,.359)));
   vec3 veil=mix(vec3(.846,.971,1.236),vec3(.917,.648,.546),uSea.z);
@@ -83,7 +97,11 @@ vec3 airLight(vec3 exitDir,vec3 noon,float alignment,float spread,float spot,flo
 vec3 waterline(vec3 dir, float level, vec3 water) {
   vec2 hit=uEye.xz+dir.xz*level;
   vec3 wave=waveSample(hit);
-  float plane=level+wave.z/max(.12,dir.y);
+  // Near grazing incidence several folds can enter one pixel.
+  // Let their mean height take over before the displaced lookup
+  // folds back and stretches a single facet to a vertical line.
+  float shift=smoothstep(.039,.32,dir.y);
+  float plane=level+wave.z*shift/max(.12,dir.y);
   hit=uEye.xz+dir.xz*plane;
   wave=waveSample(hit);
   float dayMix=smoothstep(.11,.493,day);
@@ -91,7 +109,7 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   vec2 slope=surfaceSlope(wave,hit,plane,dayMix,cap,tiny);
   vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
   float skyWeight;
-  vec3 exitDir=windowRay(dir,normal,dayMix,skyWeight);
+  vec3 exitDir=windowRay(dir,normal,dayMix,clearDay(),skyWeight);
 
   vec3 bounce=reflect(dir,normal);
   float roll=smoothstep(-.38,.68,-bounce.y);
@@ -133,7 +151,8 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   reflected=mix(reflected,reflectedSky,clearDay()*.228);
   reflected+=clearDay()*gleam*crest*vec3(.347,.412,.427);
   reflected+=vec3(.029,.171,.204)*smoothstep(.36,.96,abs(slope.x*2.+slope.y));
-  vec3 noon=mix(vec3(.781,.994,1.26),vec3(.124,.537,1.02),sqrt(sat(exitDir.y)));
+  vec3 zenith=mix(vec3(.124,.537,1.02),vec3(.165,.482,.861),clearDay());
+  vec3 noon=mix(vec3(.781,.994,1.26),zenith,sqrt(sat(exitDir.y)));
   float alignment=max(0.,dot(exitDir,uIncident));
   float spread=pow(alignment,20.);
   float spot=pow(alignment,540.);
@@ -147,8 +166,23 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
     // Combine reflected and transmitted radiances in approximately
     // linear space. Only light crossing the interface gains n².
     vec3 inside=reflected*mix(vec3(1.),vec3(.931,.956,1.034),uSea.z);
-    inside*=mix(vec3(1.),vec3(.687,.859,1.071),clearDay());
-    vec3 outside=dome*waterIndex;
+    inside*=mix(vec3(1.),vec3(1.611,1.248,1.241),clearDay());
+    if(clearDay()>0. && uFocused>0) {
+      float flank=smoothstep(-.12,.32,.817*wave.z+dot(vec2(-.92,.38),wave.xy));
+      vec2 streak=aeration(hit,.01);
+      vec2 spin=hit+.124*wave.xy+.033*cap;
+      float fine=texture(uWaves,mat2(1.125,.125,-.34375,.5625)*spin,-.48).a;
+      float white=smoothstep(.538,.791,fine+.056*tiny.x)*streak.y;
+      float shine=smoothstep(.483,.738,fine)*(.116+streak.x);
+      float glint=(.26+flank)*(white*2.72+.92*shine);
+      inside+=vec3(1.01,1.024,.981)*glint*clearDay()*(1.-smoothstep(14.,23.,plane));
+    }
+    vec3 outside=dome*waterIndex*(1.-clearDay()*vec3(.184,.241,.217));
+    float distanceHaze=(1.-exp(-.083*plane))*clearDay();
+    float mist=(.079+.47*pow(max(.0,dot(dir,uSun)),3.))*distanceHaze;
+    inside=mix(inside,vec3(.822,.775,.968),mist);
+    float glancing=exp(-.33*depth)*(1.-smoothstep(.037,.65,dir.y));
+    inside+=glancing*clearDay()*vec3(.277,.257,.163)*(.43+bank+2.1*wave.z);
     vec3 boundaryLight=sqrt(mix(inside*inside,outside*outside,skyWeight));
     surface=mix(surface,boundaryLight,dayMix);
   }
@@ -157,7 +191,7 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
   if(uLunar.w>.001) {
     // Patches of mechanically disturbed plankton follow the crests.
     // Coherent drift follows the water instead of camera translation.
-    vec2 current=vec2(-.0021,.0014)*t;
+    vec2 current=vec2(-.0021,.0014)*uWeather.w;
     vec2 bank=texture(uAtlas,hit*cycles(.0621)+current).rg;
     float activeBank=smoothstep(.49,.764,bank.x*.61+bank.y*.39);
     float shear=smoothstep(.167,.386,length(slope)+.131*cap.g);
@@ -171,8 +205,8 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
       skyWeight*(vec3(.038,.108,.17)*(.34+1.46*nearMoon)+vec3(.68,.89,1.)*2.41*diskLight));
   }
   float sheen=pow(max(.0,dot(dir,uSun)),5.);
-  vec3 halo=mix(vec3(.27,.43,.34),vec3(.203,.424,.548),clearDay());
-  surface+=halo*(toward+(.42-.03*dayMix)*sheen)*day*(1.-uMoon.w);
+  vec3 halo=mix(vec3(.27,.43,.34),vec3(.316,.454,.482),clearDay());
+  surface+=halo*(1.-.72*clearDay())*(toward+(.42-.03*dayMix)*sheen)*day*(1.-uMoon.w);
   if(uPack.z>0.) {
     float vicinity=opacityAt(dir.xz*plane,4.62);
     surface*=mix(vec3(1.),vec3(.46,.69,.95),vicinity*(1.-skyWeight));

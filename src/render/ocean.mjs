@@ -1,3 +1,4 @@
+import { weatherPhases } from './windrow.ts'
 import * as T from 'three'
 import { aim } from './inspection.mjs'
 import { seaLevel, sky } from '../world/ocean.ts'
@@ -30,6 +31,7 @@ export function ocean() {
     uPack:new T.Vector3(),uCover:null,
     uIncident:new T.Vector3(),uFocused:0,uSkylight:0,uWaves:null,uFocus:null,uMirror:null,uMirrored:0,
     uReflection:new T.Matrix4(),uShift:new T.Vector3(),
+    uWeather:new Float32Array(4),
     uSea:new T.Vector4(),uZone:new T.Vector4(),uFrame:new T.Vector4(),
     uGain:0,uFlood:new T.Vector3(),uFixture:-1,uFixtureWeight:0,uHalfAngle:defaultHalfAngle,uLocalWeight:1,uAim:new T.Vector3(),
     uStems:0,uBurrows:new Float32Array(16),
@@ -73,6 +75,7 @@ export function advance(u,view,f) {
   u.uSkylight.value=f.quality.detail && f.quality.rays ?
     beamWeight(u.uSea.value.x,daylight,f.water.cold) : 0
   u.uZone.value.set(f.water.cold,f.water.heat,f.water.forest,f.canopy??0)
+  weatherPhases(u.uWeather.value,f.time)
   u.uFrame.value.set(f.time,+f.lamp,view.reach,+f.quality.rays)
   const depth=u.uSea.value.x
   u.uGain.value=darkGain(depth,w,f.lamp,f.lights??[],f.eye)
