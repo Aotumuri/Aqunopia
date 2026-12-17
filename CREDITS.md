@@ -968,3 +968,20 @@ see [Nur-Addawiah et al., figure 5D–F](https://journal.nsm.or.th/sites/default
 copyright National Science Museum Thailand, 2025. Read and compared
 for anatomy only. Treat all images and text as rights reserved.
 No source image, model or texture is included in the artwork or distributed.
+
+### Growth on submerged limestone, 17 December 2026
+
+Morphology references only. Coralpedia at the University of Warwick
+shows clustered and flattened apertures in [form A](https://coralpedia.bio.warwick.ac.uk/en/sponges/callyspongia_vaginalis_a)
+and narrow, branching tubes with irregular lip edges in
+[form B](https://coralpedia.bio.warwick.ac.uk/en/sponges/callyspongia_vaginalis_b).
+See also the University of the West Indies
+[Branching Vase Sponge, figure 1](https://sta.uwi.edu/fst/lifesciences/sites/default/files/lifesciences/images/Callyspongia_vaginalis%20-%20Branching%20Vase%20Sponge.pdf#page=1)
+for the relief of individual tubes, the UNCW
+[Sponge Guide](https://spongeguide.uncw.edu/) for variation among
+sponges and MarLIN's [oaten pipes hydroid](https://www.marlin.ac.uk/species/detail/1967)
+for proportions, grouped stems and the two whorls of a polyp.
+These are separate anatomical studies for fictional organisms.
+Treat reference photographs and text as rights reserved. No redistribution,
+tracing, image sampling or derived textures. All meshes, pigments and motion
+are original.
