@@ -6,14 +6,23 @@ const reflectFS=`
 precision highp float;
 uniform vec3 uSun;
 uniform vec4 uSea,uZone;
-in vec3 vColor,vNormal,vPoint;
+in vec3 vColor,vNormal,vPoint,vUv;
 flat in int vMat;
 out vec4 pixel;
 void main() {
   float range=length(vec3(vPoint.x,2.*uSea.x-vPoint.y,vPoint.z));
   vec3 n=normalize(vNormal);
   float diffuse=max(.0,dot(n,uSun));
-  vec3 c=vColor*(vec3(.19,.34,.38)*(.73+.25*n.y)+vec3(.79,.9,.84)*diffuse);
+  // Terrain packs geology in its three colour channels. Resolve the
+  // two visible end members here, without the fine triplanar maps.
+  vec3 base=vColor;
+  if(vMat==0) {
+    float bank=max(vColor.b,smoothstep(.39,.86,vUv.y+.22*vUv.x+.184));
+    vec3 sand=vec3(.904,.846,.733);
+    vec3 stone=vec3(.365,.384,.297);
+    base=mix(sand,stone,smoothstep(.36,.811,bank))*clamp(vUv.z,.58,1.07);
+  }
+  vec3 c=base*(vec3(.19,.34,.38)*(.73+.25*n.y)+vec3(.79,.9,.84)*diffuse);
   vec3 trans=exp(-vec3(.106,.049,.035)*range);
   c=c*trans+vec3(.002,.124,.266)*(1.-trans);
   float coverage=.96-smoothstep(16.,51.,range)*.96;
