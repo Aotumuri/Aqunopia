@@ -985,3 +985,14 @@ These are separate anatomical studies for fictional organisms.
 Treat reference photographs and text as rights reserved. No redistribution,
 tracing, image sampling or derived textures. All meshes, pigments and motion
 are original.
+
+### Wave crests and surface foam, 20 December 2026
+
+Reading references from the Journal of Geophysical Research, Oceans.
+[Paget et al. (2015)](https://doi.org/10.1002/2014JC010328) distinguish
+actively breaking water from the wider, fainter patches left behind it.
+[Callaghan et al. (2017)](https://doi.org/10.1002/2017JC012809)
+compare the evolution of surface foam with air below the interface.
+Treat all text, photographs and data as rights reserved. No media,
+measurements, code or source files are reproduced or redistributed.
+The wave and light algorithms are original.
