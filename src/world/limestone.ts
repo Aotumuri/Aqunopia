@@ -193,7 +193,7 @@ export function cragFace(u:number,v:number) {
 function crag(tall:boolean) {
   let shape=crags.get(tall)
   if(!shape) {
-    shape=index(bands[0],bands[0]-2,outcrop(tall),[])
+    shape=index(...bands[0],outcrop(tall),[])
     crags.set(tall,shape)
   }
   return shape

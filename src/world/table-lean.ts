@@ -133,5 +133,5 @@ export function edgeGrip(source:Plant,root:Vec,pad:number,pose:Bearing,surface:B
     }
     if(!loss) break
   }
-  return {pose:best,root:point}
+  return {pose:best,root:point,crowded:loss>0}
 }

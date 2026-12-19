@@ -1,3 +1,4 @@
+import { nearFace } from '../world/outcrops.ts'
 import { coatings, heightLimit } from '../geometry/reefstone.ts'
 import { dist2, type Vec } from '../core/math.ts'
 import type { Geometry } from '../geometry/mesh.ts'
@@ -61,8 +62,9 @@ export class Batches {
     const coating=Object.hasOwn(coatings,model)?coatings[model as keyof typeof coatings]:0
     const rise=coating?r.assets.crust.rise():1
     if(!rise) return false
-    const near=coating?219:blades?213:scroll?197:ledge?171:82
-    const middle=coating?61:blades?47:scroll?48:ledge?37:25
+    const crag=model==='boulder' || model==='pillar'
+    const near=crag?nearFace:coating?219:blades?213:scroll?197:ledge?171:82
+    const middle=crag?42:coating?61:blades?47:scroll?48:ledge?37:25
     const lod = !inView ? 2 : pixels>near ? 0 : pixels>middle ? 1 : 2
     const id = model+lod
     let group = this.groups.get(id)

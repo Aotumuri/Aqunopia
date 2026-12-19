@@ -1,6 +1,7 @@
 import { TAU, vec } from '../core/math.ts'
 import { noise, random } from '../core/random.ts'
 import type { Instance } from '../render/batches.ts'
+import { atArch } from './arch.ts'
 import { edgeGrip, tableBearing } from './table-lean.ts'
 import { cragHeight, crown, stoneSeeds } from './limestone.ts'
 import { bearsGrowth, encrust } from './epifauna.ts'
@@ -142,7 +143,8 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:P
     pitch=fit.pitch
     if(fit.exposed) root.y=Math.max(root.y,Math.min(cap,-.52-extent*1.11))
     if(fit.exposed && surface && u===x && v===z && wall) {
-      const next=edgeGrip(source,root,pad,fit,surface,exclude)
+      const seat=edgeGrip(source,root,pad,fit,surface,exclude)
+      const next=seat.crowded?atArch(seat,source,rocks,bed,surface,pad,exclude):seat
       yaw=next.pose.yaw
       pitch=next.pose.pitch
       if(next.root!==root) {

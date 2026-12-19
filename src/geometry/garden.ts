@@ -15,10 +15,10 @@ import { oval, pipe, polar } from './shapes.ts'
 
 function crag(lod:number,tall:boolean) {
   const mesh=new Mesh(),rock=outcrop(tall)
-  const steps=bands[lod]
-  mesh.patch(steps,steps-2,rock,(u,v) => tint(tall ? [.42,.43,.47] : [.51,.49,.457],
-    .79+.24*v+.11*Math.sin(8*TAU*u+v*13)),Mat.stone,
-  {wrap:true,light:(_u,v)=>.51+.55*v})
+  const [cols,rows]=bands[lod]
+  mesh.patch(cols,rows,rock,(u,v) => tint(tall ? [.454,.442,.468] : [.566,.496,.467],
+    .79+.24*v+.074*Math.sin(8*TAU*u+v*13)),Mat.stone,
+  {wrap:true,light:(_u,v)=>.57+.51*v})
   return mesh.finish()
 }
 

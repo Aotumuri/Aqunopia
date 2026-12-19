@@ -2,6 +2,7 @@ import { clamp, dist2, dot, lerp, madd, smooth, sub, TAU, unit, UP, vec, type Co
 import { random } from '../core/random.ts'
 import type { Batches, Instance } from '../render/batches.ts'
 import type { Plant, PlantFilter } from './garden.ts'
+import { nearFace } from './outcrops.ts'
 import { cragFace } from './limestone.ts'
 import type { Bed } from './ocean.ts'
 import { beam, type Solid } from './solids.ts'
@@ -76,7 +77,7 @@ export function fringeGrowth(batches:Batches,rock:Plant,life:Epifauna,d2:number,
   const r=batches.r
   const focal=r.canvas.height/(2*r.sy)
   const width=focal*rock.size/Math.sqrt(Math.max(.01,d2))
-  const attached=smooth(82,112,width)*(1-smooth(.51,.64,coverage))
+  const attached=smooth(nearFace,nearFace+36,width)*(1-smooth(.51,.64,coverage))
   if(!attached) return
   for(const a of life.vases) {
     const radius=.226*a.size

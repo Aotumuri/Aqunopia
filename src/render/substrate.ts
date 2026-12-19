@@ -166,10 +166,15 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   vec3 reference=n;
   float nearField=1.-smoothstep(6.,14.,length(vPoint));
   float warm=vMat==1?uShore*(1.-smoothstep(.27,.47,uZone.x))*(1.-smoothstep(20.,38.,depth)):0.;
-  float reef=warm*nearField;
+  // The red encrusting layer continues down the edge of the shelf.
+  // Use the existing field even beyond the range of the loose shore maps.
+  float margin=vMat==1?smoothstep(17.,31.,depth)*(1.-smoothstep(54.,91.,depth))
+    *(1.-smoothstep(.34,.71,uZone.x)):0.;
+  float coat=warm+(1.-warm)*margin;
+  float reef=coat*nearField;
   vec3 weights=mix(n*n,facet*facet,vMat==1?.473:0.);
   vec3 planes=(n*n+.078)*smoothstep(vec3(.015),vec3(.215),abs(facet));
-  weights=mix(weights,planes,reef);
+  weights=mix(weights,mix(planes,n*n,.66*margin),reef);
   weights*=weights;
   weights/=max(dot(weights,vec3(1.)),.001);
   vec4 a=strata(p*cycles(.143),weights);
@@ -201,9 +206,9 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
     gloss=.036;
     n=reliefNormal(dx,dy,n,relief);
     vec3 ledge=mineral*vColor*2.16;
-    if(warm>0.) {
+    if(coat>0.) {
       ledge=mix(ledge,ledge*1.12+vec3(.036,.029,.015),warm);
-      ledge=weathered(p,weights,n,gloss,ledge,cycles(1.054),.915*warm,dx,dy);
+      ledge=weathered(p,weights,n,gloss,ledge,cycles(1.054),.915*coat,dx,dy);
     }
     if(deep>0.) ledge=basalt(p,ledge,n,gloss,deep,dx,dy);
     return scree(p,ledge,n,gloss,a,b,c,1.);
