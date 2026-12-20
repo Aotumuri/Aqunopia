@@ -51,6 +51,19 @@ export class Projector {
     for(const [source,start] of group.sources) source.stop(at+(start>=at?0:.012))
   }
 
+  // The light starts at the right rim and opens into the viewing field.
+  // Interpolate on the audio clock from the illuminated length, including
+  // reversals. Center a reading sheet and keep reduced motion still.
+  private space(gain:GainNode,seq:Exposure,start:number) {
+    if(!seq.duration || seq.sheet) return gain
+    const image=this.ctx.createStereoPanner()
+    const bias=(length:number)=>.24-.207*length
+    image.pan.setValueAtTime(bias(seq.from),start)
+    image.pan.linearRampToValueAtTime(bias(seq.to),start+seq.duration/1000)
+    image.connect(gain)
+    return image
+  }
+
   play(seq:Exposure) {
     this.cancel()
     const notes=score(seq)
@@ -60,6 +73,7 @@ export class Projector {
     this.live=group
     group.gain.connect(this.bus)
     const start=ctx.currentTime
+    const place=this.space(group.gain,seq,start)
     const tail=start+seq.duration/1000+.018
     group.gain.gain.setTargetAtTime(0,tail,seq.duration?.024:.012)
     for(const {shape,at,level} of notes) {
@@ -68,13 +82,14 @@ export class Projector {
       if(seq.sheet) source.playbackRate.value=.84
       const gain=ctx.createGain()
       gain.gain.value=level
-      source.connect(gain).connect(group.gain)
+      source.connect(gain).connect(place)
       group.sources.set(source,start+at/1000)
       source.onended=()=>{
         group.sources.delete(source)
         source.disconnect()
         gain.disconnect()
         if(group.sources.size) return
+        if(place!==group.gain) place.disconnect()
         group.gain.disconnect()
         this.fading.delete(group)
         if(this.live===group) {
