@@ -88,6 +88,7 @@ const copy = {
   search:['名前・メモで検索','Search names and notes'], empty:['まだ記録がありません。','No observations yet.'],
   record:['観測を記録','Record sighting'], recorded:['観測を記録しました','Sighting recorded'],
   name:['名前','Name'], memo:['メモ','Notes'], star:['お気に入り','Favorite'], save:['保存','Save'],
+  elapsed:['海の経過時間','World elapsed time'],
   back:['一覧へ','Back to list'], download:['写真を保存','Download photo'], data:['記録を書き出す','Export entry'],
   noMatch:['該当する記録がありません。','No matching entries.'], observed:['観測地点','Observation'],
   here:['現在地','You are here'], waiting:['海を準備しています','Preparing the ocean'],

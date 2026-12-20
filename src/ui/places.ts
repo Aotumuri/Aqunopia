@@ -1,7 +1,7 @@
 import type { Entry } from '../state/session.ts'
 import type { Host } from './actions.ts'
 import { button, el, field, row } from './dom.ts'
-import { coordinates } from './journal.ts'
+import { coordinates } from './sighting.ts'
 import { nameOf } from './names.ts'
 
 // A collapsed list must not create a hidden button for every observation.
