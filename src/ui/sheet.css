@@ -90,13 +90,46 @@ main > .plate { z-index:2 }
 #dismiss::before { inset:5px;border-block-color:transparent }
 #panelSymbol::after { border-color:var(--mint) transparent;transform:rotate(-31deg) }
 #panelSymbol svg { width:24px;height:24px;stroke-width:1.45;filter:drop-shadow(0 0 4px #1bebff59) }
+.sheet-name {
+  display:flex;
+  flex:1;
+  min-width:0;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:0 8px;
+  container:heading / inline-size;
+}
+#receipt:not(:empty) {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:var(--mint);
+  font-size:.88rem;
+  line-height:1.42;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+#receipt:not(:empty)::before {
+  content:"";
+  flex:none;
+  width:8px;
+  height:4px;
+  border:solid currentColor;
+  border-width:0 0 2px 2px;
+  transform:translateY(-1px) rotate(-45deg);
+  filter:drop-shadow(0 0 3px #3deaff96);
+}
 #panel h1 {
   font-size:1.42rem;
   line-height:1.42;
   font-weight:520;
   letter-spacing:.15em;
-  flex:1;
+  flex:auto;
   overflow-wrap:anywhere;
+}
+@container heading (min-width:12rem) {
+  #panel h1 { flex:1 0 auto;max-width:100% }
+  #receipt:not(:empty) { flex:0 1 max-content;max-width:calc(100% - 7.5rem) }
 }
 #panel h2 {
   font-size:1.03rem;
@@ -131,6 +164,8 @@ main > .plate { z-index:2 }
 #panel[data-shallow] #content { padding-block:8px;scroll-padding-block:7px }
 @media (forced-colors:active) {
   .plate,.sheet-depth { display:none }
+  #panel #content { mask-image:none !important }
+  #receipt:not(:empty)::before { filter:none }
   #panel svg,#panel #dismiss svg { stroke:ButtonText;filter:none }
   #panel,#panel header,#notice:not(:empty) { color:CanvasText;background:Canvas;text-shadow:none }
   #panel { border:2px solid CanvasText }

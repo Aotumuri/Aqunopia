@@ -104,8 +104,13 @@ class Sheet {
     const {clientHeight:h,scrollTop:y,scrollHeight:total}=this.body
     const {height,head}=this.shape
     const extent=total-h
-    this.body.style.maskImage=h>=124 && extent-y>1?
-      'linear-gradient(black '+(h-32)+'px,transparent '+(h-5)+'px)':''
+    // Round off clipped lines on both edges. Keep the first and last
+    // line fully lit at rest, including fields beneath a soft keyboard.
+    const above=Math.min(12,y),below=Math.min(32,extent-y)
+    const start=above>1?'transparent,black '+above+'px':'black'
+    const end=below>1?'black '+(h-below)+'px,transparent '+(h-below*.15)+'px':'black'
+    this.body.style.maskImage=h>=124 && (above>1 || below>1)?
+      'linear-gradient('+start+','+end+')':''
     const length=height-head-54
     this.track.hidden=extent<2 || length<24
     if(this.track.hidden) return

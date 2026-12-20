@@ -24,7 +24,7 @@ export function present(host: Host, kind: Panel, note?: Entry) {
   at('#title').textContent=host.tr(kind)
   at('#dismiss').replaceChildren(icon('close'))
   at('#dismiss').setAttribute('aria-label',host.tr('close'))
-  at('#notice').textContent=''
+  at('#receipt').textContent=at('#notice').textContent=''
   const builders: Record<Panel,()=>HTMLElement|Projected> = {
     auto:()=>automatic(host),
     worlds:()=>worlds(host),

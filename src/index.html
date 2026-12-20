@@ -60,7 +60,11 @@
       <noscript>JavaScript を有効にしてください。 Please enable JavaScript.</noscript>
     </div>
     <dialog id="panel" aria-labelledby="title">
-      <header><span id="panelSymbol" aria-hidden="true"></span><h1 id="title"></h1><form method="dialog"><button id="dismiss" autofocus></button></form></header>
+      <header>
+        <span id="panelSymbol" aria-hidden="true"></span>
+        <div class="sheet-name"><h1 id="title"></h1><span id="receipt" role="status"></span></div>
+        <form method="dialog"><button id="dismiss" autofocus></button></form>
+      </header>
       <div id="content"></div>
       <div id="notice" role="status"></div>
     </dialog>

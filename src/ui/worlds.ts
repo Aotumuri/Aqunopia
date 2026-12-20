@@ -20,6 +20,7 @@ export async function copyPoint(host: Host, point?: Vec) {
     input.id='url'
     input.readOnly=true
     input.value=value
+    at('#receipt').textContent=''
     at('#notice').replaceChildren(field(host.tr('clipboard'),input))
     input.select()
   }

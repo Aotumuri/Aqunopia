@@ -133,10 +133,16 @@ export class Hud {
   show(key: Label,ms=3300) {
     clearTimeout(this.timer)
     this.announcement=key
-    const destination = at<HTMLDialogElement>('#panel').open ? at('#notice') : this.message
-    at('#notice').textContent = this.message.textContent = ''
-    destination.textContent = this.host.tr(key)
-    this.timer = window.setTimeout(()=>{destination.textContent='';this.announcement=undefined},ms)
+    const brief=key==='saved' || key==='recorded' || key==='copied'
+    const receipt=at('#receipt'),notice=at('#notice')
+    const destination=at<HTMLDialogElement>('#panel').open ? (brief?receipt:notice) : this.message
+    receipt.textContent=notice.textContent=this.message.textContent=''
+    destination.textContent=this.host.tr(key)
+    this.timer=window.setTimeout(()=>{
+      // A later manual copy field can take the place of a timed message.
+      if(!destination.childElementCount) destination.textContent=''
+      this.announcement=undefined
+    },ms)
   }
 
   update(ms: number,force=false) {
