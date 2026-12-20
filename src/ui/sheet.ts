@@ -1,7 +1,7 @@
 import { smooth } from '../core/math.ts'
 import { fitSheet, revealWriting, watchWriting } from './viewport.ts'
 import { at, el } from './dom.ts'
-import { aperture, halo, plate, type Plate } from './plate.ts'
+import { halo, plate, readingLight, type Plate } from './plate.ts'
 import { exposure, exposureAt, type Exposure } from './sequence.ts'
 import type { Host } from './actions.ts'
 
@@ -86,7 +86,7 @@ class Sheet {
 
   private measure() {
     const {width,height,left,top}=this.panel.getBoundingClientRect()
-    this.shape={width,height,head:this.top.offsetHeight}
+    this.shape={width,height,head:this.body.offsetTop}
     const w=width+halo*2,h=height+halo*2
     const scale=Math.min(devicePixelRatio,2)
     const x=Math.ceil(w*scale),y=Math.ceil(h*scale)
@@ -137,12 +137,12 @@ class Sheet {
     // A mask changes transmission only. The controls remain operable at once.
     const {height,head}=this.shape
     const cy=height*.5-head
-    const lit=aperture(t-.037)*(height*.5+30)
-    this.body.style.maskImage=lit===0?'linear-gradient(transparent,transparent)':
-      'linear-gradient(transparent '+(cy-lit-14)+
-      'px,black '+(cy-lit)+'px,black '+(cy+lit)+'px,transparent '+(cy+lit+14)+'px)'
-    const front=128*smooth(.44,.875,t)-14
-    this.top.style.maskImage='linear-gradient(to right,black '+(front-7)+'%,transparent '+front+'%)'
+    const {extent,title}=readingLight(height,t)
+    const solid=Math.max(0,extent-14)
+    this.body.style.maskImage=extent===0?'linear-gradient(transparent,transparent)':
+      'linear-gradient(transparent '+(cy-extent)+
+      'px,black '+(cy-solid)+'px,black '+(cy+solid)+'px,transparent '+(cy+extent)+'px)'
+    this.top.style.maskImage='linear-gradient(to right,black '+(title-7)+'%,transparent '+title+'%)'
   }
 
   start(on:boolean,develop?:(t:number)=>void) {

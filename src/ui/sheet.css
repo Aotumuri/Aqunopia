@@ -58,7 +58,6 @@ main > .plate { z-index:2 }
   align-items:center;
   gap:17px;
   padding:15px calc(var(--pad) - 5px) 14px var(--pad);
-  background:linear-gradient(to bottom,#07374a25,transparent);
 }
 #panel header::after {
   position:absolute;
