@@ -120,6 +120,7 @@ For every new input record its name, author, original link, date, changes, licen
 | NumPy 2.3.4 · NumPy developers | [Project terms](https://numpy.org/doc/2.3/license.html) | BSD 3-Clause in the installed package. Retain the copyright, conditions and disclaimer if redistributing. | Bundled with Blender for offline procedural maps. No NumPy code in delivered artwork. |
 | libjpeg-turbo 3.1.3 · The libjpeg-turbo Project | [License terms](https://libjpeg-turbo.org/About/License) | IJG and Modified BSD, local djpeg and cjpeg for offline compression. This software is based in part on the work of the Independent JPEG Group. The tools are not redistributed. |
 | FFmpeg 8.0.1 · FFmpeg developers | [Source and license](https://ffmpeg.org/legal.html) | Local build reports GPL v3 or later with version3 and gpl enabled. | Offline capture encoding only. No library linking or program redistribution. |
+| libwebp 1.6.0 and cwebp · Google and contributors | [Upstream source and license](https://github.com/webmproject/libwebp/blob/v1.6.0/COPYING) | Reviewed 2026-12-21. BSD 3-Clause. Keep the notices, conditions and disclaimer on redistribution. No endorsement rights. | Unmodified local tools for compressing and checking review images. No software or review media distributed. |
 
 Reference footage is observed for physical and artistic study only. No frames,
 textures or models from those references are part of this project.
