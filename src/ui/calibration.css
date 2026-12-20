@@ -1,0 +1,228 @@
+/* Two coupled instruments on wide glass. Each retains the full focus
+   and touch area of its native controls when the columns stack. */
+#panel[data-panel=settings] {
+  width:min(810px,100dvw - var(--left) - var(--right));
+}
+.set {
+  --gauge:#8ff9eb;
+  --scale:#82aebf;
+  grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));
+  align-items:start;
+  gap:12px clamp(21px,4vw,48px);
+}
+.set .selectors {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:inherit;
+  gap:4px clamp(21px,4vw,48px);
+  container:selectors / inline-size;
+}
+.set section { container:bank / inline-size;min-width:0 }
+.set :is(label,input,summary) { -webkit-tap-highlight-color:#79ebff1f }
+.set :is(summary,label):active { background-color:#78ebff0d }
+#panel .set h2 { margin:6px 0;letter-spacing:.12em }
+.set label.field {
+  min-height:44px;
+  flex-wrap:nowrap;
+  column-gap:10px;
+  font-weight:450;
+}
+.set label.field:has(input[type=range]) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:0 8px;
+  padding-block-start:10px;
+}
+.set label.field input[type=range] {
+  grid-row:2;
+  grid-column:1/-1;
+  margin:0;
+  width:100%;
+  height:39px;
+  max-width:none;
+  min-width:0;
+}
+.set label.field.dial-field:has(.dial) {
+  grid-template-columns:minmax(0,clamp(80px,42cqi,140px)) minmax(0,1fr);
+  gap:0 clamp(8px,3cqi,16px);
+  padding-top:0;
+}
+.set .dial {
+  display:block;
+  grid-column:1;
+  grid-row:1 / 3;
+  width:100%;
+  aspect-ratio:1;
+  pointer-events:none;
+}
+.set .dial-field span:first-of-type {
+  align-self:end;
+  color:var(--soft);
+  font-size:.94rem;
+  overflow-wrap:anywhere;
+}
+.set label.dial-field .value {
+  grid-column:2;
+  align-self:start;
+  text-align:left;
+  font-size:clamp(1.75rem,12cqi,2.77rem);
+  font-weight:340;
+  line-height:1.32;
+  letter-spacing:.02em;
+  color:#efffff;
+}
+.set label.dial-field input[type=range] {
+  grid-row:3;
+  scroll-margin-block-start:min(146px,max(0px,100dvh - 212px));
+}
+.set .field:focus-within .value { color:var(--mint) }
+.set .mixer label[for=sound] {
+  margin-top:7px;
+  padding-block:7px;
+  color:var(--ice);
+  border-block:1px solid var(--line);
+}
+.set label.field:has(input[type=checkbox]) { min-height:45px }
+.set label.field:has(input[type=checkbox])>span { flex:1;overflow-wrap:anywhere }
+.set .channels {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(10.2rem,100%),1fr));
+  gap:2px 1.35rem;
+  margin-top:6px;
+}
+.set .channels .field { column-gap:6px;font-size:.94rem }
+.set details {
+  grid-column:1/-1;
+  margin-top:0;
+  padding:0;
+  background:none;
+  border:0;
+}
+.set .trims {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));
+  gap:3px clamp(21px,4vw,48px);
+}
+.set details .field { margin:3px 0 }
+.set details[open] { padding-bottom:12px }
+.set summary {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  list-style:none;
+  min-height:44px;
+  border-block:1px solid var(--line);
+}
+.set summary::-webkit-details-marker { display:none }
+.set summary::before {
+  content:"";
+  width:8px;
+  height:8px;
+  margin:0 6px 0 5px;
+  border:solid var(--mint);
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(-45deg);
+}
+.set details[open] summary::before { transform:rotate(45deg) translateY(-2px) }
+.set details button { width:100%;min-height:44px }
+.set select { min-width:min(53%,11.5rem);max-width:70%;min-height:44px }
+@container selectors (max-width:13rem) {
+  .set .selectors label.field { display:grid;grid-template-columns:minmax(0,1fr);row-gap:3px }
+  .set .selectors select { max-width:100%;width:100% }
+}
+@media (max-height:480px) {
+  #panel[data-panel=settings] #content { padding-block-start:6px }
+  #panel .set { row-gap:3px }
+  #panel .set h2 { margin-block:3px }
+  .set label.field.dial-field:has(.dial) { grid-template-columns:78px minmax(0,1fr) }
+  .set label.dial-field .value { font-size:1.7rem }
+}
+@media (forced-colors:none) {
+  .set select {
+    border:none;
+    border-bottom:1px solid #b0ebf4a6;
+    padding-inline:9px;
+    background:linear-gradient(to right,transparent,#65cbfc19);
+    cursor:pointer;
+  }
+  .set select:hover,.set select:focus-visible { border-color:var(--gauge) }
+  .set input[type=checkbox] {
+    width:3.3rem;
+    height:1.55rem;
+    margin-inline:0;
+    border:0;
+    border-radius:0;
+    background:
+      linear-gradient(var(--scale) 0 0) center/75% 1px no-repeat,
+      linear-gradient(var(--scale) 0 0) 12% 50%/1px 42% no-repeat,
+      linear-gradient(var(--scale) 0 0) 88% 50%/1px 42% no-repeat;
+  }
+  .set input[type=checkbox]::before {
+    box-sizing:border-box;
+    width:1.15rem;
+    height:1.15rem;
+    left:-.96rem;
+    border-radius:50%;
+    border:1.5px solid var(--ice);
+    background:#11374a;
+  }
+  .set input[type=checkbox]:checked::before {
+    left:.96rem;
+    border-color:var(--gauge);
+    background:radial-gradient(circle,var(--gauge) 34%,#085057 41%);
+    box-shadow:0 0 7px #40ddef70;
+  }
+  .mixer:not(:has(#sound:checked)) .channels input:checked::before {
+    box-shadow:none;
+    border-color:#b8dce8;
+    background:radial-gradient(circle,#b8dce8 34%,#163c52 41%);
+  }
+  .set input[type=range] {
+    --cursor:12px;
+    --edge:calc(100% - var(--cursor));
+    background:
+      linear-gradient(90deg,var(--mint) 0 var(--amount),var(--scale) var(--amount)) center/var(--edge) 2px no-repeat,
+      repeating-linear-gradient(90deg,#d3ffffbf 0 1px,transparent 1px 10%) 50% calc(50% + 10px)/var(--edge) 6px no-repeat,
+      repeating-linear-gradient(90deg,#a8e7ed84 0 1px,transparent 1px 2%) 50% calc(50% + 9px)/var(--edge) 3px no-repeat;
+  }
+  .set input[type=range]::-webkit-slider-thumb {
+    width:var(--cursor);
+    height:21px;
+    border:1px solid var(--gauge);
+    background:linear-gradient(90deg,#024659 38%,#dcffff 45% 55%,#024659 62%);
+    border-radius:3px;
+  }
+  .set input[type=range]::-moz-range-thumb {
+    box-sizing:border-box;
+    width:var(--cursor);
+    height:21px;
+    border:1px solid var(--gauge);
+    background:linear-gradient(90deg,#024659 38%,#dcffff 45% 55%,#024659 62%);
+    border-radius:3px;
+  }
+}
+@media (pointer:fine) and (forced-colors:none) {
+  @supports (appearance:base-select) {
+    .set select,.set select::picker(select) { appearance:base-select }
+    .set select { align-items:center;justify-content:space-between;gap:16px;display:flex }
+    .set select::picker-icon,.set option::checkmark { color:var(--mint) }
+    .set select::picker(select) {
+      color:var(--ice);
+      background:#052736fa;
+      border:1px solid #90e1ea94;
+      box-shadow:0 9px 30px #001224b3;
+    }
+    .set option { min-height:42px;padding:8px 13px;justify-content:end }
+    .set option:checked { color:var(--mint) }
+    .set option:hover,.set option:focus-visible { background:#17586b }
+  }
+}
+@media (pointer:coarse) {
+  .set label.field input[type=range] { height:44px }
+}
+@media (forced-colors:active) {
+  .set canvas.dial { display:none }
+  .set label.field.dial-field:has(.dial) { grid-template-columns:minmax(0,1fr) auto;align-items:center }
+  .set label.dial-field .value { font-size:1.1rem }
+  .set summary { border-color:CanvasText }
+}

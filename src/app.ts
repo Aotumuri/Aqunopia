@@ -119,6 +119,7 @@ export class App implements Host {
     try { await this.audio?.listen(this.options,mode,seq) }
     catch {
       this.options.sound=false
+      document.querySelector('label[for=sound]')?.dispatchEvent(new Event('quiet'))
       this.hud.build()
       this.tell('unmuteFailed')
     }
@@ -262,6 +263,7 @@ export class App implements Host {
         return
       case 'mute':
         this.options.sound=!this.options.sound
+        if(this.options.sound) this.hud.dismiss('unmuteFailed')
         try { if(this.options.sound) this.audio??=new Soundscape() }
         catch { this.options.sound=false; this.tell('unmuteFailed') }
         this.configure('sound')

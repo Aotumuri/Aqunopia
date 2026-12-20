@@ -1,19 +1,22 @@
 import type { Tier } from '../render/quality.ts'
 import { button, el, field, range, toggle } from './dom.ts'
 import type { Host } from './actions.ts'
+import { instrument } from './calibration.ts'
 import { languages, type Label } from './text.ts'
 
 function adjustments(host:Host) {
   const {tr,options:o}=host
   const details=el('details'),summary=el('summary','',tr('advanced'))
+  const fine=el('div','trims')
   const reset=button(tr('reset'),()=>{
     o.tuning={}
     host.configure('tuning')
     sync()
-    reset.focus({preventScroll:true})
+    reset.focus()
+    reset.scrollIntoView({block:'nearest'})
   })
   const sync=()=>{
-    details.replaceChildren(summary)
+    const entries=document.createDocumentFragment()
     const q=host.quality()
     for(const [key,min,max,step] of [['ratio',.5,2,.01],['reach',65,226,1],['density',.3,1,.01],
       ['population',.32,1,.01],['dust',0,3000,1]] as const) {
@@ -28,20 +31,19 @@ function adjustments(host:Host) {
       // reading distinct from the first selectable manual increment.
       if(key==='ratio' && q.ratio<min)
         field.querySelector('span')!.append(el('small','hint',' · '+tr('adaptive')+' '+format(q.ratio)))
-      details.append(field)
+      entries.append(field)
     }
     for(const key of ['rays','detail'] as const)
-      details.append(toggle(key,tr(key),q[key],v=>{o.tuning[key]=v;host.configure('tuning')}))
-    details.append(reset)
+      entries.append(toggle(key,tr(key),q[key],v=>{o.tuning[key]=v;host.configure('tuning')}))
+    fine.replaceChildren(entries)
   }
+  details.append(summary,fine,reset)
   sync()
   return {details,sync}
 }
 
-export function settingsPanel(host: Host, refresh: ()=>void) {
-  const {tr,options:o} = host
-  const panel = el('div','set')
-  const advanced=adjustments(host)
+function selectors(host:Host,advanced:ReturnType<typeof adjustments>,refresh:()=>void) {
+  const {tr,options:o}=host
   const lang = el('select')
   lang.id='language'
   for(const [code,name] of Object.entries(languages)) {
@@ -70,16 +72,42 @@ export function settingsPanel(host: Host, refresh: ()=>void) {
     host.configure('tier')
     advanced.sync()
   }
-  panel.append(field(tr('language'),lang),el('h2','',tr('tabsVisual')),field(tr('quality'),quality))
-  panel.append(advanced.details,
-    range('fov',tr('fov'),o.fov,45,97,1,v=>{o.fov=v;host.configure('fov')},v=>v+'°'),
-    range('sensitivity',tr('sensitivity'),o.sensitivity,.2,2.4,.1,v=>{o.sensitivity=v;host.configure('sensitivity')},v=>v.toFixed(1)+'×'),
-    toggle('gentle',tr('gentle'),o.gentle,v=>{o.gentle=v;host.configure('gentle')}),el('h2','',tr('tabsAudio')),
-    toggle('sound',tr('mute'),o.sound,()=>host.action('mute')),
-    range('volume',tr('volume'),o.volume,0,1,.01,v=>{o.volume=v;host.configure('volume')},v=>Math.round(v*100)+'%'))
+  const header=el('div','selectors')
+  header.append(field(tr('quality'),quality),field(tr('language'),lang))
+  return header
+}
+
+export function settingsPanel(host: Host, refresh: ()=>void) {
+  const {tr,options:o} = host
+  const panel = el('div','set')
+  const advanced=adjustments(host)
+  const header=selectors(host,advanced,refresh)
+  const fov=range('fov',tr('fov'),o.fov,45,97,1,v=>{o.fov=v;host.configure('fov')},v=>v+'°')
+  const volume=range('volume',tr('volume'),o.volume,0,1,.01,v=>{
+    o.volume=v
+    host.configure('volume')
+  },v=>Math.round(v*100)+'%')
+  const aperture=instrument('fov',fov,o),level=instrument('volume',volume,o)
+  const speaker=toggle('sound',tr('mute'),o.sound,()=>host.action('mute'))
+  const sync=()=>{
+    speaker.querySelector('input')!.checked=o.sound
+    level(1)
+  }
+  speaker.addEventListener('change',sync)
+  speaker.addEventListener('quiet',sync)
+
+  const optics=el('section','optics')
+  optics.append(el('h2','',tr('tabsVisual')),fov,
+    range('sensitivity',tr('sensitivity'),o.sensitivity,.2,2.4,.1,
+      v=>{o.sensitivity=v;host.configure('sensitivity')},v=>v.toFixed(1)+'×'),
+    toggle('gentle',tr('gentle'),o.gentle,v=>{o.gentle=v;host.configure('gentle')}))
+  const mixer=el('section','mixer')
+  const channels=el('div','channels')
+  mixer.append(el('h2','',tr('tabsAudio')),volume,speaker,channels)
   for(const key of ['water','voices','score','effects','cues'] as const)
-    panel.append(toggle(key,tr(key),o[key],v=>{o[key]=v;host.configure(key)}))
-  return panel
+    channels.append(toggle(key,tr(key),o[key],v=>{o[key]=v;host.configure(key)}))
+  panel.append(header,advanced.details,optics,mixer)
+  return {element:panel,develop(t:number){aperture(t);level(t)}}
 }
 
 export function controls(host: Host) {

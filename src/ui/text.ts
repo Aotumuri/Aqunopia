@@ -51,7 +51,7 @@ const copy = {
   tabsVisual:['画質と操作','Display and movement'], tabsAudio:['音響','Audio'],
   language:['言語','Language'], quality:['画質','Quality'], adaptive:['自動調整','Adaptive'],
   low:['軽量','Low'], medium:['標準','Medium'], high:['高画質','High'], ultra:['最高画質','Ultra'],
-  advanced:['個別設定','Fine adjustments'], reset:['個別設定をリセット','Reset adjustments'],
+  advanced:['画質の個別設定','Fine quality adjustments'], reset:['個別設定をリセット','Reset adjustments'],
   ratio:['描画倍率','Resolution scale'], reach:['視界の距離','View distance'], rays:['光の筋','Sun shafts'],
   detail:['輪郭と接触影','Edge smoothing and contact shadows'],
   density:['植生の密度','Vegetation density'], population:['生物の密度','Marine life density'],

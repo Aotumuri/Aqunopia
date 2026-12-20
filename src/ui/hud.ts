@@ -124,10 +124,16 @@ export class Hud {
   }
 
   dismissHint() {
-    if(this.announcement!=='start' && this.announcement!=='touchStart') return
+    if(this.announcement==='start' || this.announcement==='touchStart') this.dismiss(this.announcement)
+  }
+
+  dismiss(key:Label) {
+    if(this.announcement!==key) return
     clearTimeout(this.timer)
     this.announcement=undefined
     this.message.textContent=''
+    const notice=at('#notice')
+    if(!notice.childElementCount) notice.textContent=''
   }
 
   show(key: Label,ms=3300) {
