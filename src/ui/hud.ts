@@ -100,7 +100,9 @@ export class Hud {
       b.setAttribute('aria-label',text)
       b.setAttribute('aria-keyshortcuts','RLMJP'[i])
     })
-    this.use = button('F · '+tr('use'),bind('use'),'focus')
+    const key=matchMedia('(pointer: coarse)').matches?'':'F · '
+    this.use = button(key+tr('use'),bind('use'),'focus')
+    this.use.setAttribute('aria-keyshortcuts','F')
     at('#context').replaceChildren(this.use)
     at('#depth').replaceChildren(this.depth,el('small','','m'))
     identify(at('#depth'),tr('depth'))

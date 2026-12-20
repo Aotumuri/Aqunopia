@@ -15,6 +15,10 @@ Choose **R** for an automatic swim. Look around or move to take over again.
 Open the instrument ring with **T** or select **Tools** by the speed scale.
 Press **H** to hide the display and **?** for the full controls.
 
+On touchscreens, drag the left side to swim, the right to look around,
+or both at once. Drag two fingers on the left to rise or dive.
+Tap the water to restore hidden instruments.
+
 The interface supports Japanese and English. Saves live in this browser.
 Use **B** to export a copy before switching browsers or clearing site data.
 

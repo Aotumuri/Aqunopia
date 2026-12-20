@@ -1042,3 +1042,11 @@ and [ITU-R BT.1359](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1359-0-
 for background on relative timing in broadcast media.
 References only. The implementation, graphics and sound synthesis are original.
 No text, media, timing data or sample code copied.
+
+### Touch steering
+
+Consulted MDN on [multiple contacts](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events/Multi-touch_interaction)
+and [ending pointer capture](https://developer.mozilla.org/en-US/docs/Web/API/Element/lostpointercapture_event).
+Local gesture trials use the Chrome DevTools team's
+[Input protocol](https://chromedevtools.github.io/devtools-protocol/tot/Input/).
+Documentation only. No text, examples or assets are included.

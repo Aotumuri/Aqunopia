@@ -1,5 +1,7 @@
 import { rotate, shift } from '../explore/motion.ts'
 import { at } from './dom.ts'
+import { TouchSwim } from './touch.ts'
+import { Rudder } from './rudder.ts'
 import type { Action, Host } from './actions.ts'
 
 const bindings: Record<string,Action> = {
@@ -16,11 +18,15 @@ export function input(host: Host) {
   const hud = at('#hud')
   const cover = at('#curtain')
   const keys = new Set<string>()
-  let pointer: number | undefined, down = false
+  const touch=new TouchSwim(), rudder=new Rudder(hud)
+  const touchFirst=navigator.maxTouchPoints>0 && matchMedia('(pointer: coarse)').matches
+  let pointer: number | undefined, down = false, finger=false
   const manual = () => {
     if(host.dive.pilot.mode) host.dive.pilot.start(null,host.dive.world)
   }
-  const clear = () => { keys.clear(); pointer=undefined; down=false }
+  const releaseFingers = () => { touch.clear(); rudder.clear() }
+  const clear = () => { keys.clear(); pointer=undefined; down=false; releaseFingers() }
+  window.addEventListener('resize',releaseFingers)
   // Return Space to swimming after a pointer click. Tab and assistive
   // activation still leave focus on the button for repeat activation.
   hud.addEventListener('click',e=>{
@@ -45,11 +51,30 @@ export function input(host: Host) {
   })
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0 || dialog.open || (host.paused && !hud.hidden)) return
+    finger=e.pointerType==='touch'
+    if(finger) {
+      if(touch.press(e.pointerId,e.clientX,e.clientY,e.clientX<innerWidth/2)) {
+        canvas.setPointerCapture(e.pointerId)
+        rudder.point(touch)
+      }
+      return
+    }
     pointer=e.pointerId
     down=true
     canvas.setPointerCapture(pointer)
   })
   canvas.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch') {
+      const look=touch.move(e.pointerId,e.clientX,e.clientY)
+      if(host.paused || dialog.open) return
+      if(hud.hidden) rudder.clear()
+      else rudder.point(touch)
+      if(!look) return
+      manual()
+      const k=.0051*host.options.sensitivity
+      rotate(host.dive.world.pose,look.dx*k,-look.dy*k)
+      return
+    }
     if (host.paused || dialog.open || (pointer!==e.pointerId && document.pointerLockElement!==canvas)) return
     if (!e.movementX && !e.movementY) return
     down=false
@@ -57,15 +82,25 @@ export function input(host: Host) {
     const k = .0032*host.options.sensitivity
     rotate(host.dive.world.pose,e.movementX*k,-e.movementY*k)
   })
-  canvas.addEventListener('pointerup',e=>{
+  const end=(e:PointerEvent)=>{
+    const released=e.type==='pointerup'
+    if(e.pointerType==='touch') {
+      const tap=touch.release(e.pointerId)
+      if(hud.hidden) rudder.clear()
+      else rudder.point(touch)
+      if(released && tap && hud.hidden && !dialog.open) host.action('hide')
+      return
+    }
     if (pointer!==e.pointerId) return
     pointer=undefined
-    if (down && hud.hidden) host.action('hide')
+    if (released && down && hud.hidden) host.action('hide')
     down=false
-  })
-  canvas.addEventListener('pointercancel',clear)
+  }
+  canvas.addEventListener('pointerup',end)
+  canvas.addEventListener('pointercancel',end)
+  canvas.addEventListener('lostpointercapture',end)
   canvas.addEventListener('dblclick',()=>{
-    if(host.paused || dialog.open || !canvas.requestPointerLock) return
+    if(finger || host.paused || dialog.open || !canvas.requestPointerLock) return
     try { canvas.requestPointerLock()?.catch(()=>{}) } catch { /* dragging stays available */ }
   })
   canvas.addEventListener('wheel',e=>{
@@ -73,5 +108,5 @@ export function input(host: Host) {
     e.preventDefault()
     shift(host.dive.world.pose,-Math.sign(e.deltaY)*.168)
   },{passive:false})
-  return {keys,clear}
+  return {keys,clear,swim:touch.thrust,touchFirst}
 }

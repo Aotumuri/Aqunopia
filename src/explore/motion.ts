@@ -17,9 +17,11 @@ export function shift(pose: Pose, delta: number) {
   pose.speed = clamp(pose.speed*Math.exp(delta),MIN,MAX)
 }
 
-export function manual(keys: Set<string>,pose: Pose,dt: number): Command {
+export function manual(keys: Set<string>,pose: Pose,dt: number,swim?:Vec): Command {
   const axis = (a: string,b: string) => Number(keys.has(a))-Number(keys.has(b))
-  const x = axis('KeyD','KeyA'), y = axis('Space','KeyC')+axis('KeyE','KeyQ'), z = axis('KeyW','KeyS')
+  const x = axis('KeyD','KeyA')+(swim?.x??0)
+  const y = axis('Space','KeyC')+axis('KeyE','KeyQ')+(swim?.y??0)
+  const z = axis('KeyW','KeyS')+(swim?.z??0)
   rotate(pose,dt*1.3*axis('ArrowRight','ArrowLeft'),dt*1.1*axis('ArrowUp','ArrowDown'))
   const direction = add(scale(look(pose.yaw,pose.pitch),z),scale(look(pose.yaw+PI/2),x))
   direction.y += y

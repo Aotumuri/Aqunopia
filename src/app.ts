@@ -132,7 +132,7 @@ export class App implements Host {
     let left=Math.min(.2,elapsed/1000)
     while(left>0) {
       const dt=Math.min(left,1/30)
-      d.step(dt,this.controls.keys,this.options)
+      d.step(dt,this.controls.keys,this.options,this.controls.swim)
       left-=dt
     }
     if(d.pilot.arrived) {
@@ -300,7 +300,7 @@ export async function start(c: Composition) {
       catch { /* The browser may restrict file URLs. */ }
     }
     if(copy) app.hud.show('separate',6500)
-    else if(warning || !world.time) app.hud.show(warning??'start',6500)
+    else if(warning || !world.time) app.hud.show(warning??(app.controls.touchFirst?'touchStart':'start'),6500)
     return app
   } catch(err) {
     curtain(tr,'retry',()=>location.reload(),err instanceof Error && err.message==='WebGL 2'?'unsupported':'failed')

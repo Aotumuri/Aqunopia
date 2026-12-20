@@ -58,6 +58,7 @@ export function settingsPanel(host: Host, refresh: ()=>void) {
 export function controls(host: Host) {
   const {tr} = host
   const content=el('div','help')
+  content.append(el('p','hint',tr('touchGuide')))
   const bindings: [string,Label][] = [
     ['W A S D','helpMove'],['Space E  /  C Q','helpUp'],['← ↑ → ↓','helpLook'],['Esc','helpLock'],
     ['− +  /  Shift','helpSpeed'],['T','tools'],['R','helpAuto'],['L','lamp'],['M','map'],['P  /  N','helpCamera'],['J','book'],

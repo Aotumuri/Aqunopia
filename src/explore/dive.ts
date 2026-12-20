@@ -92,7 +92,7 @@ export class Dive {
     throw new Error('position')
   }
 
-  step(dt: number, keys: Set<string>, options: Options) {
+  step(dt: number, keys: Set<string>, options: Options,swim?:Vec) {
     const {world,sea,pilot,life,survey} = this
     world.time += dt
     const t = world.time, p = this.position
@@ -105,7 +105,7 @@ export class Dive {
     const drift = current(this.seed,p.x,p.z,p.y,t)
     const command = pilot.mode ? pilot.tick({session:world,sea,survey,animals:life.animals,
       grove:this.grove,drift,gentle:options.gentle,population:options.tuning.population??this.population},dt)
-      : manual(keys,world.pose,dt)
+      : manual(keys,world.pose,dt,swim)
     const idle = command.speed===0 || dist2(command.direction,vec())<.001
     const natural = pilot.mode==='drift' ? drift : scale(drift,idle?.016:.081)
     this.motion.move(sea,world.pose,command,add(natural,flow),dt)
