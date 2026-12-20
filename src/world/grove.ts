@@ -24,6 +24,7 @@ export class Grove {
   nearest: Plant[] = []
   visibleBushes:Bush[]=[]
   visibleVases:Vase[]=[]
+  private outlines=new Set<70|300>()
 
   constructor(seed: number, bed: Bed, obstacles: Obstacles, filter?: PlantFilter) {
     this.seed = seed
@@ -52,6 +53,8 @@ export class Grove {
         if(stone) rocks.push(stone)
       }
       const forest=garden.items.filter(forestPlant)
+      // The three canopy shapes share the same two surface programs.
+      for(const plant of forest) this.outlines.add(plant.model==='kelp'?300:70)
       this.tiles.set(k,{garden,forest,rocks,mid,radius,release:this.obstacles.include(garden.solids,true)})
       if (d>41) break
     }
@@ -115,6 +118,10 @@ export class Grove {
   draw(batches: Batches, quality: Quality, time: number) {
     const {r} = batches
     if(r.assets.outlines?.bytes===0 && this.nearForest(r.eye)) void r.assets.outlines.request()
+    if(this.outlines.size && !r.assets.pending) {
+      for(const base of this.outlines) r.assets.anticipate?.(base)
+      this.outlines.clear()
+    }
     this.nearest.length = 0
     this.visibleBushes.length=0
     this.visibleVases.length=0

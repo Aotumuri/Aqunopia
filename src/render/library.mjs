@@ -21,7 +21,7 @@ import { plate } from './plates.mjs'
 import { expose } from './precursor.mjs'
 import { MeshPack } from './mesh-pack.mjs'
 import { CrustPack } from './crust-pack.mjs'
-import { outlined, stand } from './young.mjs'
+import { frondSample, outlined, stand } from './young.mjs'
 import { Colonies } from './colonies.mjs'
 
 const urls=JSON.parse(MODEL_JSON)
@@ -142,6 +142,7 @@ function actor(obj,id) {
 // region must not remove the last drawable model until its replacement exists.
 export class Library {
   records=new Map()
+  anticipated=new Set()
   pending=0
   failures=0
   requests=0
@@ -170,6 +171,30 @@ export class Library {
     this.shore=new Surfaces(uniforms,urls.shore,groundMap,this,undefined,'uShore',['Color','Relief'])
     this.images=new ImagePool(urls.images,read,this)
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  }
+
+  // Compile only the local outline's material variants between loads.
+  // No network request, placement, vertex upload or tier registration.
+  async anticipate(base) {
+    const seen=this.anticipated
+    if(!this.prepare || seen.has(base)) return
+    seen.add(base)
+    this.pending++
+    let assets,group
+    try {
+      // The lighting rig must already be submitted for this frame.
+      await Promise.resolve()
+      if(seen!==this.anticipated || this.records.has(base+3)) return
+      assets=inventory(frondSample(base),this.uniforms,true,null,true)
+      group=new Colonies(assets.root,()=>{},this.uniforms,true,false,base)
+      await this.prepare(assets.root,group)
+    } catch {
+      if(seen===this.anticipated) this.failures++
+    } finally {
+      group?.dispose()
+      assets?.dispose(seen===this.anticipated?this.programs:null)
+      this.pending--
+    }
   }
 
   fronds(stage) {
@@ -524,6 +549,7 @@ export class Library {
   }
 
   reset() {
+    this.anticipated=new Set()
     this.shoots=new WeakMap()
     if(this.finder) {
       this.finder.dispose()

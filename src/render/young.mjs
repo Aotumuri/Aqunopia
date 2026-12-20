@@ -17,7 +17,7 @@ function unpack(source,count,type,dim,stride=dim,index=false) {
   return new T.InterleavedBufferAttribute(new T.InterleavedBuffer(output,stride),dim,0,true)
 }
 
-function surface([n,m,triangles,position,normal,color,uv,...joints],[name,roughness,r,g,b]) {
+function surface([n,m,triangles,position,normal,color,uv,...joints],slot) {
   const geo=new T.BufferGeometry()
   geo.setIndex(unpack(triangles,m,Uint16Array,1,1,true))
   geo.setAttribute('position',unpack(position,n,Int16Array,3,4))
@@ -28,10 +28,27 @@ function surface([n,m,triangles,position,normal,color,uv,...joints],[name,roughn
     const axes=['_hinge','_flex1','_flex2','_tip']
     for(let i=0;i<4;i++) geo.setAttribute(axes[i],unpack(joints[i],n,Int16Array,4))
   }
+  return new T.Mesh(geo,surfaceMaterial(slot))
+}
+
+// Compilation needs the same vertex-alpha flag as the real mesh.
+// The packet may still be out of range, so leave both streams empty.
+export function frondSample(base) {
+  const sample=new T.Group()
+  for(const slot of (base===300?solitary:beds)) {
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.BufferAttribute(new Int16Array(),3,true))
+    geo.setAttribute('color',new T.BufferAttribute(new Uint8Array(),4,true))
+    sample.add(new T.Mesh(geo,surfaceMaterial(slot)))
+  }
+  return sample
+}
+
+function surfaceMaterial([name,roughness,r,g,b]) {
   const mat=new T.MeshStandardMaterial({color:new T.Color(r,g,b),vertexColors:true,
     roughness,metalness:0,side:T.DoubleSide})
   mat.name=name
-  return new T.Mesh(geo,mat)
+  return mat
 }
 
 export function young(base,parts) {

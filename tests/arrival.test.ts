@@ -438,3 +438,33 @@ test('small distant colonies do not request either finer tier',()=>{
     lib.reset()
   }
 })
+
+test('turning toward idle fronds links only the two local skins and never requests the packet',async()=>{
+  const lib=new Library({})
+  const preflight=[]
+  await lib.anticipate(300)
+  assert.equal(lib.anticipated.size,0)
+  lib.prepare=async(root,group)=>{
+    assert.equal(group.capacity,0)
+    assert.equal(group.count,0)
+    const sample=group.sample()
+    preflight.push(sample.children.map(mesh=>{
+      const {color,position}=mesh.geometry.attributes
+      assert(mesh.isInstancedMesh && mesh.instanceColor)
+      assert.equal(position.count,0)
+      assert.equal(color.itemSize,4)
+      mesh.dispose()
+      return mesh.material.name
+    }))
+  }
+  const stale=lib.anticipate(300)
+  assert.equal(lib.pending,1)
+  lib.reset()
+  await stale
+  assert.equal(preflight.length,0)
+  await Promise.all([lib.anticipate(300),lib.anticipate(70),lib.anticipate(300)])
+  assert.deepEqual(preflight,[['m61','m62'],['m06','m07']])
+  assert.equal(lib.records.size,0)
+  assert.equal(lib.meshBytes+lib.textureBytes,0)
+  assert.equal(lib.pending+lib.requests+lib.failures,0)
+})
