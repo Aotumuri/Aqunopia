@@ -1,6 +1,6 @@
 import { smooth, vec, type Vec } from '../core/math.ts'
 import { location } from '../state/validate.ts'
-import { at, button, el, field, markRange, range, row, tool } from './dom.ts'
+import { at, button, el, field, range, row, showReading, tool } from './dom.ts'
 import type { Host } from './actions.ts'
 import { coordinate, coordinates } from './sighting.ts'
 import { places } from './places.ts'
@@ -59,8 +59,7 @@ export function chart(host: Host) {
     view.depth=+coordinate(view.depth)
     const slider=depth.querySelector('input')!
     slider.value=coordinate(-view.depth)
-    markRange(slider)
-    depth.querySelector('.value')!.textContent=coordinate(slider.valueAsNumber)+' m'
+    showReading(slider,depth.querySelector('.value')!,coordinate(slider.valueAsNumber)+' m')
   }
   const picked=el('div','hint')
   const inputs=['X','Y','Z'].map((axis,i)=>{

@@ -49,6 +49,12 @@ export function markRange(slider:HTMLInputElement) {
   const f=span>0?(slider.valueAsNumber-Number(slider.min))/span:0
   slider.style.setProperty('--amount',100*f+'%')
 }
+
+export function showReading(slider:HTMLInputElement,out:HTMLElement,reading:string) {
+  markRange(slider)
+  slider.setAttribute('aria-valuetext',reading)
+  out.textContent=reading
+}
 export function range(id: string,label: string,value:number,min:number,max:number,step:number,
   run:(n:number)=>void,format:(n:number)=>string = String) {
   const slider = el('input')
@@ -58,14 +64,14 @@ export function range(id: string,label: string,value:number,min:number,max:numbe
   slider.max=String(max)
   slider.step=String(step)
   slider.value=String(value)
-  markRange(slider)
-  const l = field(label,slider), out = el('span','value',format(value))
-  slider.oninput=()=>{
-    markRange(slider)
-    run(slider.valueAsNumber)
-    out.textContent = format(slider.valueAsNumber)
-  }
+  const l = field(label,slider), out = el('span','value')
+  out.setAttribute('aria-hidden','true')
   l.append(out)
+  showReading(slider,out,format(slider.valueAsNumber))
+  slider.oninput=()=>{
+    showReading(slider,out,format(slider.valueAsNumber))
+    run(slider.valueAsNumber)
+  }
   return l
 }
 export function download(name:string,blob: Blob) {

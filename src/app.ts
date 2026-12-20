@@ -38,6 +38,7 @@ export class App implements Host {
   private switching = false
   private queue:FrameQueue
   private frame = 0
+  private preview = 0
   private last = 0
   private nextSave = 0
   private nextSound = 0
@@ -155,17 +156,30 @@ export class App implements Host {
   }
 
   private draw() {
-    this.dive.draw(this.adaptive.quality(this.options),this.options)
+    this.dive.draw(this.quality(),this.options)
     this.hud.update(performance.now())
   }
 
   tell=(key: Label)=>this.hud.show(key)
 
-  configure=()=>{
+  quality=()=>this.adaptive.quality(this.options)
+
+  configure=(option:keyof Options)=>{
     remember(this.options)
-    void this.sound()
-    this.hud.build()
-    if(!this.active && !this.blocked) this.draw()
+    if(option==='sound' || option==='language') this.hud.build()
+    switch(option) {
+      case 'tier': case 'tuning': case 'fov': case 'gentle':
+        // Coalesce optical edits. The last edit still paints when paused
+        // and an active swim has its own draw on the next animation frame.
+        if(!this.preview) this.preview=requestAnimationFrame(()=>{
+          this.preview=0
+          if(!this.active && !document.hidden && !this.blocked && !this.switching) this.draw()
+        })
+        break
+      case 'sound': case 'water': case 'voices': case 'score':
+      case 'effects': case 'cues': case 'volume':
+        void this.sound()
+    }
   }
 
   save=async()=>{
@@ -250,7 +264,7 @@ export class App implements Host {
         this.options.sound=!this.options.sound
         try { if(this.options.sound) this.audio??=new Soundscape() }
         catch { this.options.sound=false; this.tell('unmuteFailed') }
-        this.configure()
+        this.configure('sound')
         return
       case 'hide':
         // Toggling a paused display must not advance progressive scene work.

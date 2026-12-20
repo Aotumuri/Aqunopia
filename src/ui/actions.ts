@@ -1,4 +1,5 @@
 import type { Dive } from '../explore/dive.ts'
+import type { Quality } from '../render/quality.ts'
 import type { Options, Session } from '../state/session.ts'
 import type { Album } from '../state/validate.ts'
 import type { Shelf } from '../state/store.ts'
@@ -18,6 +19,7 @@ export interface Host {
   switchWorld: (world: Session, images?: Album)=>Promise<void>
   save: ()=>Promise<boolean>
   tell: (key: Label)=>void
-  configure: ()=>void
+  quality: ()=>Quality
+  configure: (option:keyof Options)=>void
   signal: (seq:Exposure|null)=>void
 }
