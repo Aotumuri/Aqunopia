@@ -212,6 +212,7 @@ export class Library {
   }
 
   begin(time) {
+    const previous=this.time
     this.time=time
     this.ice.plates.length=0
     this.frame++
@@ -236,7 +237,14 @@ export class Library {
       // it cannot be seen again while that tier remains resident.
       const retired=rec.kind==='local' && rec.layered && this.records.get(rec.id-3)?.assets &&
         (rec.shown===undefined || this.frame-rec.used>1)
-      if(retired || this.frame-rec.used>300) this.drop(rec)
+      const age=this.frame-rec.used
+      if(age===1) rec.lastView=previous
+      // At 60 Hz the usual 300 submissions cover a full keyboard turn.
+      // Give a linked stream those same five seconds on faster displays,
+      // never more than a second window of submissions on a paused clock.
+      const returning=age<=600 && rec.assets && rec.kind!=='local' &&
+        time>rec.lastView && time-rec.lastView<5
+      if(retired || age>300 && !returning) this.drop(rec)
     }
   }
 
