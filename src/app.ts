@@ -1,6 +1,7 @@
 import { Dive } from './explore/dive.ts'
 import type { Composition } from './explore/layer.ts'
 import { shift } from './explore/motion.ts'
+import { FrameQueue } from './render/pacing.ts'
 import { Adaptive } from './render/quality.ts'
 import { Renderer } from './render/renderer.ts'
 import { Soundscape } from './sound.ts'
@@ -35,6 +36,7 @@ export class App implements Host {
   paused = false
   private blocked = false
   private switching = false
+  private queue:FrameQueue
   private frame = 0
   private last = 0
   private nextSave = 0
@@ -46,6 +48,7 @@ export class App implements Host {
     this.options=o
     this.tr=translator(o)
     this.r=dive.r
+    this.queue=new FrameQueue(this.r.gl)
     this.dive=dive
     this.hud=new Hud(this)
     this.controls=input(this)
@@ -91,6 +94,7 @@ export class App implements Host {
   private stop(silent=false) {
     cancelAnimationFrame(this.frame)
     this.frame=this.last=0
+    this.queue.reset()
     this.controls.clear()
     if(document.pointerLockElement) document.exitPointerLock()
     void this.sound(silent)
@@ -124,7 +128,6 @@ export class App implements Host {
     if(!this.active) return
     const elapsed=this.last ? ms-this.last : 0
     this.last=ms
-    if(this.options.tier==='auto') this.adaptive.frame(elapsed,Math.min(innerWidth,innerHeight))
     const d=this.dive
     let left=Math.min(.2,elapsed/1000)
     while(left>0) {
@@ -136,7 +139,12 @@ export class App implements Host {
       d.pilot.arrived=false
       this.tell('reached')
     }
-    this.draw()
+    const interval=this.queue.begin(elapsed)
+    if(interval!==undefined) {
+      if(this.options.tier==='auto') this.adaptive.frame(interval,Math.min(innerWidth,innerHeight))
+      this.draw()
+      this.queue.submitted()
+    }
     if(ms>=this.nextSound && this.audio && this.options.sound && this.options.volume>0) {
       this.audio.update({p:d.position,yaw:d.world.pose.yaw,time:d.world.time,water:d.water,
         velocity:d.motion.speed,animals:d.life.animals,sounds:d.layer?.sounds()??[]},this.options)
@@ -231,7 +239,11 @@ export class App implements Host {
       case 'pause':
         this.paused=!this.paused
         this.hud.build()
-        if(this.paused) { this.stop(); void this.save() }
+        if(this.paused) {
+          if(this.queue.held) this.draw()
+          this.stop()
+          void this.save()
+        }
         else this.resume()
         return
       case 'mute':

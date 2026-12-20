@@ -1030,8 +1030,15 @@ Additional technical reading, 2026-12-20. MDN contributors on
 [animation direction](https://developer.mozilla.org/en-US/docs/Web/API/Animation/reverse),
 [Web Audio source scheduling](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode/start),
 [output timing](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/getOutputTimestamp)
-and [audio worklets](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorkletProcessor/process).
+[audio worklets](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorkletProcessor/process),
+[graphics fences](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/fenceSync),
+[nonblocking polling](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/clientWaitSync)
+and [WebGL frame boundaries](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices).
 The private review tools also consult the Chrome DevTools team’s
-[Page protocol](https://chromedevtools.github.io/devtools-protocol/tot/Page/) for local recording.
+[Page protocol](https://chromedevtools.github.io/devtools-protocol/tot/Page/) for local recording,
+W3C [Web Audio](https://www.w3.org/TR/webaudio-1.1/) and
+[Event Timing](https://www.w3.org/TR/event-timing/) for clock interpretation,
+and [ITU-R BT.1359](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1359-0-199802-S%21%21PDF-E.pdf)
+for background on relative timing in broadcast media.
 References only. The implementation, graphics and sound synthesis are original.
 No text, media, timing data or sample code copied.
