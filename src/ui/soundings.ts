@@ -1,6 +1,7 @@
 import { clamp, TAU, type Vec } from '../core/math.ts'
 import type { ChartFrame } from '../explore/projection.ts'
 import type { Reading } from '../state/session.ts'
+import { seabed, solid, type ReturnLayer } from './return-layer.ts'
 import { grid } from './graticule.ts'
 
 type Pen=CanvasRenderingContext2D
@@ -31,14 +32,15 @@ function lead(p:Pen,x:number,y:number,base:number,unit:number) {
 
 // Returns are points, never a filled terrain mesh across unseen water.
 // In relief, thin drop lines locate sparse returns on the reference plane.
-function samples(p:Pen,f:ChartFrame,readings:Reading[],unit:number) {
+function samples(p:Pen,f:ChartFrame,layer:ReturnLayer,readings:Reading[],unit:number) {
   const {width,height,zoom,project,inside,t}=f
   const r=clamp(zoom*.56,2.15*unit,5.8*unit)
   const path:number[]=[]
-  const surface=['#8fe2f2','#73dcf1','#67caee','#61b7ed','#6ba3ed','#8c99e7']
   const sparse=readings.length<240
   const leads=new Set<number>()
   const interval=unit*22
+  const dense=zoom<unit*1.36 && readings.length>4096
+  if(dense) layer.start(f,unit)
   for(const [x,y,z,kind] of readings) {
     if(!inside(y)) continue
     const [u,v]=project(x,y,z)
@@ -55,7 +57,12 @@ function samples(p:Pen,f:ChartFrame,readings:Reading[],unit:number) {
     }
     if(!kind) { path.push(u,v);continue }
     const wall=kind===2
-    const hue=wall?'#d3c4fa':surface[clamp(Math.floor((f.level-y+4)/3),0,surface.length-1)]
+    const band=clamp(Math.floor((f.level-y+4)/3),0,seabed.length-1)
+    if(dense) {
+      layer.put(u,v,wall,band)
+      continue
+    }
+    const hue=wall?solid:seabed[band]
     if(sparse) {
       p.globalAlpha=.19
       sounding(p,u,v,r*2,hue,wall,t)
@@ -64,6 +71,7 @@ function samples(p:Pen,f:ChartFrame,readings:Reading[],unit:number) {
     sounding(p,u,v,r,hue,wall,t)
   }
   p.globalAlpha=1
+  if(dense) layer.paint(p,f)
   for(let i=0;i<path.length;i+=2) {
     sounding(p,path[i],path[i+1],unit*4,'#002734',false,1)
     sounding(p,path[i],path[i+1],unit*2.8,'#9fffe1',false,1)
@@ -114,11 +122,11 @@ function cursor(p:Pen,f:ChartFrame,eye:Vec,yaw:number,unit:number) {
   p.restore()
 }
 
-export function soundings(p:Pen,frame:ChartFrame,readings:Reading[],marks:Vec[],
+export function soundings(p:Pen,frame:ChartFrame,layer:ReturnLayer,readings:Reading[],marks:Vec[],
   eye:Vec,yaw:number,target:Vec|null,selected?:Vec) {
   const unit=frame.width/p.canvas.clientWidth
   const range=grid(p,frame,unit)
-  samples(p,frame,readings,unit)
+  samples(p,frame,layer,readings,unit)
   for(const m of marks) pin(p,frame,m,6.5,'#fbfcff',unit)
   if(target) pin(p,frame,target,11,'#ffcf82',unit)
   if(selected) pin(p,frame,selected,18,'#70f3e5',unit)

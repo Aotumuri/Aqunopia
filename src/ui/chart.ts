@@ -6,6 +6,7 @@ import { coordinate, coordinates } from './journal.ts'
 import { nameOf } from './names.ts'
 import { chartFrame, depthLimit, focusDepth, pickSample, grip, levelRuler, type ChartView } from '../explore/projection.ts'
 import { gestures } from './gestures.ts'
+import { ReturnLayer } from './return-layer.ts'
 import { soundings } from './soundings.ts'
 
 export function chart(host: Host) {
@@ -22,6 +23,7 @@ export function chart(host: Host) {
   glass.append(depthMarks,canvas)
   canvas.setAttribute('aria-label',tr('map')+' · '+coordinates(eye))
   const ctx=canvas.getContext('2d')!
+  const layer=new ReturnLayer()
   const marks=w.observations.map(n=>n.p)
   const maxDepth=depthLimit(eye,w.samples,marks)
   const view:ChartView={volume:false,spin:.62,tilt:.88,zoom:14,center:{...eye},slice:0,depth:+coordinate(Math.min(eye.y,0))}
@@ -88,7 +90,7 @@ export function chart(host: Host) {
     const f=plane()
     if(canvas.clientWidth && canvas.clientHeight) {
       ctx.setTransform(canvas.width/f.width,0,0,canvas.height/f.height,0,0)
-      const step=soundings(ctx,f,w.samples,marks,eye,w.pose.yaw,w.target,selected)
+      const step=soundings(ctx,f,layer,w.samples,marks,eye,w.pose.yaw,w.target,selected)
       ruler(f)
       if(scale.textContent!==step.meters+' m') scale.textContent=step.meters+' m'
       scale.style.setProperty('--length',step.interval+'px')
