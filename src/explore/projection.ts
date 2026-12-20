@@ -110,3 +110,31 @@ export function levelRuler(frame:ChartFrame,unit:number) {
   }
   return marks
 }
+
+// A stack always sits on a recorded position. Keep the most recent
+// member as its anchor and use the full record for picking or search.
+export function stacks(frame:ChartFrame,marks:Vec[],spacing:number) {
+  interface Stack {p:Vec,x:number,y:number,count:number}
+  const result:Stack[]=[]
+  const columns=2+Math.ceil(frame.width/spacing)
+  const cells=new Map<number,Stack>()
+  // One per cell. Compare neighbours as well so only anchors separated
+  // by a visible gap get distinct rings when a mark straddles the grid.
+  for(let n=marks.length-1;n>=0;n--) {
+    const p=marks[n]
+    if(!frame.inside(p.y)) continue
+    const [x,y]=frame.project(p.x,p.y,p.z)
+    if(x<0 || y<0 || x>frame.width || y>frame.height) continue
+    const key=Math.floor(x/spacing)+Math.floor(y/spacing)*columns
+    let found=cells.get(key)
+    for(let i=-1;i<=1 && !found;i++) for(let j=-1;j<=1 && !found;j++) {
+      const other=cells.get(key+i*columns+j)
+      if(other && (x-other.x)**2+(y-other.y)**2<spacing**2) found=other
+    }
+    if(found) {found.count++;continue}
+    const group={p,x,y,count:1}
+    result.push(group)
+    cells.set(key,group)
+  }
+  return result
+}

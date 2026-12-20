@@ -1,5 +1,5 @@
 import { clamp, TAU, type Vec } from '../core/math.ts'
-import type { ChartFrame } from '../explore/projection.ts'
+import { stacks, type ChartFrame } from '../explore/projection.ts'
 import type { Reading } from '../state/session.ts'
 import { seabed, solid, type ReturnLayer } from './return-layer.ts'
 import { grid, directions } from './graticule.ts'
@@ -164,8 +164,17 @@ export function soundings(p:Pen,frame:ChartFrame,layer:ReturnLayer,readings:Read
   const unit=frame.width/p.canvas.clientWidth
   const range=grid(p,frame,unit)
   samples(p,frame,layer,readings,unit)
+  const places=stacks(frame,marks,unit*13)
+  if(places.length>80) p.globalAlpha=.63
+  for(const {p:m,count} of places){
+    pin(p,frame,m,count>1?4.2:6.5,'#f3faff',unit)
+    if(count>1) {
+      const [x,y]=frame.project(m.x,m.y,m.z)
+      sounding(p,x,y,unit*1.26,'#f3faff',false,1)
+    }
+  }
+  p.globalAlpha=1
   directions(p,frame,range.r,unit,[selected,eye,target])
-  for(const m of marks) pin(p,frame,m,6.5,'#fbfcff',unit)
   if(target) pin(p,frame,target,11,'#ffcf82',unit)
   if(selected) focus(p,frame,selected,unit)
   cursor(p,frame,eye,yaw,unit)

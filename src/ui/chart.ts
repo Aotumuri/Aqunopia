@@ -3,14 +3,14 @@ import { location } from '../state/validate.ts'
 import { at, button, el, field, markRange, range, row, tool } from './dom.ts'
 import type { Host } from './actions.ts'
 import { coordinate, coordinates } from './journal.ts'
-import { nameOf } from './names.ts'
+import { places } from './places.ts'
 import { chartFrame, depthLimit, focusDepth, pickSample, grip, levelRuler, type ChartView } from '../explore/projection.ts'
 import { gestures } from './gestures.ts'
 import { ReturnLayer } from './return-layer.ts'
 import { soundings } from './soundings.ts'
 
 export function chart(host: Host) {
-  const {tr,dive,options} = host, w=dive.world
+  const {tr,dive} = host, w=dive.world
   const eye=dive.position
   const root=el('div','stack survey')
   const glass=el('div','plot')
@@ -174,20 +174,14 @@ export function chart(host: Host) {
   root.append(bar,glass,legend,status,slice,depth,hint,keys,
     el('p','',tr('here')+'  ·  '+coordinates(eye)),
     el('h2','',tr('bearings')),picked,form)
-  if(w.observations.length) {
-    const list=el('details')
-    list.append(el('summary','',tr('observed')))
-    for(const n of w.observations.toReversed()){
-      list.append(button((n.alias||nameOf(n.subject,options))+' · '+coordinates(n.p),()=>{
-        selected=n.p
-        select(n.p)
-        focus(n.p)
-        draw()
-        canvas.scrollIntoView({block:'center'})
-      },'marker','plain'))
-    }
-    root.append(list)
-  }
+  if(w.observations.length) root.append(places(host,n=>{
+    selected=n.p
+    select(n.p)
+    focus(n.p)
+    draw()
+    canvas.focus({preventScroll:true})
+    canvas.scrollIntoView({block:'center'})
+  }))
   mode(false)
   function develop(t:number) {
     const radius=112*smooth(.23,.83,t)

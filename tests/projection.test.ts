@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { vec } from '../src/core/math.ts'
-import { chartFrame, depthLimit, division, focusDepth, grip, levelRuler, pickSample, turn, type ChartView } from '../src/explore/projection.ts'
+import { chartFrame, depthLimit, division, focusDepth, grip, levelRuler, pickSample, stacks, turn, type ChartView } from '../src/explore/projection.ts'
 import type { Reading } from '../src/state/session.ts'
 
 const eye=vec(2,-5.7,-1)
@@ -108,4 +108,21 @@ test('the depth ruler matches projected depth through the centre and never exten
       assert(Math.abs(top*2-y)<1.e-6)
     }
   }
+})
+
+test('stacked marks retain observed anchors, separate with scale and obey the active level',()=>{
+  const a=vec(0,-6,0),b=vec(.7,-6,0),c=vec(0,-34,0)
+  const outside=vec(350,-6,0)
+  const marks=[a,b,c,outside],v=view()
+  function visible() {
+    return stacks(chartFrame(v,1360,740),marks,13).map(g=>[g.p,g.count])
+  }
+  assert.deepEqual(visible(),[[c,3]])
+  v.slice=2
+  assert.deepEqual(visible(),[[b,2]])
+  v.zoom=56
+  assert.deepEqual(visible(),[[b,1],[a,1]])
+  v.depth=-34
+  assert.deepEqual(visible(),[[c,1]])
+  assert.equal(marks.length,4)
 })

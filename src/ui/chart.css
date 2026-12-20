@@ -162,3 +162,12 @@
     clip-path:inset(50%);
   }
 }
+
+.stations .marked { display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin-block:12px }
+.stations .marked button {
+  width:100%;flex-wrap:wrap;justify-content:flex-start;overflow-wrap:anywhere;text-align:left
+}
+.stations .marked button span { min-width:0;flex:1 1 9em }
+.stations .marked small { overflow-wrap:anywhere;font-variant-numeric:tabular-nums }
+.stations .row { justify-content:center }
+.stations #findPlace { min-width:0;max-width:100% }
