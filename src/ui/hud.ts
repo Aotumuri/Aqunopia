@@ -28,7 +28,7 @@ export class Hud {
   host: Host
   root = at('#hud')
   instruments = new Instruments()
-  ring = new ToolRing()
+  ring: ToolRing
   lampState = at<HTMLButtonElement>('#lightOn')
   pilotState = at<HTMLButtonElement>('#pilotOn')
   region = at('#region')
@@ -52,6 +52,7 @@ export class Hud {
 
   constructor(host: Host) {
     this.host = host
+    this.ring = new ToolRing(host.signal)
     this.build()
     this.root.hidden = false
   }

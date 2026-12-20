@@ -50,12 +50,13 @@ export interface Options extends Preferences {
   voices: boolean
   score: boolean
   effects: boolean
+  cues: boolean
 }
 
 export function settings(language: string): Options {
   return { language:language.startsWith('ja')?'ja':'en', tier:'auto', tuning:{},
     fov:66, sensitivity:1, speed:1, gentle:false,
-    volume:.37,sound:false,water:true,voices:true,score:true,effects:true }
+    volume:.37,sound:false,water:true,voices:true,score:true,effects:true,cues:true }
 }
 
 export function identifier() {

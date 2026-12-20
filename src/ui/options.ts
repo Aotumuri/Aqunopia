@@ -50,7 +50,7 @@ export function settingsPanel(host: Host, refresh: ()=>void) {
     toggle('gentle',tr('gentle'),o.gentle,v=>{o.gentle=v;apply()}),el('h2','',tr('tabsAudio')),
     toggle('sound',tr('mute'),o.sound,()=>host.action('mute')),
     range('volume',tr('volume'),o.volume,0,1,.01,v=>{o.volume=v;apply()},v=>Math.round(v*100)+'%'))
-  for(const key of ['water','voices','score','effects'] as const)
+  for(const key of ['water','voices','score','effects','cues'] as const)
     panel.append(toggle(key,tr(key),o[key],v=>{o[key]=v;apply()}))
   return panel
 }

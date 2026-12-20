@@ -59,7 +59,10 @@ export class Projection {
   private seq=end
   private progress=0
 
-  constructor() {
+  private signal:(seq:Exposure|null)=>void
+
+  constructor(signal:(seq:Exposure|null)=>void) {
+    this.signal=signal
     const rebuild=()=>{
       if(!this.panel.hidden) {
         this.measure()
@@ -72,7 +75,10 @@ export class Projection {
       observer.observe(nav,{subtree:true,childList:true,attributeFilter:['aria-pressed']})
     }
     const preference=()=>{
-      if(!this.panel.hidden && this.frame) this.finish()
+      if(!this.panel.hidden && this.frame) {
+        this.signal(null)
+        this.finish()
+      }
     }
     this.visible.addEventListener('change',preference)
     this.forced.addEventListener('change',preference)
@@ -125,6 +131,7 @@ export class Projection {
     const now=performance.now()
     this.seq=exposure(this.seq,now,on,!this.visible.matches || this.forced.matches)
     cancelAnimationFrame(this.frame)
+    this.signal(this.seq)
     this.step(now)
   }
   private finish() {
@@ -141,6 +148,7 @@ export class Projection {
     }
   }
   clear() {
+    this.signal(null)
     this.seq=end
     this.finish()
   }

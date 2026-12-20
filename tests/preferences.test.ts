@@ -10,6 +10,8 @@ test('settings stay bounded across sessions and sound requires a gesture',()=>{
   const o=settings('en-GB')
   o.language='ja'
   o.gentle=true
+  o.cues=false
+  assert.equal(preferences('ja','{"cues":"false"}').cues,true)
   o.tuning={reach:117,rays:false}
   assert.deepEqual(preferences('ja','not-json'),settings('ja'))
   assert.deepEqual(preferences('en',JSON.stringify({...o,sound:true,volume:3,

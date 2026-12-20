@@ -1,4 +1,5 @@
 import { at, el } from './dom.ts'
+import type { Host } from './actions.ts'
 import { Projection } from './projection.ts'
 import { horizon } from './horizon.ts'
 import { icon } from './icons.ts'
@@ -6,7 +7,7 @@ import type { Translate } from './text.ts'
 
 // The ring is a disclosure. It does not take over the simulation or trap focus.
 export class ToolRing {
-  private projection=new Projection()
+  private projection:Projection
   private trigger=at<HTMLButtonElement>('#openTools')
   private panel=at('#instruments')
   private scope=at<HTMLCanvasElement>('#horizon')
@@ -16,7 +17,8 @@ export class ToolRing {
   private yaw=NaN
   private pitch=NaN
 
-  constructor() {
+  constructor(signal:Host['signal']) {
+    this.projection=new Projection(signal)
     const toggle=()=>this.projection.open?this.close():this.open()
     this.trigger.onclick=toggle
     this.panel.addEventListener('pointerover',event=>this.describe(event.target))

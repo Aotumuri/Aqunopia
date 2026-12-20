@@ -20,7 +20,7 @@ export function preferences(language: string, raw?: string|null): Options {
     if(within(p.volume,0,1)) o.volume=p.volume
     if(within(p.sensitivity,.2,2.4)) o.sensitivity=p.sensitivity
     if(within(p.fov,45,97)) o.fov=p.fov
-    for(const name of ['gentle','water','voices','score','effects'] as const)
+    for(const name of ['gentle','water','voices','score','effects','cues'] as const)
       if(typeof p[name]==='boolean') o[name]=p[name]
     for(const name of Object.keys(limits) as (keyof typeof limits)[]) {
       const [lo,hi]=limits[name]

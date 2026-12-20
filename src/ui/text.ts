@@ -54,7 +54,7 @@ const copy = {
   dust:['浮遊物','Particles'], fov:['視野角','Field of view'], sensitivity:['視点感度','Look sensitivity'],
   gentle:['威圧的な接近を緩和','Reduce intimidating encounters'],
   volume:['音量','Volume'], water:['波・海流','Water and currents'], voices:['生きもの','Marine life'],
-  effects:['環境音','Surroundings'], score:['音楽','Music'],
+  effects:['環境音','Surroundings'], score:['音楽','Music'], cues:['操作音','Instrument sounds'],
   create:['新しい海','New world'], newSeed:['シード','Seed'], official:['公式シード','Official seed'],
   random:['ランダム','Randomize'], enter:['この海を開く','Open world'], generation:['生成バージョン','Generation'],
   previous:['保存した海','Saved worlds'], local:['このブラウザに自動保存します。','Changes save automatically in this browser.'],

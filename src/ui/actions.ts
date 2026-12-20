@@ -2,6 +2,7 @@ import type { Dive } from '../explore/dive.ts'
 import type { Options, Session } from '../state/session.ts'
 import type { Album } from '../state/validate.ts'
 import type { Shelf } from '../state/store.ts'
+import type { Exposure } from './sequence.ts'
 import type { Label,Translate } from './text.ts'
 
 export type Action = 'worlds'|'auto'|'lamp'|'map'|'book'|'photo'|'record'|'mute'|'settings'|
@@ -18,4 +19,5 @@ export interface Host {
   save: ()=>Promise<boolean>
   tell: (key: Label)=>void
   configure: ()=>void
+  signal: (seq:Exposure|null)=>void
 }

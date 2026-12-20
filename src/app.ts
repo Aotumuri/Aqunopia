@@ -9,6 +9,7 @@ import { loadOptions, remember } from './state/preferences.ts'
 import type { Options, Session } from './state/session.ts'
 import type { Album } from './state/validate.ts'
 import { Shelf } from './state/store.ts'
+import type { Exposure } from './ui/sequence.ts'
 import type { Action, Host } from './ui/actions.ts'
 import { curtain, snapshot } from './ui/curtain.ts'
 import { at } from './ui/dom.ts'
@@ -71,7 +72,7 @@ export class App implements Host {
       }
     })
     const leave=()=>{
-      this.stop()
+      this.stop(true)
       void this.save()
     }
     document.addEventListener('visibilitychange',()=>document.hidden ? leave() : this.resume())
@@ -87,12 +88,12 @@ export class App implements Host {
     })
   }
 
-  private stop() {
+  private stop(silent=false) {
     cancelAnimationFrame(this.frame)
     this.frame=this.last=0
     this.controls.clear()
     if(document.pointerLockElement) document.exitPointerLock()
-    void this.sound()
+    void this.sound(silent)
   }
 
   private resume() {
@@ -102,8 +103,11 @@ export class App implements Host {
     void this.sound()
   }
 
-  private async sound() {
-    try { await this.audio?.active(this.active && this.options.sound) }
+  signal=(seq:Exposure|null)=>{ void this.sound(false,seq) }
+
+  private async sound(silent=false,seq?:Exposure|null) {
+    const quiet=silent || document.hidden || this.blocked || this.switching
+    try { await this.audio?.listen(this.options,this.active,quiet,seq) }
     catch {
       this.options.sound=false
       this.hud.build()
@@ -147,6 +151,7 @@ export class App implements Host {
 
   configure=()=>{
     remember(this.options)
+    void this.sound()
     this.hud.build()
     if(!this.active && !this.blocked) this.draw()
   }
@@ -230,7 +235,6 @@ export class App implements Host {
         try { if(this.options.sound) this.audio??=new Soundscape() }
         catch { this.options.sound=false; this.tell('unmuteFailed') }
         this.configure()
-        void this.sound()
         return
       case 'hide':
         // Toggling a paused display must not advance progressive scene work.

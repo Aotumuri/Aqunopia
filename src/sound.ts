@@ -1,3 +1,5 @@
+import { Projector } from './audio/projector.ts'
+import type { Exposure } from './ui/sequence.ts'
 import { clamp, distance, dot, look, sub, TAU, type Vec } from './core/math.ts'
 import { random } from './core/random.ts'
 import type { SoundPoint } from './explore/layer.ts'
@@ -70,10 +72,14 @@ export class Soundscape {
   music: Tone[]
   voices: Tone[]
   nearby: Tone[]
+  private projector:Projector
+  private awake?:boolean
+  private ambient=false
 
   // Construct only in direct response to a sound control.
   constructor() {
     const ctx = this.ctx = new AudioContext()
+    this.projector=new Projector(ctx,()=>{ if(!this.ambient) void this.active(false) })
     this.master = level(ctx,ctx.destination)
     this.water = level(ctx,this.master)
     this.filter = turbulence(ctx,this.water)
@@ -82,9 +88,28 @@ export class Soundscape {
     this.nearby = Array.from({length:4},()=>voice(ctx,this.master,'triangle'))
   }
 
-  async active(allowed: boolean) {
-    if (allowed && this.ctx.state!=='running') await this.ctx.resume()
-    if (!allowed && this.ctx.state==='running') await this.ctx.suspend()
+  private async active(allowed:boolean) {
+    if(this.awake===allowed) return
+    this.awake=allowed
+    if(allowed) await this.ctx.resume()
+    else await this.ctx.suspend()
+  }
+
+  // Pausing the sea also stops the ambient mix. Short instrument gestures
+  // may finish during a dialog, then the shared context goes back to sleep.
+  async listen(options:Options,exploring:boolean,silent:boolean,seq?:Exposure|null) {
+    const {projector,ctx}=this
+    const consent=options.sound && !silent && options.volume>0
+    const effects=consent && options.cues
+    projector.level(effects?options.volume:0)
+    if(effects && seq) projector.play(seq)
+    if(seq===null) projector.cancel()
+    if(this.ambient && (!exploring || !consent)) {
+      this.master.gain.cancelScheduledValues(ctx.currentTime)
+      this.master.gain.setValueAtTime(0,ctx.currentTime)
+    }
+    this.ambient=consent && exploring
+    await this.active(this.ambient || projector.playing)
   }
 
   update(f: Frame, options: Options) {
@@ -92,7 +117,7 @@ export class Soundscape {
     const {time,p,water} = f
     const now = ctx.currentTime
     const set = (param: AudioParam, value: number, ramp = .18) => param.setTargetAtTime(value,now,ramp)
-    set(this.master.gain,options.sound ? options.volume : 0,.08)
+    set(this.master.gain,this.ambient ? options.volume : 0,.08)
     const depth = -p.y, shallow = Math.exp(-depth*.018)
     set(this.water.gain,options.water?.48+.23*water.silt+f.velocity*.024:0)
     set(this.filter.frequency,125+shallow*420+water.heat*287+f.velocity*42+39*Math.cos(time*.19))
