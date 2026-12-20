@@ -42,7 +42,9 @@ export class ToolRing {
         e.preventDefault()
         if(!e.repeat) {
           toggle()
-          if(this.projection.open) at('#dock button').focus()
+          // Focus the light source. Tab reaches the first control immediately,
+          // without putting an empty focus outline ahead of the arriving light.
+          if(this.projection.open) this.trigger.focus({preventScroll:true})
         }
       } else if(e.key==='Escape' && this.projection.open) {
         e.preventDefault()

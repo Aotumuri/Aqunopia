@@ -44,8 +44,20 @@
 }
 #hud button:active { color:white }
 #hud #openTools,#hud .orbit button { border-radius:50% }
-#hud .orbit button:focus-visible { outline-offset:2px;background:#052d45c4 }
-#hud #dock button:focus-visible { border-radius:28% / 46% }
+#hud .orbit button:focus-visible {
+  outline:2px solid transparent;
+  box-shadow:none;
+  background:transparent;
+}
+#hud .orbit button:focus-visible::before {
+  inset:-5px -7px;
+  border-radius:50%;
+  border:2px solid var(--beam);
+  border-block-color:transparent;
+  opacity:1;
+  background:radial-gradient(ellipse closest-side var(--blend),#022132 24%,#044357cf 83%,#00405026);
+  filter:drop-shadow(0 0 2px #001525) drop-shadow(0 0 1px #001525);
+}
 #hud #openTools:focus-visible { outline-offset:5px;box-shadow:0 0 0 8px #001321c4 }
 #hud :is(.activeTools,#context) button:is(:hover,:focus-visible) { background:var(--back) }
 #hud button[aria-pressed=true] { color:var(--beam) }
@@ -275,7 +287,8 @@
   #hud button,#heading,.telemetry,.setting,#target,#message:not(:empty),.bearing { background:Canvas }
   #hud button { border:1px solid ButtonText }
   #hud button[aria-pressed=true] { border:3px double Highlight }
-  #hud button:focus-visible { outline-color:Highlight }
+  #hud button:focus-visible,#hud .orbit button:focus-visible { outline-color:Highlight }
+  #hud .orbit button:focus-visible::before { display:none }
   #hud canvas:not(#projection) { forced-color-adjust:none;background:#001829 }
   #hud #openTools { background:Canvas }
   #hud #horizon { border-radius:50% }

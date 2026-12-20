@@ -26,6 +26,7 @@ function contacts(panel:HTMLElement,body:DOMRectReadOnly) {
 // Reveal the strokes and the reading itself. Never mask the interactive area
 // or clip its focus ring. Clear the temporary styles once the reading is set.
 function reveal(node:ReturnType<typeof contacts>[number],t:number) {
+  if(node.button===document.activeElement && node.button.matches(':focus-visible')) t=1
   const line=phase(t,node.start,node.start+.26)
   const style=node.path.style
   if(line===1) {
