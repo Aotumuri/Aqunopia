@@ -39,6 +39,8 @@ export class App implements Host {
   private queue:FrameQueue
   private frame = 0
   private preview = 0
+  private lastEdit = -Infinity
+  private editStart = 0
   private last = 0
   private nextSave = 0
   private nextSound = 0
@@ -165,18 +167,29 @@ export class App implements Host {
 
   quality=()=>this.adaptive.quality(this.options)
 
+  // Let a burst settle for 32 ms before the first ocean preview. After
+  // 64 ms keep drawing through a sustained scrub. Scales update on input.
+  private paintPreview=(ms:number)=>{
+    this.preview=0
+    if(this.active || document.hidden || this.blocked || this.switching) return
+    if(ms-this.lastEdit<32 && ms-this.editStart<64) {
+      this.preview=requestAnimationFrame(this.paintPreview)
+      return
+    }
+    this.draw()
+  }
+
   configure=(option:keyof Options)=>{
     remember(this.options)
     if(option==='sound' || option==='language') this.hud.build()
     switch(option) {
-      case 'tier': case 'tuning': case 'fov': case 'gentle':
-        // Coalesce optical edits. The last edit still paints when paused
-        // and an active swim has its own draw on the next animation frame.
-        if(!this.preview) this.preview=requestAnimationFrame(()=>{
-          this.preview=0
-          if(!this.active && !document.hidden && !this.blocked && !this.switching) this.draw()
-        })
+      case 'tier': case 'tuning': case 'fov': case 'gentle': {
+        const now=performance.now()
+        if(now-this.lastEdit>64) this.editStart=now
+        this.lastEdit=now
+        if(!this.preview) this.preview=requestAnimationFrame(this.paintPreview)
         break
+      }
       case 'sound': case 'water': case 'voices': case 'score':
       case 'effects': case 'cues': case 'volume':
         void this.sound()
