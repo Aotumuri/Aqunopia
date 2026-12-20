@@ -83,6 +83,7 @@ export class Soundscape {
   nearby: Tone[]
   private projector:Projector
   private awake?:boolean
+  private activation=0
   private ambient=false
   private pressure=.48
 
@@ -103,14 +104,30 @@ export class Soundscape {
   private async active(allowed:boolean) {
     if(this.awake===allowed) return
     this.awake=allowed
-    if(allowed) await this.ctx.resume()
-    else {
-      const now=this.ctx.currentTime
-      for(const {gain} of [this.master,this.water]) {
-        gain.cancelScheduledValues(now)
-        gain.setValueAtTime(0,now)
+    const turn=++this.activation
+    try {
+      if(allowed) await this.ctx.resume()
+      else {
+        this.silence()
+        await this.ctx.suspend()
       }
-      await this.ctx.suspend()
+    } catch(error) {
+      // An old denial must not cancel a newer gesture. Leave the next
+      // explicit attempt free to resume and discard any unheard cue.
+      if(turn!==this.activation) return
+      this.awake=undefined
+      if(!allowed) return
+      this.silence()
+      this.projector.level(0)
+      throw error
+    }
+  }
+
+  private silence() {
+    const now=this.ctx.currentTime
+    for(const {gain} of [this.master,this.water]) {
+      gain.cancelScheduledValues(now)
+      gain.setValueAtTime(0,now)
     }
   }
 
