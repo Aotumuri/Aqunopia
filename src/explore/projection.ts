@@ -42,7 +42,7 @@ export function chartFrame(view:ChartView,width:number,height:number) {
   // In section mode keep the selected level in the frame even if the
   // eye is hundreds of metres above it. Never flatten recorded heights.
   const level=slice?depth:center.y
-  const inside=(y:number)=>!slice || Math.abs(y-depth)<=slice
+  const inside=(y:number)=>!slice || Math.abs(y-depth)<=slice+1e-8
   function project(x:number,y:number,z:number) {
     const a=x-center.x, b=y-level, d=z-center.z
     return [width*.5+zoom*(c*a-s*d),height*.5+zoom*((s*a+c*d)*t-b*h)]
@@ -70,4 +70,42 @@ export function pickSample(frame:ChartFrame,samples:Reading[],marks:Vec[],x:numb
   for(const [a,b,d,k] of samples) test(a,b,d,k===0?1:0)
   for(const p of marks) test(p.x,p.y,p.z,2)
   return hit
+}
+
+// Translate the chosen plane so that the point under one contact remains
+// under it after scaling. The terms for height cancel at every depth.
+export function grip(view:ChartView,factor:number,ax=0,ay=0,bx=ax,by=ay) {
+  const zoom=clamp(view.zoom*factor,.013,88)
+  const angle=view.volume?view.spin:0
+  const dx=ax/view.zoom-bx/zoom
+  const dz=(ay/view.zoom-by/zoom)/(view.volume?Math.cos(view.tilt):1)
+  const c=Math.cos(angle),s=Math.sin(angle)
+  view.center.x+=dx*c+dz*s
+  view.center.z+=dz*c-dx*s
+  view.zoom=zoom
+}
+
+// A readable 1–2–5 ladder. The bar and rings share one real distance.
+export function division(target:number) {
+  const unit=10**Math.floor(Math.log10(target))
+  const step=target/unit
+  return unit*(step<Math.SQRT2?1:step<Math.sqrt(10)?2:step<Math.sqrt(50)?5:10)
+}
+
+// A screen-parallel depth scale in the section through the chart centre.
+// A metre along the vertical shortens with the sine of the viewing angle.
+export function levelRuler(frame:ChartFrame,unit:number) {
+  const metresToPixels=Math.sqrt(1-frame.t**2)*frame.zoom/unit
+  const center=frame.height/(2*unit)
+  const reference=-frame.level
+  if(metresToPixels<.00001) return []
+  const step=division(42/metresToPixels)
+  const bound=Math.ceil(center/(step*metresToPixels))
+  const marks=[]
+  for(let i=-bound;i<=bound;i++) {
+    const depth=reference+i*step,top=center+i*step*metresToPixels
+    if(depth<0 || top<14 || top>2*center-14) continue
+    marks.push({depth,top,primary:i===0})
+  }
+  return marks
 }

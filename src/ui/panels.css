@@ -76,13 +76,6 @@ details button { margin-top:9px }
 .entry svg { color:var(--mint);margin-bottom:13px }
 .preview { width:100%;height:auto;max-height:45vh;object-fit:contain;background:#001729 }
 .hint { color:var(--soft);font-size:.91rem;line-height:1.7 }
-.chart { width:100%;height:auto;background:#03192799;border:1px solid #86dbec42;touch-action:none;cursor:move }
-.swatch,.scale { display:inline-flex;align-items:center;gap:7px;font-size:.9rem;color:var(--ice) }
-.swatch::before { content:"";display:block;width:9px;height:9px;border-radius:50%;background:var(--mint) }
-.swatch+.swatch::before { background:#6dbee5 }
-.swatch:nth-child(3)::before { background:none;border:1.5px solid #f3f7ff }
-.scale { margin-left:auto }
-.readout { color:var(--mint);font-size:.9rem;font-variant-numeric:tabular-nums;white-space:pre-wrap }
 label.field[hidden] { display:none }
 .coords { flex-wrap:nowrap }
 .coords label { min-width:0;gap:7px }

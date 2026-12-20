@@ -1,0 +1,135 @@
+/* The chart is a horizontal reference plane measured in metres. */
+.plot {
+  position:relative;
+  display:flex;
+  background:
+    linear-gradient(145deg,#74e5f664,transparent 38% 63%,#75efed7d);
+  padding:1px;
+  isolation:isolate;
+}
+.plot::before,.plot::after {
+  position:absolute;
+  content:"";
+  top:-2px;bottom:-2px;
+  width:1px;
+  background:linear-gradient(#9cfafa,transparent 16%,transparent 83%,#9cfafa);
+  pointer-events:none;
+}
+.plot::after { right:0 }
+.plot::before { left:0 }
+.chart {
+  display:block;
+  min-width:0;
+  width:100%;
+  aspect-ratio:1360/740;
+  min-height:252px;
+  height:auto;
+  background:#031a28;
+  touch-action:none;
+  cursor:grab;
+}
+.chart:active { cursor:grabbing }
+.chart:focus-visible { outline:2px solid var(--mint);outline-offset:3px }
+#panel .plotModes { justify-content:space-between;gap:7px }
+.plotModes .row { gap:0 }
+#panel .plotModes button {
+  position:relative;
+  border:0;
+  padding:6px 13px;
+  min-height:44px;
+  gap:7px;
+  color:var(--ice);
+  background:none;
+  font-weight:560;
+}
+#panel .plotModes button[aria-pressed=true] { color:#abfff7 }
+#panel .plotModes button::after {
+  content:"";position:absolute;inset:auto 0 0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#80deff76,transparent)
+}
+#panel .plotModes button[aria-pressed=true]::after {
+  height:5px;
+  background:radial-gradient(ellipse 6px 2.5px at center,white,#70ffed88 43%,transparent),
+    linear-gradient(90deg,transparent,#8ffaf1 30% 70%,transparent) center/100% 1px no-repeat;
+}
+#panel .plotModes button:is(:hover,:focus-visible) { color:white;background:radial-gradient(ellipse,#61dcff2e,transparent 72%) }
+#panel .plotModes button.icon { padding:0;width:45px }
+#panel .plotModes button.icon::after {
+  inset:5px;
+  height:auto;
+  border-radius:50%;
+  border:1px solid #72e5ec7a;
+  border-inline-color:transparent;
+  transform:rotate(-44deg);
+  background:none;
+}
+#panel .plotModes button.icon:is(:hover,:focus-visible)::after { border-color:var(--mint) }
+.survey .unfold { gap:6px 16px;min-height:22px }
+.swatch,.interval { display:inline-flex;align-items:center;gap:7px;font-size:.9rem;color:var(--ice) }
+.swatch::before { content:"";display:block;width:8px;height:8px;border-radius:50%;background:#9fffe1 }
+.swatch:nth-child(2)::before { background:#61b7ed }
+.swatch:nth-child(3)::before { background:#d3c4fa;border-radius:0;transform:rotate(45deg) }
+.swatch:nth-child(4)::before { background:none;border:1.5px solid #f3f7ff }
+.interval { margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums }
+.interval::before {
+  content:"";display:block;
+  box-sizing:border-box;
+  width:var(--length,66px);height:7px;
+  border-inline:1px solid currentColor;
+  background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;
+}
+.readout { color:var(--mint);font-size:.9rem;font-variant-numeric:tabular-nums;white-space:pre-wrap }
+.survey .chartKeys { margin-top:-4px }
+@media (max-width:540px) {
+  #panel .plotModes button { padding:5px 9px;gap:5px }
+  #panel .plotModes button.icon { width:44px }
+  .survey .unfold { gap:6px 12px }
+}
+@media (max-height:480px) and (min-width:510px) {
+  .chart { height:clamp(170px,100dvh - 176px,308px);min-height:0 }
+}
+@media (forced-colors:active) {
+  #panel .plotModes button { color:ButtonText;border:1px solid ButtonText }
+  #panel .plotModes button[aria-pressed=true] { color:Highlight;border:3px double Highlight }
+  .chart { forced-color-adjust:none }
+  .swatch::before { forced-color-adjust:none }
+  .interval::before { border-bottom:1px solid CanvasText }
+}
+
+.levelRuler {
+  position:relative;
+  flex:none;
+  width:4.75rem;
+  color:var(--soft);
+  background:linear-gradient(90deg,#021725f7,#052c3deb);
+  border-right:1px solid #92e5ee5e;
+  font-size:.8rem;
+  font-variant-numeric:tabular-nums;
+}
+.levelRuler span {
+  position:absolute;
+  right:0;
+  transform:translateY(-50%);
+  display:flex;
+  align-items:center;
+  gap:5px;
+  white-space:nowrap;
+}
+.levelRuler span::after {
+  content:"";
+  width:7px;
+  height:1px;
+  background:currentColor;
+  opacity:.65;
+}
+.levelRuler .level {
+  color:var(--mint);
+  font-weight:600;
+}
+.levelRuler span.level::after { opacity:1 }
+@media (max-width:440px) {
+  .levelRuler { width:4.35rem;font-size:.77rem }
+  .levelRuler span { gap:3px }
+  .levelRuler span::after { width:5px }
+}

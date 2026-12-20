@@ -1,45 +1,58 @@
-import { clamp, vec, type Vec } from '../core/math.ts'
+import { smooth, vec, type Vec } from '../core/math.ts'
 import { location } from '../state/validate.ts'
 import { at, button, el, field, markRange, range, row, tool } from './dom.ts'
 import type { Host } from './actions.ts'
 import { coordinate, coordinates } from './journal.ts'
 import { nameOf } from './names.ts'
-import { chartFrame, depthLimit, focusDepth, pickSample, turn, type ChartView } from '../explore/projection.ts'
+import { chartFrame, depthLimit, focusDepth, pickSample, grip, levelRuler, type ChartView } from '../explore/projection.ts'
+import { gestures } from './gestures.ts'
 import { soundings } from './soundings.ts'
 
 export function chart(host: Host) {
   const {tr,dive,options} = host, w=dive.world
   const eye=dive.position
-  const root=el('div','stack')
+  const root=el('div','stack survey')
+  const glass=el('div','plot')
   const canvas=el('canvas','chart')
-  canvas.width=1360
-  canvas.height=740
+  canvas.tabIndex=0
+  canvas.setAttribute('aria-describedby','surveyHelp chartKeys')
+  canvas.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown Home Enter Plus -')
+  const depthMarks=el('div','levelRuler')
+  depthMarks.setAttribute('aria-hidden','true')
+  glass.append(depthMarks,canvas)
   canvas.setAttribute('aria-label',tr('map')+' · '+coordinates(eye))
   const ctx=canvas.getContext('2d')!
   const marks=w.observations.map(n=>n.p)
   const maxDepth=depthLimit(eye,w.samples,marks)
-  const view:ChartView={volume:false,spin:.62,tilt:.88,zoom:14,center:{...eye},slice:0,depth:Math.min(eye.y,0)}
+  const view:ChartView={volume:false,spin:.62,tilt:.88,zoom:14,center:{...eye},slice:0,depth:+coordinate(Math.min(eye.y,0))}
   let selected:Vec|undefined
-  const plane=()=>chartFrame(view,canvas.width,canvas.height)
+  const plane=()=>chartFrame(view,1360,1360*canvas.clientHeight/Math.max(1,canvas.clientWidth))
   const hint=el('p','hint',tr('surveyHelp'))
-  const legend=row(el('span','swatch',tr('track')),el('span','swatch',tr('contour')),
-    el('span','swatch',tr('observed')),el('span','scale'))
+  const keys=el('p','hint chartKeys',tr('chartKeys'))
+  keys.id='chartKeys'
+  hint.id='surveyHelp'
+  const scale=el('span','interval')
+  scale.title=tr('ringScale')
+  const legend=row(el('span','swatch',tr('track')),el('span','swatch',tr('floorReturn')),
+    el('span','swatch',tr('returns')),el('span','swatch',tr('observed')),scale)
+  legend.classList.add('unfold')
   const status=el('div','readout')
   status.setAttribute('role','status')
   const slice=range('slice',tr('slice'),0,0,Math.min(120,maxDepth),1,n=>{
     view.slice=n
     draw()
   },n=>n?'± '+n+' m':tr('allDepths'))
-  const depth=range('chartDepth',tr('depth'),Math.round(-view.depth),0,maxDepth,1,n=>{
+  const depth=range('chartDepth',tr('depth'),-view.depth,0,maxDepth,.1,n=>{
     view.depth=-n
     draw()
-  },n=>n+' m')
+  },n=>coordinate(n)+' m')
   function focus(p:Vec) {
     focusDepth(view,p)
+    view.depth=+coordinate(view.depth)
     const slider=depth.querySelector('input')!
-    slider.value=String(Math.round(-view.depth))
+    slider.value=coordinate(-view.depth)
     markRange(slider)
-    depth.querySelector('.value')!.textContent=slider.value+' m'
+    depth.querySelector('.value')!.textContent=coordinate(slider.valueAsNumber)+' m'
   }
   const picked=el('div','hint')
   const inputs=['X','Y','Z'].map((axis,i)=>{
@@ -57,60 +70,70 @@ export function chart(host: Host) {
     inputs.forEach((field,i)=>field.value=coordinate([p.x,p.y,p.z][i]))
     picked.textContent=tr('position')+'  '+coordinates(p)
   }
+  let rulerKey=''
+  function ruler(f:ReturnType<typeof plane>) {
+    if(!view.volume) return
+    const key=[f.t,f.zoom,f.level,canvas.clientWidth,canvas.clientHeight].join('|')
+    if(key===rulerKey) return
+    rulerKey=key
+    const marks=levelRuler(f,f.width/canvas.clientWidth)
+    depthMarks.replaceChildren(...marks.map(({depth,top,primary})=>{
+      const text=depth>=10000?(depth/1000).toFixed(1)+'k':String(+depth.toFixed(1))
+      const mark=el('span',primary?'level':'',text+(primary?' m':''))
+      mark.style.top=top+'px'
+      return mark
+    }))
+  }
   function draw() {
     const f=plane()
-    soundings(ctx,f,w.samples,marks,eye,w.pose.yaw,w.target,selected)
-    legend.lastElementChild!.textContent=(115/view.zoom).toFixed(1)+' m'
+    if(canvas.clientWidth && canvas.clientHeight) {
+      ctx.setTransform(canvas.width/f.width,0,0,canvas.height/f.height,0,0)
+      const step=soundings(ctx,f,w.samples,marks,eye,w.pose.yaw,w.target,selected)
+      ruler(f)
+      if(scale.textContent!==step.meters+' m') scale.textContent=step.meters+' m'
+      scale.style.setProperty('--length',step.interval+'px')
+    }
     depth.hidden=!view.slice
     const band=view.slice?Math.max(0,-view.depth-view.slice).toFixed(1)+' – '+
       (view.slice-view.depth).toFixed(1)+' m':tr('allDepths')
     const point=selected && f.inside(selected.y)?coordinates(selected):''
-    status.textContent=[band,point,!f.inside(eye.y)?tr('outside'):''].filter(Boolean).join('   ·   ')
+    const info=[band,point,!f.inside(eye.y)?tr('outside'):''].filter(Boolean).join('   ·   ')
+    if(status.textContent!==info) status.textContent=info
   }
 
   const plan=button(tr('plan'),()=>mode(false),'map')
   const volume=button(tr('volumeMap'),()=>mode(true),'box')
   function mode(v:boolean) {
     view.volume=v
+    depthMarks.hidden=!v
     plan.setAttribute('aria-pressed',String(!v))
     volume.setAttribute('aria-pressed',String(v))
     draw()
   }
-  function zoom(f:number) {view.zoom=clamp(view.zoom*f,.013,88);draw()}
+  function zoom(f:number) { grip(view,f);draw() }
   function recenter() { focus(eye);view.zoom=14;draw() }
-  const bar=row(plan,volume,tool('minus',tr('zoomOut'),()=>zoom(.66)),
-    tool('plus',tr('zoomIn'),()=>zoom(1.5)),tool('focus',tr('center'),recenter))
-  canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?.87:1.15)}
-  let drag:{id:number,x:number,y:number,moved:boolean}|undefined
-  canvas.onpointerdown=e=>{
-    if(drag || e.button!==0) return
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
-    canvas.setPointerCapture(e.pointerId)
-  }
-  canvas.onpointermove=e=>{
-    if(drag?.id!==e.pointerId) return
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    if(!drag.moved && Math.hypot(dx,dy)<4) return
-    drag.moved=true
-    drag.x=e.clientX
-    drag.y=e.clientY
-    const scale=view.volume?1:canvas.width/canvas.clientWidth
-    turn(view,dx*scale,dy*scale)
-    draw()
-  }
-  canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId) drag=undefined}
-  canvas.onpointerup=e=>{
-    if(drag?.id!==e.pointerId || drag.moved) return
-    const rect=canvas.getBoundingClientRect()
-    const scale=canvas.width/rect.width
-    const hit=pickSample(plane(),w.samples,marks,(e.clientX-rect.left)*scale,
-      (e.clientY-rect.top)*canvas.height/rect.height,11*scale)
+  const tools=row(tool('minus',tr('zoomOut'),()=>zoom(1/1.5)),tool('plus',tr('zoomIn'),()=>zoom(1.5)),
+    tool('focus',tr('center'),recenter))
+  const bar=row(row(plan,volume),tools)
+  bar.classList.add('plotModes')
+  const pick=(x:number,y:number,radius:number)=>{
+    const hit=pickSample(plane(),w.samples,marks,x,y,radius)
     if(hit) {
       selected=hit
       select(hit)
       draw()
     }
   }
+  gestures(canvas,view,{plane,draw,pick,recenter})
+  const resize=new ResizeObserver(()=>{
+    if(!canvas.clientWidth || !canvas.clientHeight) return
+    const d=Math.min(2,devicePixelRatio)
+    canvas.width=Math.round(canvas.clientWidth*d)
+    canvas.height=Math.round(canvas.clientHeight*d)
+    draw()
+  })
+  resize.observe(canvas)
+  at('#panel').addEventListener('close',()=>resize.disconnect(),{once:true})
   const form=el('form','stack')
   const coordinatesRow=row(...inputs.map((input,i)=>field('XYZ'[i],input)))
   coordinatesRow.classList.add('coords')
@@ -131,7 +154,7 @@ export function chart(host: Host) {
     select(eye)
     draw()
   })))
-  root.append(bar,canvas,legend,status,slice,depth,hint,
+  root.append(bar,glass,legend,status,slice,depth,hint,keys,
     el('p','',tr('here')+'  ·  '+coordinates(eye)),
     el('h2','',tr('bearings')),picked,form)
   if(w.observations.length) {
@@ -149,5 +172,10 @@ export function chart(host: Host) {
     root.append(list)
   }
   mode(false)
-  return root
+  function develop(t:number) {
+    const radius=112*smooth(.23,.83,t)
+    glass.style.maskImage=radius>=112?'':'radial-gradient(ellipse farthest-corner,'+
+      'black '+(radius-11)+'%,transparent '+radius+'%)'
+  }
+  return {element:root,develop}
 }
