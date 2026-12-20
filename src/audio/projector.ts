@@ -65,6 +65,7 @@ export class Projector {
     for(const {shape,at,level} of notes) {
       const source=ctx.createBufferSource()
       source.buffer=this.samples.get(shape)!
+      if(seq.sheet) source.playbackRate.value=.84
       const gain=ctx.createGain()
       gain.gain.value=level
       source.connect(gain).connect(group.gain)

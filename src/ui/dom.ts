@@ -44,6 +44,11 @@ export function toggle(id: string, label: string, active: boolean, run: (b:boole
   box.onchange=()=>run(box.checked)
   return field(label,box)
 }
+export function markRange(slider:HTMLInputElement) {
+  const span=Number(slider.max)-Number(slider.min)
+  const f=span>0?(slider.valueAsNumber-Number(slider.min))/span:0
+  slider.style.setProperty('--amount',100*f+'%')
+}
 export function range(id: string,label: string,value:number,min:number,max:number,step:number,
   run:(n:number)=>void,format:(n:number)=>string = String) {
   const slider = el('input')
@@ -53,8 +58,10 @@ export function range(id: string,label: string,value:number,min:number,max:numbe
   slider.max=String(max)
   slider.step=String(step)
   slider.value=String(value)
+  markRange(slider)
   const l = field(label,slider), out = el('span','value',format(value))
   slider.oninput=()=>{
+    markRange(slider)
     run(slider.valueAsNumber)
     out.textContent = format(slider.valueAsNumber)
   }

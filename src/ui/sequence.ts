@@ -5,6 +5,7 @@ export interface Exposure {
   to:0|1
   start:number
   duration:number
+  sheet?:boolean
 }
 
 export function phase(t:number,begin:number,end:number) {

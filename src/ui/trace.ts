@@ -14,7 +14,7 @@ export interface Surface {
   contacts:Contact[]
 }
 
-function light(p:Pen,x:number,y:number,r:number,intensity:number) {
+export function light(p:Pen,x:number,y:number,r:number,intensity:number) {
   if(intensity<=0) return
   const field=p.createRadialGradient(x,y,0,x,y,r)
   field.addColorStop(0,'#f6ffff')
@@ -29,7 +29,7 @@ function light(p:Pen,x:number,y:number,r:number,intensity:number) {
   p.restore()
 }
 
-function beam(p:Pen,x:number,y:number,u:number,v:number,t:number,rest:number) {
+export function beam(p:Pen,x:number,y:number,u:number,v:number,t:number,rest:number) {
   if(t<=0) return
   const dx=u-x,dy=v-y
   p.strokeStyle='rgba(140,238,255,'+(rest+(1-rest)*(1-t))+')'

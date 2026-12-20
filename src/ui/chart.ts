@@ -1,6 +1,6 @@
 import { clamp, vec, type Vec } from '../core/math.ts'
 import { location } from '../state/validate.ts'
-import { at, button, el, field, range, row, tool } from './dom.ts'
+import { at, button, el, field, markRange, range, row, tool } from './dom.ts'
 import type { Host } from './actions.ts'
 import { coordinate, coordinates } from './journal.ts'
 import { nameOf } from './names.ts'
@@ -38,6 +38,7 @@ export function chart(host: Host) {
     focusDepth(view,p)
     const slider=depth.querySelector('input')!
     slider.value=String(Math.round(-view.depth))
+    markRange(slider)
     depth.querySelector('.value')!.textContent=slider.value+' m'
   }
   const picked=el('div','hint')
