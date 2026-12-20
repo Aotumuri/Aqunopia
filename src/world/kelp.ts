@@ -39,7 +39,7 @@ export function waterColumn(seed:number,p:Vec,bed:Bed) {
 // A sheltered patch of the nursery shelf carries dense mature stands.
 export function inStand(p:Vec) { return range(p)<39 }
 
-export function forestPlant(a:Plant) {
+export function forestPlant(a:Plant):a is Plant & {model:'kelp'|'canopy'} {
   return a.model==='kelp' || a.model==='canopy'
 }
 
@@ -75,7 +75,7 @@ export function anchorSize(a:Plant) {
 export function frondLength(a:Plant,growth=1.) {
   const age=1.35+.51*a.tone+.25*Math.sin(a.phase)+.746*smooth(7.5,14.5,a.size)
   const stature=1.02+(age-1.02)*(a.vigour??1)
-  return Math.min(-a.p.y-.492-.243*anchorSize(a),growth*stature*a.size)
+  return Math.min(-a.p.y-.492-.243*anchorSize(a),growth*stature*a.size,a.heightLimit??Infinity)
 }
 
 // A surface runner is only viable on an established shoot within

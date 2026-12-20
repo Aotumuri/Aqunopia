@@ -15,6 +15,7 @@ import { ellipsoid, type Solid } from './solids.ts'
 export interface Plant extends Instance {
   priority: number
   vigour?: number
+  heightLimit?: number
   pressure?: number
   fixed: boolean
   // The survey point is stable. Tissue and its bound can sit higher
@@ -40,10 +41,13 @@ export interface Garden {
 }
 
 export type PlantFilter = (p: Vec) => boolean
+// Metres of viable growth above the shoot origin. Evaluate from stable
+// habitat geometry, independent of the current view and resident tiles.
+export type CanopyLimit = (root:Vec,height:number,kind:'kelp'|'canopy')=>number
 const bushes = ['antler','fan','sponge','gold','peony','lobe','violet','ember','indigo']
 const plants = ['eelgrass','eelgrass','ribbon']
 
-function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: PlantFilter): Garden {
+function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: PlantFilter,limit?:CanopyLimit): Garden {
   const originX = tx*TILE, originZ = tz*TILE
   const items: Plant[] = [], solids: Solid[] = []
   let lo = Infinity, hi = -Infinity
@@ -71,10 +75,22 @@ function populate(seed: number, bed: Bed, tx: number, tz: number, excluded?: Pla
       plant.recruits=h.reef>.29 && h.stress<.5
     }
     plant.pitch=shelfLean(plant,bed)
-    items.push(plant)
-    lo = Math.min(lo,p.y-size)
     const giant=forestPlant(plant)
     if(giant && water) plant.vigour=vigour(plant,water)
+    if(limit && giant) {
+      // Keep every preceding draw, even for a shoot that cannot take
+      // hold. Never leave an invisible obstacle where it would root.
+      const foot=anchorSize(plant)
+      const root=offset(p,0,.31+.243*foot,0)
+      const full=frondLength(plant,1.085)
+      const available=limit(root,full,plant.model)
+      if(available<full) {
+        if(available<foot) return
+        plant.heightLimit=available
+      }
+    }
+    items.push(plant)
+    lo = Math.min(lo,p.y-size)
     if(model==='vent' && water) plant.pressure=pressure(seed,plant,water.heat)
     // Keep the tile in the visible set when only a plume clears the
     // brow of a ridge or the stone lies below the frame.
@@ -208,13 +224,13 @@ function sheltered(p:Plant,lookup:Neighbours) {
 
 // Evaluate neighbours before admitting a new colony. Cache only the
 // immutable proposals, so revisits and opposite travel orders agree.
-export function nursery(seed:number,bed:Bed,excluded?:PlantFilter) {
+export function nursery(seed:number,bed:Bed,excluded?:PlantFilter,limit?:CanopyLimit) {
   const drafts=new Map<string,Garden>()
   function lookup(x:number,z:number) {
     const key=x+','+z
     const known=drafts.get(key)
     if(known) return known
-    const candidate=populate(seed,bed,x,z,excluded)
+    const candidate=populate(seed,bed,x,z,excluded,limit)
     if(drafts.size>=48) drafts.delete(drafts.keys().next().value!)
     drafts.set(key,candidate)
     return candidate

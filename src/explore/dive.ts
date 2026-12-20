@@ -51,7 +51,7 @@ export class Dive {
       lyretail,surge:tier=>lagoon(tier,'wrasse',true)})
     const occupied=(p:Vec)=>this.layer?.occupied(p)??false
     this.stream = new TerrainStream(r,seed,bed,occupied)
-    this.grove = new Grove(seed,this.sea.floor,this.sea.obstacles,occupied)
+    this.grove = new Grove(seed,this.sea.floor,this.sea.obstacles,occupied,this.layer?.canopyLimit?.bind(this.layer))
     this.life = new Pelagic(seed,this.sea,world.stock,p=>this.grove.refuge(p))
     this.survey = new Survey(world.samples)
     this.arrive(world.pose.p)
