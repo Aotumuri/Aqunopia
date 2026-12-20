@@ -164,7 +164,10 @@
 }
 #openTools::before {
   inset:-32px;
-  background:radial-gradient(closest-side var(--blend),#002235ed 4%,#042036ad 48%,transparent);
+  background:
+    radial-gradient(circle 13px at var(--origin,center),rgb(237 255 254 / var(--strike,0)) 6%,
+      rgb(115 248 255 / calc(.86 * var(--strike,0))) 23%,rgb(0 194 255 / 0)),
+    radial-gradient(closest-side var(--blend),#002235ed 4%,#042036ad 48%,transparent);
 }
 #openTools::after {
   content:"";pointer-events:none;position:absolute;inset:0;border-radius:50%;

@@ -107,10 +107,10 @@ function bridge(p:Pen,s:Surface,t:number) {
 
 // Join the returns with two short chamfers. At the end of a sweep the
 // light locks here. An immediate release is visible on a closing gesture.
-function joins(p:Pen,s:Surface,t:number) {
+function joins(p:Pen,s:Surface,t:number,opening:boolean) {
   const u=phase(t,.753,1)
   if(!u) return
-  const flash=Math.sin(u*PI)
+  const flash=Math.max(Math.sin(u*PI),opening?0:.78*smooth(.83,1,t))
   for(const side of [-1,1]) {
     const a=center+side*reach
     const x=-s.width*Math.cos(a),y=-s.height*Math.sin(a)
@@ -185,17 +185,19 @@ function clearMarks(p:Pen,s:Surface) {
 
 // The rising head and the dimmer tail share the same path. When the
 // exposure reverses they meet again on the physical rim of the control.
-function ignite(p:Pen,s:Surface,t:number) {
+function ignite(p:Pen,s:Surface,t:number,opening:boolean) {
   if(t>=.625) return
   const x=-Math.cos(center)*s.width,y=-Math.sin(center)*s.height
-  const rim=s.origin/Math.hypot(x,y)
-  const strike=smooth(0,.045,t)*(1-smooth(.085,.32,t))
+  // Paint a lit rim on the input frame, before the next animation callback.
+  const rim=(s.origin+3)/Math.hypot(x,y)
+  const rise=smooth(0,.05,t)
+  const strike=1-smooth(.085,.32,t)
   const ray=smooth(.013,.286,t)
   const tail=smooth(.259,.625,t)
   const front=rim+(.84-rim)*ray
   const wake=rim+(.84-rim)*tail
   p.save()
-  p.globalAlpha=(1-tail)*smooth(0,.05,t)
+  p.globalAlpha=(1-tail)*(opening?.81+.19*rise:rise)
   light(p,x*rim,y*rim,40,strike)
   light(p,x*rim,y*rim,12,strike)
   beam(p,x*wake,y*wake,x*front,y*front,1,.87)
@@ -207,10 +209,10 @@ function ignite(p:Pen,s:Surface,t:number) {
   p.restore()
 }
 
-export function trace(p:Pen,s:Surface,t:number,hover:number) {
+export function trace(p:Pen,s:Surface,t:number,opening:boolean,hover:number) {
   const {width:w,height:h}=s
   p.clearRect(-w-64,-h-64,w+128,h+128)
-  if(!t) return
+  if(!t) return ignite(p,s,t,opening)
   p.lineCap='round'
   bridge(p,s,phase(t,.208,.565))
   limb(p,s,.493,phase(t,.152,.535),'#7eeaff8e')
@@ -222,6 +224,6 @@ export function trace(p:Pen,s:Surface,t:number,hover:number) {
   limb(p,s,1.04,phase(t,.38,.82),'#bcecff80')
   for(const [i,node] of s.contacts.entries()) contact(p,s,node,t,i===hover)
   clearMarks(p,s)
-  joins(p,s,t)
-  ignite(p,s,t)
+  joins(p,s,t,opening)
+  ignite(p,s,t,opening)
 }

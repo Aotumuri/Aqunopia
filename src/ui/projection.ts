@@ -31,6 +31,7 @@ function reveal(node:ReturnType<typeof contacts>[number],t:number) {
   if(node.button===document.activeElement && node.button.matches(':focus-visible')) t=1
   const line=phase(t,node.start,node.start+.26)
   const style=node.path.style
+  if(node.active) node.button.style.setProperty('--lit',line===1?'':String(smooth(.28,.94,line)))
   if(line===1) {
     style.strokeDasharray=''
     style.strokeDashoffset=''
@@ -49,6 +50,7 @@ function reveal(node:ReturnType<typeof contacts>[number],t:number) {
 export class Projection {
   private panel=at('#instruments')
   private orbit=at('.orbit')
+  private dial=at('.cruise')
   private horizon=at('#horizon')
   private trigger=at('#openTools')
   private readout=at('#selection')
@@ -98,6 +100,10 @@ export class Projection {
     const lens={x:glass.left+glass.width/2-bounds.right,y:glass.top+glass.height/2-bounds.bottom,r:glass.width*.448}
     const origin=this.trigger.getBoundingClientRect().width/2
     this.surface={width,height,origin,contacts:this.nodes,lens}
+    // A small reflection lives on the near face of the retrieval lens.
+    // Its larger halo is on the canvas, behind the contrast backing.
+    const rim=(origin+3)/Math.hypot(width,height)
+    this.trigger.style.setProperty('--origin','calc(50% - '+width*rim+'px) calc(50% - '+height*rim+'px)')
     const scale=Math.min(window.devicePixelRatio,2)
     const w=Math.round((width+128)*scale),h=Math.round((height+128)*scale)
     if(this.field.width!==w || this.field.height!==h) {
@@ -115,10 +121,14 @@ export class Projection {
   }
   private paint(t:number) {
     this.progress=t
-    trace(this.pen,this.surface,t,this.nodes.findIndex(n=>n.button===this.hovered))
+    trace(this.pen,this.surface,t,this.open,this.nodes.findIndex(n=>n.button===this.hovered))
     const wipe=50*(1-smooth(.095,.47,t))
     this.horizon.style.clipPath=wipe?'ellipse(50% '+(50-wipe)+'% at 50% 50%)':''
-    this.panel.style.setProperty('--charge',String(smooth(0,.5,t)))
+    const charge=String(smooth(0,.5,t))
+    this.panel.style.setProperty('--charge',charge)
+    this.dial.style.setProperty('--spill',charge)
+    const strike=(1-smooth(.047,.214,t))*(this.open?1:smooth(0,.086,t))
+    this.trigger.style.setProperty('--strike',strike?String(strike):'')
     this.readout.style.clipPath=t<.72?'inset(0 '+(50*(1-smooth(.38,.72,t)))+'%)':''
     for(const node of this.nodes) reveal(node,t)
   }
@@ -151,6 +161,8 @@ export class Projection {
     if(this.open) this.paint(1)
     else {
       this.panel.hidden=true
+      this.dial.style.removeProperty('--spill')
+      this.trigger.style.removeProperty('--strike')
       this.hovered=null
       this.nodes=[]
       this.surface.contacts=[]

@@ -22,7 +22,7 @@
   .orbit #selection { top:calc(100% - 49px);left:76% }
 }
 #hud:has(#instruments:not([hidden])) .pace { z-index:2 }
-#hud:has(#instruments:not([hidden])) .cruise::before { display:none }
+.cruise::before { opacity:calc(1 - var(--spill,0)) }
 .orbit {
   position:absolute;
   width:var(--span);
@@ -71,7 +71,7 @@
 #hud .orbit button[aria-pressed=true] { background:transparent }
 .orbit button[aria-pressed=true]::after {
   content:"";position:absolute;top:calc(100% + 3px);width:18px;height:2px;
-  background:var(--course);box-shadow:0 0 5px var(--course);opacity:var(--charge,1)
+  background:var(--course);box-shadow:0 0 5px var(--course);opacity:var(--lit,1)
 }
 .orbit button:is(:hover,:focus-visible)::before {
   background:radial-gradient(ellipse closest-side var(--blend),#084454 5%,#076776bb 41%,transparent);

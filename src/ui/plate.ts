@@ -110,13 +110,22 @@ function contact(p:Pen,w:number,h:number,t:number) {
 export function plate(p:Pen,frame:Plate,t:number,leaving:boolean) {
   const {width:w,height:h}=frame
   p.clearRect(-halo,-halo,w+2*halo,h+2*halo)
-  if(!t) return
+  if(!t && leaving) return
   p.save()
   p.lineCap='round'
   if(aperture(t)>0) glass(p,frame,t,leaving)
+  if(leaving && t>.65) {
+    const release=smooth(.65,.98,t)
+    for(const x of [1,w-1]) {
+      light(p,x,h*.5,18,.87*release)
+      beam(p,x,h*.5,x,h*.5-32*release,1,.72*release)
+      beam(p,x,h*.5,x,h*.5+32*release,1,.72*release)
+    }
+  }
   if(t<1) {
     contact(p,w,h,t)
-    const strike=smooth(0,.035,t)*(1-smooth(.08,.26,t))
+    const rise=smooth(0,.035,t)
+    const strike=(leaving?rise:.8+.2*rise)*(1-smooth(.08,.26,t))
     light(p,w*.5,h*.5,48,strike)
     light(p,w*.5,h*.5,10,strike)
   }
