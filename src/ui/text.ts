@@ -31,6 +31,7 @@ const copy = {
   goal:['目的地','Destination'], removeTarget:['目的地を解除','Clear destination'],
   steer:['ここへ泳ぐ','Swim here'], navigate:['目的地にする','Set destination'],
   course:['目的地へ','Follow course'], follow:['この地点を再訪','Return to this place'],
+  ambientFlow:['水平流','Ambient current'],
   scenic:['景色を眺める','Scenic swim'], drift:['流れに身を任せる','Drift with currents'],
   life:['生きものを追う','Watch marine life'], frontier:['未探索の海へ','New waters'],
   deep:['深く潜る','Descend'], manual:['手動に戻る','Swim manually'],

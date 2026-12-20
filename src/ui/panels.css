@@ -31,35 +31,6 @@ button.primary {
 button.primary:hover { background:#18766f;color:white }
 button.plain { justify-self:start }
 button.danger { color:#ffcebf;border-color:#ffa480 }
-dialog[data-panel=auto] .stack { gap:3px }
-dialog[data-panel=auto] .hint:first-child { margin-bottom:13px }
-dialog[data-panel=auto] .hint:last-child { margin-top:14px }
-.choice {
-  position:relative;
-  justify-content:flex-start;
-  gap:21px;
-  padding:14px 24px 14px 19px;
-  min-height:64px;
-  width:100%;
-  background:linear-gradient(90deg,#3dc1da13,transparent);
-  font-size:1.03rem;
-  letter-spacing:.065em;
-  border:0;
-}
-.choice::after {
-  content:"";width:7px;height:7px;flex:none;
-  border-top:1px solid var(--ice);border-right:1px solid var(--ice);
-  transform:rotate(45deg);margin-left:auto;
-}
-.choice svg { width:27px;height:27px;stroke-width:1.36 }
-.choice::before {
-  content:"";
-  position:absolute;left:0;top:calc(50% - 5px);
-  width:2px;height:10px;
-  background:var(--mint);
-}
-.choice:is(:hover,:focus-visible)::before { top:15%;height:70%;box-shadow:0 0 10px var(--mint) }
-
 .set,.stack,.help { display:grid;grid-template-columns:minmax(0,1fr);gap:12px }
 .row,.slot,.keyline { display:flex;align-items:center;gap:9px;flex-wrap:wrap }
 .slot,.keyline { border-bottom:1px solid var(--line);justify-content:space-between;padding-bottom:11px }
@@ -121,7 +92,6 @@ label.field[hidden] { display:none }
   .field { flex-wrap:wrap;row-gap:4px }
   .field>input:not([type=checkbox]),textarea { flex-basis:50% }
   .coords label { flex-direction:column;align-items:start }
-  .choice { min-height:56px;gap:14px;padding:10px 12px 10px 16px;font-size:1rem }
 }
 @media (pointer:coarse) {
   input,textarea,select { font-size:max(16px,1rem) }

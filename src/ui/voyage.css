@@ -1,0 +1,130 @@
+/* Bearings and flow share an optical plane with the mode selector. */
+#panel[data-panel=auto] { width:min(754px,95dvw) }
+.voyage {
+  display:grid;
+  grid-template-columns:minmax(0,.96fr) minmax(0,1fr);
+  align-items:center;
+  gap:17px clamp(13px,3vw,35px);
+}
+.voyage .hint { grid-column:1/-1 }
+.drift {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+.rose { position:relative;width:min(100%,314px);aspect-ratio:320/264 }
+.rose canvas { width:100%;height:auto;display:block }
+.cardinals {
+  position:absolute;inset:0;pointer-events:none;
+  color:#d1f6ff;font-size:.95rem;font-weight:550;
+  line-height:1;
+}
+.cardinals span { position:absolute }
+.cardinals .N { top:10%;left:50%;translate:-50% -100%;color:white }
+.cardinals .E { left:92%;top:47%;translate:0 -50% }
+.cardinals .S { top:90%;left:50%;translate:-50% 0 }
+.cardinals .W { right:92%;top:47%;translate:0 -50% }
+.drift dl {
+  margin:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:9px 12px;
+  width:100%;
+  max-width:299px;
+  line-height:1.38;
+  font-variant-numeric:tabular-nums;
+}
+.drift dt {
+  display:flex;align-items:baseline;
+  font-size:.94rem;color:var(--soft);overflow-wrap:anywhere;
+}
+.drift dd { margin:0;font-weight:520;font-size:1.06rem;text-align:right }
+.direction { color:var(--mint) }
+.rate { margin-left:12px;white-space:nowrap }
+.view { color:#ffe0a5 }
+.drift dt::before {
+  content:"";display:inline-block;flex:none;
+  width:.52em;height:.52em;
+  background:var(--mint);
+  margin:0 .61em .09em .08em;
+  clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%);
+}
+.drift dt:nth-of-type(2)::before {
+  background:transparent;
+  border:1px solid #ffe0a5;
+  clip-path:none;
+  transform:rotate(45deg);
+}
+.routes {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  padding-left:12px;
+  gap:5px;
+  min-width:0;
+}
+.routes::before {
+  content:"";position:absolute;inset:8% auto 8% 0;
+  width:1px;
+  background:linear-gradient(transparent,#a8edff91 15%,#8ae7ff33 72%,#95efff7a,transparent);
+}
+#panel .choice {
+  position:relative;
+  justify-content:flex-start;
+  gap:19px;
+  min-height:57px;
+  --lead:calc(22px + var(--arc) * 26px);
+  padding:10px 4px 10px var(--lead);
+  border:0;
+  background:none;
+  font-size:1.045rem;
+  letter-spacing:.04em;
+  text-align:left;
+}
+.choice span { overflow-wrap:anywhere;min-width:0 }
+.choice svg { flex:none;width:31px;height:31px;stroke-width:1.29 }
+.choice::before {
+  content:"";
+  position:absolute;left:-12px;top:50%;
+  width:var(--lead);height:1px;
+  background:linear-gradient(90deg,#a9fff8,#66d9ff35);
+}
+.choice::after {
+  content:"";position:absolute;left:-14px;top:calc(50% - 2px);
+  border:1px solid #aeecff;
+  background:#12567b;
+  width:5px;height:5px;
+  transform:rotate(45deg);
+}
+#panel .choice:is(:hover,:focus-visible) {
+  color:#eaffff;
+  background:linear-gradient(90deg,#3dc1da2c,transparent);
+}
+.choice:is(:hover,:focus-visible)::after {
+  background:#edffff;box-shadow:0 0 9px 3px #54eaffcc;
+}
+.choice:is(:hover,:focus-visible) svg { filter:drop-shadow(0 0 5px #5fe3ff80) }
+@media (max-width:681px) {
+  .voyage { grid-template-columns:minmax(0,1fr);gap:13px }
+  .drift { flex-direction:row;gap:14px;justify-content:space-evenly }
+  .rose { width:45%;max-width:194px;flex:none }
+  .cardinals { font-size:clamp(11px,2.5vw,14px) }
+  .drift dl { width:auto;min-width:0;grid-template-columns:minmax(0,1fr);gap:2px }
+  .drift dt { font-size:.88rem }
+  .drift dd { font-size:1rem;text-align:left }
+  .drift .rate { display:inline-block;margin-left:8px }
+  .routes { margin-inline:8px;gap:2px }
+  #panel .choice { --lead:15px;gap:16px;min-height:48px;padding:6px 4px 6px var(--lead);font-size:1rem }
+  .choice svg { width:26px;height:26px }
+}
+@media (max-width:393px) {
+  .drift .rate { display:block;margin:0 }
+  .rose { width:43% }
+}
+@media (forced-colors:active) {
+  .rose { forced-color-adjust:none;background:#042536 }
+  #panel .choice { border:1px solid ButtonText }
+}

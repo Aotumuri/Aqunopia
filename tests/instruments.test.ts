@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { radians, TAU } from '../src/core/math.ts'
+import { radians, TAU, vec } from '../src/core/math.ts'
 import { azimuth, courseMark, cruiseFraction, degree } from '../src/ui/scales.ts'
 import { project } from '../src/ui/horizon.ts'
+import { flowReading } from '../src/ui/compass.ts'
 import { MAX, MIN } from '../src/explore/motion.ts'
 
 test('heading tape and course pin cross north in the short direction',()=>{
@@ -38,4 +39,16 @@ test('the live artificial horizon tracks yaw, elevation, and the forward hemisph
     assert(project(yaw,pitch,yaw+Math.PI,-pitch).z<-.999)
     assert(project(yaw,pitch,yaw+radians,pitch).x>0)
   }
+})
+
+test('the current dial separates horizontal flow, view heading and a vertical-only sample',()=>{
+  const sample=flowReading(vec(-.3,.961,-.4),90*radians)
+  assert.equal(sample.current,'323°')
+  assert.equal(sample.speed,'0.50')
+  assert.equal(sample.view,'090°')
+  assert.equal(flowReading(vec(0,1,1),0).current,'180°')
+  const still=flowReading(vec(0,.3,-.004),-.42)
+  assert.equal(still.angle,null)
+  assert.equal(still.current,'—')
+  assert.equal(still.speed,'0.00')
 })

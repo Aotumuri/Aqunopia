@@ -18,6 +18,7 @@ class Sheet {
   private shape:Plate={width:0,height:0,head:0}
   private seq:Exposure={from:0,to:0,start:-Infinity,duration:0}
   private frame=0
+  private develop?:(t:number)=>void
   private signal:Host['signal']
 
   constructor(signal:Host['signal']) {
@@ -88,7 +89,9 @@ class Sheet {
   private paint(t:number) {
     plate(this.pen,this.shape,t,!this.seq.to)
     if(!this.seq.to) return
+    this.develop?.(t)
     if(t===1) {
+      this.develop=undefined
       this.top.style.maskImage=''
       this.reading()
       return
@@ -104,7 +107,8 @@ class Sheet {
     this.top.style.maskImage='linear-gradient(to right,black '+(front-7)+'%,transparent '+front+'%)'
   }
 
-  start(on:boolean) {
+  start(on:boolean,develop?:(t:number)=>void) {
+    this.develop=develop
     const now=performance.now()
     const still=!this.motion.matches || this.contrast.matches || document.hidden
     const seq=exposure(this.seq,now,on,still)
@@ -143,7 +147,7 @@ class Sheet {
 }
 
 let current:Sheet|undefined
-export function projectSheet(host:Host) {
+export function projectSheet(host:Host,develop?:(t:number)=>void) {
   current??=new Sheet(host.signal)
-  current.start(true)
+  current.start(true,develop)
 }

@@ -1,5 +1,5 @@
 import { presets, type Tier } from '../render/quality.ts'
-import { at, button, el, field, range, toggle } from './dom.ts'
+import { button, el, field, range, toggle } from './dom.ts'
 import type { Host } from './actions.ts'
 import { languages, type Label } from './text.ts'
 
@@ -69,28 +69,5 @@ export function controls(host: Host) {
     content.append(r)
   }
   content.append(el('p','hint',tr('hintWorld')))
-  return content
-}
-
-export function automatic(host: Host) {
-  const {dive,tr} = host, w=dive.world
-  const content=el('div','stack')
-  content.append(el('p','hint',tr('pickMode')))
-  for (const mode of ['scenic','drift','life','frontier','depth','course','revisit'] as const) {
-    if(mode==='course' && !w.target) continue
-    if(mode==='revisit' && !w.observations.some(o=>['outline','pattern','signal'].includes(o.subject))) continue
-    const label = mode==='depth' ? 'deep' : mode==='revisit' ? 'follow' : mode
-    const b = button(tr(label),()=>{
-      if(mode==='revisit') {
-        const record = w.observations.findLast(o=>['outline','pattern','signal'].includes(o.subject))
-        if(!record) return
-        w.target={...record.p}
-      }
-      dive.pilot.start(mode,w)
-      at<HTMLDialogElement>('#panel').close()
-    },mode==='drift'?'wave':mode==='life'?'focus':mode==='revisit'?'marker':'bearing','choice')
-    content.append(b)
-  }
-  if (!w.target) content.append(el('p','hint',tr('destinationHint')))
   return content
 }
