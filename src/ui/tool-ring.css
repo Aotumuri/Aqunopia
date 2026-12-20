@@ -88,8 +88,10 @@
 @media (max-width:1540px) {
   #hud:has(#instruments:not([hidden])) .tools { visibility:hidden }
 }
-@media (max-width:930px),(max-height:600px) {
+@media (max-width:1127px),(max-height:600px) {
   #hud:has(#instruments:not([hidden])) #context { visibility:hidden }
+}
+@media (max-width:930px),(max-height:600px) {
   #selection { font-size:.84rem }
   .orbit button { font-size:.92rem;gap:3px;padding:4px 5px }
   .orbit button svg { width:25px;height:25px }

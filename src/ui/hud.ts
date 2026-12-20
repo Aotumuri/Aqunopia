@@ -31,6 +31,7 @@ export class Hud {
   ring: ToolRing
   lampState = at<HTMLButtonElement>('#lightOn')
   pilotState = at<HTMLButtonElement>('#pilotOn')
+  private modeName=el('span')
   region = at('#region')
   heading = at('#heading')
   depth = el('span')
@@ -67,12 +68,14 @@ export class Hud {
     this.ring.label(tr)
     this.lampState.onclick=bind('lamp')
     this.lampState.replaceChildren(icon('lamp'))
-    this.lampState.title=tr('lightsOff')
+    this.lampState.setAttribute('aria-keyshortcuts','L')
     this.lampState.setAttribute('aria-label',tr('lightsOff'))
     this.pilotState.onclick=bind('auto')
-    this.pilotState.replaceChildren(icon('auto'),el('span','',tr('auto')))
+    this.modeName.textContent=tr('auto')
+    this.pilotState.replaceChildren(icon('auto'),this.modeName)
     this.pilotState.setAttribute('aria-label',tr('auto')+' · '+tr('manual'))
-    this.pilotState.title=tr('manual')
+    this.pilotState.setAttribute('aria-keyshortcuts','R')
+    for(const state of [this.pilotState,this.lampState]) state.querySelector('path')!.setAttribute('pathLength','1')
     const brand = at<HTMLButtonElement>('#brand')
     brand.replaceChildren(icon('brand'),el('span','','Aqunopia'),icon('chevron'))
     brand.onclick=bind('worlds')
@@ -155,10 +158,18 @@ export class Hud {
     press(this.auto,automatic)
     this.target.hidden=!target && !paused && !mode
     this.target.classList.toggle('navigation',!!target && !paused)
+    this.target.classList.toggle('pilot-mode',automatic && !target && !paused)
+    if(mode) {
+      const label=tr(mode==='depth'?'deep':mode==='revisit'?'follow':mode)
+      if(label!==this.modeName.textContent) {
+        reading(this.modeName,label)
+        this.pilotState.setAttribute('aria-label',tr('auto')+' · '+label+' · '+tr('manual'))
+      }
+    }
     if(paused) reading(this.target,tr('paused'))
     else if(target && angle!==null) reading(this.target,tr('goal')+'  ·  '+degree(angle)+
       '  ·  '+distance(target,p).toFixed(0)+' m')
-    else if(mode) reading(this.target,tr(mode==='depth'?'deep':mode==='revisit'?'follow':mode))
+    else if(mode) reading(this.target,this.modeName.textContent!)
     at('#context').hidden=paused || !d.layer?.available()
   }
 }
