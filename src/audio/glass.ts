@@ -23,6 +23,13 @@ interface Note {
 export function score(s:Exposure):Note[] {
   const {duration,from,to}=s
   if(from===to) return []
+  if(s.print) {
+    const mark=s.print==='detail',back=s.print==='index'
+    const first:Note={shape:mark?'strike':back?'slip':'seam',at:0,
+      level:(mark?.4:back?.46:.45)*(duration && duration<110?.7:1)}
+    if(!duration || s.print==='section' || duration<110) return [first]
+    return [first,{shape:mark?'glint':'lock',at:duration*(mark?.58:.74),level:mark?.69:.32}]
+  }
   if(!duration) return [{shape:to?'strike':'lock',at:0,level:.5}]
   if(duration<32) return []
   const quick=duration<(to?240:150)

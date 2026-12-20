@@ -3,7 +3,8 @@ import { at, button, el, field, row } from './dom.ts'
 import { icon } from './icons.ts'
 import type { Host } from './actions.ts'
 import { nameOf } from './names.ts'
-import { imprint, photograph } from './sighting.ts'
+import { imprint, negatives, type Print } from './sighting.ts'
+import { prints } from './contact-print.ts'
 import { editor } from './entry.ts'
 
 export function observe(host: Host, picture?: string) {
@@ -43,7 +44,7 @@ export function collected(entries:Entry[],mode:Section,query:string,subject:(n:E
   return found.reverse()
 }
 
-function print(host:Host,e:Entry,guide:boolean,select:()=>void) {
+function cardFor(host:Host,e:Entry,guide:boolean,print:Print,select:()=>void) {
   const subject=nameOf(e.subject,host.options)
   const title=guide?subject:e.alias||subject
   const card=button((e.star?'★ ':'')+title,select,undefined,'entry')
@@ -52,14 +53,16 @@ function print(host:Host,e:Entry,guide:boolean,select:()=>void) {
   const label=el('span','caption')
   label.append(name,imprint(host,e))
   card.replaceChildren(label)
-  if(e.photo) card.prepend(photograph(host,e).frame)
+  if(e.photo) card.prepend(print(e).frame)
   return card
 }
 
 export function journal(host: Host, current?: Entry) {
   const {dive,tr,options}=host
   const items=dive.world.observations
-  const root=el('div','journal')
+  const root=el('div',items.length?'journal logged':'journal')
+  const light=prints(root,host)
+  const photos=negatives(host,root)
   const search=el('input')
   search.type='search'
   search.placeholder=' '
@@ -78,8 +81,10 @@ export function journal(host: Host, current?: Entry) {
   let filter:Section='notes',page=0
 
   function detail(e:Entry) {
-    editor(host,root,e,()=>list(e))
+    editor(host,root,e,photos.print,()=>list(e))
+    photos.release()
     gallery.replaceChildren()
+    light.change('detail')
   }
 
   function results(last?:Entry) {
@@ -92,6 +97,7 @@ export function journal(host: Host, current?: Entry) {
         page+=step
         results()
         gallery.querySelector('button')?.focus()
+        light.change('section')
       }
       const prev=button(tr('previousPage'),()=>move(-1),'back')
       const next=button(tr('nextPage'),()=>move(1),'arrow')
@@ -109,10 +115,11 @@ export function journal(host: Host, current?: Entry) {
     let previous:HTMLButtonElement|undefined
     for(let i=end-1;i>=Math.max(0,end-size);i--){
       const e=found[i]
-      const entry=print(host,e,filter==='catalogue',()=>detail(e))
+      const entry=cardFor(host,e,filter==='catalogue',photos.print,()=>detail(e))
       if(e===last) previous=entry
       gallery.append(entry)
     }
+    photos.release()
     if(last && root.isConnected){
       const focus=previous??gallery.querySelector('button')??record
       focus.focus({preventScroll:true})
@@ -126,6 +133,7 @@ export function journal(host: Host, current?: Entry) {
       filter=key
       for(const item of bar.querySelectorAll('button')) item.setAttribute('aria-pressed',String(item===b))
       results()
+      light.change('section')
     },symbols[index])
     b.setAttribute('aria-pressed',String(key===filter))
     bar.append(b)
@@ -135,8 +143,9 @@ export function journal(host: Host, current?: Entry) {
     root.replaceChildren(bar,strip,gallery,pager)
     if(root.isConnected) at('#content').scrollTop=0
     results(last)
+    if(last) light.change('index')
   }
   if(current) detail(current)
   else list()
-  return root
+  return {element:root,develop:light.opening()}
 }

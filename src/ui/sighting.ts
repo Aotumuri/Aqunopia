@@ -40,18 +40,34 @@ export function imprint(host:Host,e:Entry) {
   return readout
 }
 
-export function photograph(host: Host,e:Entry,full=false) {
-  const frame=el('span','negative')
-  const image=el('img',full?'preview':'')
-  image.width=900
-  image.height=500
-  if(!full) image.loading='lazy'
-  frame.append(image)
-  if(e.photo) void host.shelf.photo(e.photo).then(data=>{
-    if(!image.isConnected) return
-    if(full) image.alt=e.alias||nameOf(e.subject,host.options)
-    else image.alt=''
-    image.src=data
-  }).catch(()=>{if(image.isConnected) host.tell('error')})
-  return {frame,image}
+// Keep the displayed photographs across changes of section and scale.
+// A page releases its other decoded images as soon as it leaves the glass.
+export function negatives(host:Host,root:HTMLElement) {
+  const current=new Map<Entry,HTMLImageElement>()
+  function print(e:Entry,full=false) {
+    const frame=el('span','negative')
+    let image=current.get(e)
+    if(!image) {
+      const next=el('img')
+      next.width=900
+      next.height=500
+      next.onerror=()=>{if(next.isConnected) host.tell('error')}
+      if(e.photo) void host.shelf.photo(e.photo).then(data=>{
+        if(next.isConnected) next.src=data
+      }).catch(()=>{if(next.isConnected) host.tell('error')})
+      current.set(e,next)
+      image=next
+    }
+    image.onload=null
+    image.className=full?'preview':''
+    image.loading=full?'eager':'lazy'
+    image.alt=full?(e.alias||nameOf(e.subject,host.options)):''
+    frame.append(image)
+    return {frame,image}
+  }
+  function release() {
+    for(const [e,image] of current) if(!root.contains(image)) current.delete(e)
+  }
+  return {print,release}
 }
+export type Print=ReturnType<typeof negatives>['print']

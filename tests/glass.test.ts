@@ -43,3 +43,16 @@ test('glass tails are short, tapered, stereo and repeatable at common rates',()=
     }
   }
 })
+
+test('record cues follow the print, shorten on repeated selection and resolve inwards on return',()=>{
+  const focus={sheet:true,from:0,to:1 as const,duration:185,start:2,print:'detail' as const}
+  assert.deepEqual(score(focus).map(n=>n.shape),['strike','glint'])
+  assert.deepEqual(score({...focus,print:'index'}).map(n=>n.shape),['slip','lock'])
+  assert.deepEqual(score({...focus,print:'section'}).map(n=>n.shape),['seam'])
+  for(const duration of [0,88,92]){
+    const cue=score({...focus,duration})
+    assert.equal(cue.length,1)
+    assert.equal(cue[0].at,0)
+    assert(cue[0].level<.5)
+  }
+})

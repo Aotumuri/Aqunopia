@@ -177,3 +177,37 @@
   .find input { padding:6px }
   .find span { padding-inline:8px;z-index:1;pointer-events:none }
 }
+
+/* The two writing fronts part from a single line, or return to it. */
+.journal[data-trace] .sections button[aria-pressed=true]::after {
+  background-size:23px 3px,var(--reach,100%) 1px;
+}
+.journal .caption { position:relative }
+.journal .slit {
+  pointer-events:none;
+  position:absolute;
+  inset:5px;
+  overflow:hidden;
+  --shine:linear-gradient(90deg,#4cd6ff00,#66e6ff 21%,#e1ffff 50%,#66e6ff 79%,#4cd6ff00);
+  --pearl:radial-gradient(ellipse closest-side,white,#91faffac 28%,#2ac6ff00);
+  background:var(--pearl) 50% calc(50% - var(--spread))/56px 14px no-repeat,
+    var(--pearl) 50% calc(50% + var(--spread))/56px 14px no-repeat,
+    var(--shine) 50% calc(50% - var(--spread))/var(--length) 1px no-repeat,
+    var(--shine) 50% calc(50% + var(--spread))/var(--length) 1px no-repeat;
+}
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  .journal .slit { display:none }
+}
+
+/* Leave the title and dismiss target anchored across filters and prints. */
+#panel[data-panel=book]:has(.logged) { height:min(692px,100dvh) }
+#panel:has(.logged) #content { flex:auto }
+.logged:has(.sections) {
+  min-height:100%;
+  grid-template-rows:auto auto 1fr;
+}
+.logged .gallery { align-content:start }
+.logged .gallery:has(>:only-child) { align-content:center }
+@media (max-width:540px) {
+  #panel[data-panel=book]:has(.logged) { height:min(734px,100dvh) }
+}

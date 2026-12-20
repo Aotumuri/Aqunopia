@@ -2,21 +2,22 @@ import type { Entry } from '../state/session.ts'
 import type { Host } from './actions.ts'
 import { at, button, download, el, field, row } from './dom.ts'
 import { nameOf } from './names.ts'
-import { imprint, photograph } from './sighting.ts'
+import { imprint, type Print } from './sighting.ts'
 import { copyPoint } from './worlds.ts'
 
-function original(host:Host,e:Entry,root:HTMLElement,bar:HTMLElement) {
-  const {frame,image}=photograph(host,e,true)
+function original(host:Host,e:Entry,root:HTMLElement,bar:HTMLElement,print:Print) {
+  const {frame,image}=print(e,true)
   root.append(frame)
   const link=el('a','save-photo',host.tr('download'))
   link.hidden=true
-  image.onload=()=>{
+  const attach=()=>{
     const type=image.src.slice('data:image/'.length,image.src.indexOf(';'))
     link.download='Aqunopia-'+e.id.slice(0,8)+'.'+(type==='jpeg'?'jpg':type)
     link.href=image.src
     link.hidden=false
   }
-  image.onerror=()=>{ if(image.isConnected) host.tell('error') }
+  if(image.complete && image.naturalWidth) attach()
+  else image.onload=attach
   bar.append(link)
 }
 
@@ -47,13 +48,13 @@ async function exportNote(host:Host,e:Entry) {
   } catch { host.tell('error') }
 }
 
-export function editor(host:Host,root:HTMLElement,e:Entry,leave:()=>void) {
+export function editor(host:Host,root:HTMLElement,e:Entry,print:Print,leave:()=>void) {
   const {dive,tr,options}=host
   const back=button(tr('back'),leave,'back','plain')
   const bar=row(back)
   bar.classList.add('negativeTop')
   root.replaceChildren(bar)
-  if(e.photo) original(host,e,root,bar)
+  if(e.photo) original(host,e,root,bar,print)
   const head=row(el('h2','long',nameOf(e.subject,options)),imprint(host,e))
   head.classList.add('caption')
   const name=el('input')
