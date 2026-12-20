@@ -97,7 +97,10 @@ export class App implements Host {
   }
 
   private resume() {
-    if(!this.active || this.frame) return
+    if(!this.active || this.frame) {
+      if(this.dialog.open && !document.hidden) void this.sound()
+      return
+    }
     this.last=0
     this.frame=requestAnimationFrame(this.tick)
     void this.sound()
@@ -107,7 +110,8 @@ export class App implements Host {
 
   private async sound(silent=false,seq?:Exposure|null) {
     const quiet=silent || document.hidden || this.blocked || this.switching
-    try { await this.audio?.listen(this.options,this.active,quiet,seq) }
+    const mode=quiet?'silent':this.active?'explore':this.dialog.open && !this.paused?'read':'pause'
+    try { await this.audio?.listen(this.options,mode,seq) }
     catch {
       this.options.sound=false
       this.hud.build()
@@ -133,7 +137,7 @@ export class App implements Host {
       this.tell('reached')
     }
     this.draw()
-    if(ms>=this.nextSound && this.audio && this.options.sound) {
+    if(ms>=this.nextSound && this.audio && this.options.sound && this.options.volume>0) {
       this.audio.update({p:d.position,yaw:d.world.pose.yaw,time:d.world.time,water:d.water,
         velocity:d.motion.speed,animals:d.life.animals,sounds:d.layer?.sounds()??[]},this.options)
       this.nextSound=ms+95

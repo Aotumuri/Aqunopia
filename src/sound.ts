@@ -8,6 +8,15 @@ import { encounter } from './life/encounters.ts'
 import type { Options } from './state/session.ts'
 import { sky, type Habitat } from './world/ocean.ts'
 
+export type AudioMode='explore'|'read'|'pause'|'silent'
+
+export function balance(o:Options,mode:AudioMode) {
+  const volume=o.sound && mode!=='silent'?o.volume:0
+  const world=mode==='explore'?volume:0
+  const sea=o.water?(mode==='read'?volume*.32:world):0
+  return {sea,world,cues:o.cues?volume:0,awake:sea>0 || world>0}
+}
+
 interface Tone {
   oscillator: OscillatorNode
   level: GainNode
@@ -75,13 +84,16 @@ export class Soundscape {
   private projector:Projector
   private awake?:boolean
   private ambient=false
+  private pressure=.48
 
   // Construct only in direct response to a sound control.
   constructor() {
     const ctx = this.ctx = new AudioContext()
     this.projector=new Projector(ctx,()=>{ if(!this.ambient) void this.active(false) })
-    this.master = level(ctx,ctx.destination)
-    this.water = level(ctx,this.master)
+    const ocean=ctx.createGain()
+    ocean.connect(ctx.destination)
+    this.master = level(ctx,ocean)
+    this.water = level(ctx,ocean)
     this.filter = turbulence(ctx,this.water)
     this.music = Array.from({length:5},()=>voice(ctx,this.master,'sine'))
     this.voices = Array.from({length:3},()=>voice(ctx,this.master,'sine'))
@@ -92,24 +104,32 @@ export class Soundscape {
     if(this.awake===allowed) return
     this.awake=allowed
     if(allowed) await this.ctx.resume()
-    else await this.ctx.suspend()
+    else {
+      const now=this.ctx.currentTime
+      for(const {gain} of [this.master,this.water]) {
+        gain.cancelScheduledValues(now)
+        gain.setValueAtTime(0,now)
+      }
+      await this.ctx.suspend()
+    }
   }
 
-  // Pausing the sea also stops the ambient mix. Short instrument gestures
-  // may finish during a dialog, then the shared context goes back to sleep.
-  async listen(options:Options,exploring:boolean,silent:boolean,seq?:Exposure|null) {
+  // Keep the nearby water moving quietly under a reading. Do not leave a
+  // frozen animal call, music chord or machine tone playing during a dialog.
+  async listen(options:Options,mode:AudioMode,seq?:Exposure|null) {
     const {projector,ctx}=this
-    const consent=options.sound && !silent && options.volume>0
-    const effects=consent && options.cues
-    projector.level(effects?options.volume:0)
-    if(effects && seq) projector.play(seq)
+    const mix=balance(options,mode)
+    projector.level(mix.cues)
+    if(mix.cues && seq) projector.play(seq)
     if(seq===null) projector.cancel()
-    if(this.ambient && (!exploring || !consent)) {
-      this.master.gain.cancelScheduledValues(ctx.currentTime)
-      this.master.gain.setValueAtTime(0,ctx.currentTime)
+    this.ambient=mix.awake
+    const audible=this.ambient || projector.playing
+    const now=ctx.currentTime
+    if(audible) {
+      this.master.gain.setTargetAtTime(mix.world,now,.046)
+      this.water.gain.setTargetAtTime(this.pressure*mix.sea,now,.063)
     }
-    this.ambient=consent && exploring
-    await this.active(this.ambient || projector.playing)
+    await this.active(audible)
   }
 
   update(f: Frame, options: Options) {
@@ -117,9 +137,9 @@ export class Soundscape {
     const {time,p,water} = f
     const now = ctx.currentTime
     const set = (param: AudioParam, value: number, ramp = .18) => param.setTargetAtTime(value,now,ramp)
-    set(this.master.gain,this.ambient ? options.volume : 0,.08)
     const depth = -p.y, shallow = Math.exp(-depth*.018)
-    set(this.water.gain,options.water?.48+.23*water.silt+f.velocity*.024:0)
+    this.pressure=.48+.23*water.silt+f.velocity*.024
+    set(this.water.gain,options.water?this.pressure*options.volume:0)
     set(this.filter.frequency,125+shallow*420+water.heat*287+f.velocity*42+39*Math.cos(time*.19))
     const side = look(f.yaw+Math.PI/2)
     const balance = (q:Vec) => clamp(dot(sub(q,p),side)/14,-.89,.89)
