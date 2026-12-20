@@ -112,7 +112,7 @@ export function journal(host: Host, current?: Entry) {
     root.append(head,info,controls,field(tr('name'),name),field(tr('memo'),memo),
       row(button(tr('save'),async()=>{update();if(await host.save()) host.tell('saved')},'pencil','primary'),
         exportNote,remove))
-    at('#panel').scrollTop=0
+    at('#content').scrollTop=0
     // Focus the first action above the image. Moving directly to the
     // alias field scrolls the photograph away and raises a touch keyboard.
     if(root.isConnected) (e.photo?back:name).focus()

@@ -9,6 +9,7 @@ import type { Host } from './actions.ts'
 class Sheet {
   private panel=at<HTMLDialogElement>('#panel')
   private body=at('#content')
+  private hud=at('#hud')
   private top=at('#panel header')
   private pane=el('canvas','plate')
   private track=el('div','sheet-depth')
@@ -35,7 +36,15 @@ class Sheet {
     }
     const observer=new ResizeObserver(resize)
     for(const item of [this.panel,this.body,this.top]) observer.observe(item)
-    this.panel.addEventListener('scroll',()=>{ if(this.seq.to && !this.frame) this.reading() },{passive:true})
+    // A growing list changes scrollHeight without resizing its viewport.
+    const contents=new ResizeObserver(()=>{ if(this.panel.open && !this.frame) this.reading() })
+    const watch=()=>{
+      contents.disconnect()
+      if(this.body.firstElementChild) contents.observe(this.body.firstElementChild)
+    }
+    watch()
+    new MutationObserver(watch).observe(this.body,{childList:true})
+    this.body.addEventListener('scroll',()=>{ if(this.seq.to && !this.frame) this.reading() },{passive:true})
     window.addEventListener('resize',resize)
     const settle=()=>{
       if(this.frame) {
@@ -43,9 +52,29 @@ class Sheet {
         this.finish()
       }
     }
-    this.panel.addEventListener('keydown',e=>{if(e.key!=='Escape') settle()},true)
+    this.panel.addEventListener('keydown',e=>{
+      if(e.key!=='Escape') settle()
+      if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return
+      if(e.target!==this.panel && !this.top.contains(e.target as Node)) return
+      const b=this.body, step=b.clientHeight*.85
+      switch(e.key) {
+        case 'Home': b.scrollTop=0; break
+        case 'End': b.scrollTop=b.scrollHeight; break
+        case 'PageUp': b.scrollTop-=step; break
+        case 'PageDown': b.scrollTop+=step; break
+        case 'ArrowUp': b.scrollTop-=38; break
+        case 'ArrowDown': b.scrollTop+=38; break
+        default: return
+      }
+      e.preventDefault()
+    },true)
     this.panel.addEventListener('pointerdown',settle,true)
     this.panel.addEventListener('wheel',settle,{passive:true})
+    this.top.addEventListener('wheel',e=>{
+      if(e.ctrlKey || e.metaKey || !e.deltaY) return
+      const unit=e.deltaMode===2?this.body.clientHeight:e.deltaMode===1?18:1
+      this.body.scrollTop+=e.deltaY*unit
+    },{passive:true})
     this.motion.addEventListener('change',settle)
     this.contrast.addEventListener('change',settle)
     window.addEventListener('blur',settle)
@@ -69,13 +98,11 @@ class Sheet {
   }
 
   private reading() {
-    const {clientHeight:h,scrollTop:y,scrollHeight:total}=this.panel
+    const {clientHeight:h,scrollTop:y,scrollHeight:total}=this.body
     const {height,head}=this.shape
     const extent=total-h
-    const bottom=h+y-this.body.offsetTop
     this.body.style.maskImage=extent-y>1?
-      'linear-gradient(black '+(bottom-32)+'px,transparent '+(bottom-5)+'px)':''
-    this.panel.classList.toggle('scrolled',y>1)
+      'linear-gradient(black '+(h-32)+'px,transparent '+(h-5)+'px)':''
     const length=height-head-54
     this.track.hidden=extent<2 || length<24
     if(this.track.hidden) return
@@ -87,6 +114,9 @@ class Sheet {
   }
 
   private paint(t:number) {
+    // Retire background readings as light fills the glass. A dim bearing
+    // behind the title would still look like text from the moving page.
+    this.hud.style.opacity=String(1-smooth(.015,.55,t))
     plate(this.pen,this.shape,t,!this.seq.to)
     if(!this.seq.to) return
     this.develop?.(t)
@@ -119,7 +149,6 @@ class Sheet {
       this.measure()
     } else {
       this.track.remove()
-      this.panel.classList.remove('scrolled')
       this.body.style.maskImage=this.top.style.maskImage=''
       this.panel.parentElement!.append(this.pane)
     }
@@ -142,7 +171,10 @@ class Sheet {
     this.frame=0
     this.seq={...this.seq,from:this.seq.to,duration:0}
     if(this.seq.to) this.paint(1)
-    else this.pane.remove()
+    else {
+      this.pane.remove()
+      this.hud.style.opacity=''
+    }
   }
 }
 

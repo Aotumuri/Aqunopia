@@ -13,16 +13,25 @@
   border:none;
   max-height:min(840px,100dvh - var(--top) - var(--bottom));
   height:fit-content;
+  overflow:clip;
+  overscroll-behavior:contain;
+}
+/* Only the reading surface scrolls. Its clip must hold even while the
+   header and the cut glass above it are still being projected. */
+#panel[open] { display:flex;flex-direction:column }
+#content {
+  padding:21px var(--pad) 24px;
+  min-height:0;
+  overflow:auto;
   overscroll-behavior:contain;
   scrollbar-color:#6ba4b9 transparent;
   scrollbar-width:thin;
-  scroll-padding-block:90px 44px;
+  scroll-padding-block:12px 44px;
 }
 #panel::backdrop {
   background:radial-gradient(ellipse closest-side,#0214212b,#01152466);
   overscroll-behavior:contain;
 }
-main:has(#panel[open]) #hud { opacity:.32 }
 #panel[data-panel="map"],#panel[data-panel="book"] { width:min(800px,96dvw) }
 #panel[data-panel="worlds"] { width:min(660px,95dvw) }
 .plate {
@@ -42,16 +51,14 @@ main > .plate { z-index:2 }
   box-shadow:0 0 7px #3decffd9;
 }
 #panel header {
-  position:sticky;
-  z-index:1;
-  top:0;
+  position:relative;
+  flex:none;
   display:flex;
   align-items:center;
   gap:17px;
   padding:15px calc(var(--pad) - 5px) 14px var(--pad);
   background:linear-gradient(to bottom,#07374a25,transparent);
 }
-#panel.scrolled header { background:linear-gradient(to bottom,#07374a,#04283cfb) }
 #panel header::after {
   position:absolute;
   content:"";
@@ -102,9 +109,8 @@ main > .plate { z-index:2 }
   content:"";height:1px;flex:1;
   background:linear-gradient(90deg,var(--line),transparent);
 }
-#content { padding:21px var(--pad) 24px }
 #notice:not(:empty) {
-  position:sticky;bottom:0;
+  flex:none;
   background:linear-gradient(90deg,#0b4659,#032336);
   color:white;
   padding:14px var(--pad);
@@ -121,7 +127,7 @@ main > .plate { z-index:2 }
 @media (forced-colors:active) {
   .plate,.sheet-depth { display:none }
   #panel svg,#panel #dismiss svg { stroke:ButtonText;filter:none }
-  #panel,#panel header,#panel.scrolled header,#notice:not(:empty) { color:CanvasText;background:Canvas;text-shadow:none }
+  #panel,#panel header,#notice:not(:empty) { color:CanvasText;background:Canvas;text-shadow:none }
   #panel { border:2px solid CanvasText }
   #panel header { border-bottom:1px solid CanvasText }
 }

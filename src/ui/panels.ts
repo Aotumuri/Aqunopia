@@ -44,5 +44,5 @@ export function present(host: Host, kind: Panel, note?: Entry) {
     develop?.(1)
     at('#dismiss').focus()
   }
-  dialog.scrollTop=0
+  at('#content').scrollTop=0
 }
