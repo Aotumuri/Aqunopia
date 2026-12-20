@@ -996,3 +996,31 @@ compare the evolution of surface foam with air below the interface.
 Treat all text, photographs and data as rights reserved. No media,
 measurements, code or source files are reproduced or redistributed.
 The wave and light algorithms are original.
+
+## Instrument studies · 2026-12-20
+
+For hierarchy, restraint and the relation between a direction scale and a
+numeric bearing, we consulted Territory Studio's work on
+[The Martian](https://territorystudio.com/project/the-martian/) and
+[Blade Runner 2049](https://territorystudio.com/project/blade-runner-2049/),
+and the [Suunto Ocean compass guide](https://www.suunto.com/en-us/Support/Product-support/suunto_ocean/suunto_ocean/scuba-diving/diving-with-suunto-ocean/).
+All rights reserved by the respective owners. Observation only. No frames,
+layouts, text, icons, logos, fonts or audio copied or redistributed.
+
+[HolographicMaterial](https://github.com/ektogamat/threejs-holographic-material/blob/19c3889a222c29784177a99852208520258e8bb3/src/HolographicMaterial.js)
+by Anderson Mancini dos Santos, 2023, was selected for an offline rendering
+comparison. Its [MIT license](https://github.com/ektogamat/threejs-holographic-material/blob/19c3889a222c29784177a99852208520258e8bb3/LICENSE)
+permits commercial use, modification, source redistribution and web delivery
+with the copyright and permission notices retained. The test extracts the two
+GLSL stages for a Three.js material, with blinking disabled, on original
+geometry. The test retains the full notice. No component, React dependency,
+shader from this source, example model or demo media ships in the ocean.
+
+Technical comparisons only, no code or assets incorporated from the following
+sources. Three.js [CSS3DRenderer](https://threejs.org/docs/pages/CSS3DRenderer.html)
+has the Three.js terms above. The [uikit license](https://github.com/pmndrs/uikit/blob/main/LICENSE)
+credits Bela Bohlender (2024) and Coconut Capital (2023). The
+[three-mesh-ui license](https://github.com/felixmariotto/three-mesh-ui/blob/master/LICENSE)
+credits felixmariotto (2020). The latter two permit commercial use, changes
+and redistribution in source and web builds under MIT terms with their
+respective copyright and permission notices retained.
