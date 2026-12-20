@@ -207,7 +207,8 @@ export class App implements Host {
   action=(key: Action)=>{
     if(this.blocked || this.switching) return
     const d=this.dive, pose=d.world.pose
-    if(!['lamp','mute','pause','fullscreen'].includes(key)) this.hud.ring.close()
+    if(key==='hide') this.hud.ring.clear()
+    else if(!['lamp','mute','pause','fullscreen'].includes(key)) this.hud.ring.close()
     switch(key) {
       case 'auto':
         if(d.pilot.mode) { d.pilot.start(null,d.world); break }

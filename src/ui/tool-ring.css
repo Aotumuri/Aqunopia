@@ -5,6 +5,10 @@
   inset:0;
   display:grid;
   place-items:center;
+}
+#instruments::before {
+  content:"";position:absolute;inset:0;
+  opacity:var(--charge,1);
   background:radial-gradient(ellipse calc(var(--span) * .74) calc(var(--tall) * .74) at 50% 50% var(--blend),
     #022034ac 7%,#00314a75 39%,#011b2fac 58%,#001729bd 66%,#061c3052 79%,transparent 94%);
 }
@@ -13,30 +17,15 @@
   width:var(--span);
   height:var(--tall);
   isolation:isolate;
-  --hair:#7bd4ec61;
-  --glass:#7ef8fc24;
 }
-.orbit::before,.orbit::after,.orbit nav::before,.orbit nav::after {
-  content:"";position:absolute;inset:0;border-radius:50%;
-  border:1px solid var(--hair);
-  box-shadow:0 0 13px var(--glass),inset 0 0 12px var(--glass);
+#projection {
+  position:absolute;left:-40px;top:-40px;
+  width:calc(100% + 80px);height:calc(100% + 80px);
 }
-.orbit::before {
-  inset:1.5% 1% 0;
-  border-color:var(--beam) var(--hair);
-  background:radial-gradient(closest-side var(--blend),transparent 65%,#71fbff12 68%,transparent 73%,#6cdfff0c 94%,#6cdfff30);
-  --breaks:conic-gradient(from 3deg,#000 17%,transparent 19%,#000 22% 47%,transparent 49%,#000 51% 76%,transparent 79%,#000 82% 97%,transparent 99%);
-  -webkit-mask-image:var(--breaks);
-  mask-image:var(--breaks);
-}
-.orbit::after { inset:15% 14% 12%;border-width:1px 2px;border-color:var(--hair) #80dcecc2 }
 .orbit nav { position:absolute;inset:0 }
-.orbit #dock::before { inset:13% 13% 12%;border-top-color:var(--beam);clip-path:inset(0 2% 64%) }
-.orbit #dock::after { inset:17% 16% 15%;border-style:dotted;clip-path:inset(0 9% 58%) }
-.orbit #utilities::before { inset:6% 2% -1%;clip-path:inset(77% 0 0);border-bottom-color:var(--fine) }
-.orbit #utilities::after { inset:28% 28% 25%;border-color:var(--hair);clip-path:inset(0 0 31%) }
+#instruments[inert] button { pointer-events:none }
 #horizon {
-  position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
   width:31%;aspect-ratio:1;filter:drop-shadow(0 0 6px var(--halo));
 }
 #selection {
@@ -57,32 +46,28 @@
   letter-spacing:.045em;
   white-space:nowrap;
 }
-.orbit button::before,.orbit button::after {
-  content:"";position:absolute;pointer-events:none;
-}
+.orbit button svg { width:29px;height:29px;stroke-width:1.38;filter:drop-shadow(0 0 5px var(--halo)) }
 .orbit button::before {
+  content:"";position:absolute;pointer-events:none;
   inset:-9px -25px;z-index:-1;
+  opacity:var(--charge,1);
   background:radial-gradient(ellipse closest-side var(--blend),#04273a87 10%,#05253749 46%,transparent);
 }
-.orbit button::after {
-  top:calc(50% + var(--dot) * cos(var(--az)));
-  left:calc(50% - var(--dot) * sin(var(--az)));
-  width:5px;height:5px;
-  background:currentColor;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 7px var(--beam);
-}
-.orbit button svg { width:29px;height:29px;stroke-width:1.38;filter:drop-shadow(0 0 5px var(--halo)) }
 #hud .orbit button[aria-pressed=true] { background:transparent }
-.orbit button[aria-pressed=true]::after { width:8px;height:8px;outline:1px solid;outline-offset:3px }
+.orbit button[aria-pressed=true]::after {
+  content:"";position:absolute;top:calc(100% + 3px);width:18px;height:2px;
+  background:var(--course);box-shadow:0 0 5px var(--course);opacity:var(--charge,1)
+}
 .orbit button:is(:hover,:focus-visible)::before {
   background:radial-gradient(ellipse closest-side var(--blend),#084454 5%,#076776bb 41%,transparent);
 }
-#dock { --x:47%;--y:49%;--dot:calc(var(--span) * .111) }
+#dock { --x:47%;--y:49% }
 #dock button:nth-child(1) { --az:-80deg }
 #dock button:nth-child(2) { --az:-40deg }
 #dock button:nth-child(3) { --az:0deg }
 #dock button:nth-child(4) { --az:40deg }
 #dock button:nth-child(5) { --az:80deg }
-#utilities { --x:46%;--y:45%;--dot:calc(var(--span) * .087) }
+#utilities { --x:46%;--y:45% }
 #utilities button { padding:7px;min-width:44px;min-height:44px }
 #utilities button svg { width:22px;height:22px }
 #utilities button:nth-child(1) { --az:-110deg }
@@ -97,10 +82,6 @@
 #utilities button:nth-child(3) { --slot:2 }
 #utilities button:nth-child(4) { --slot:3 }
 #utilities button:nth-child(5) { --slot:4 }
-@media (prefers-reduced-motion:no-preference) {
-  #instruments:not([hidden]) .orbit { animation:unfold .22s cubic-bezier(.18,.76,.32,1) }
-  @keyframes unfold { from { opacity:0;transform:scale(.93) translateY(7px) } }
-}
 @media (max-height:738px) {
   #hud:has(#instruments:not([hidden])) .bearing { visibility:hidden }
 }
@@ -115,16 +96,15 @@
 @media (max-width:600px) {
   #instruments { --tall:calc(var(--span) * 1.02) }
   .orbit { margin-bottom:35px }
-  #instruments { background-position:0 -17px }
-  #dock { --x:46%;--y:51%;--dot:calc(var(--span) * .129) }
-  #utilities { --x:47%;--y:48%;--dot:calc(var(--span) * .11) }
+  #instruments::before { background-position:0 -17px }
+  #dock { --x:46%;--y:51% }
+  #utilities { --x:47%;--y:48% }
   #selection { letter-spacing:.02em;font-size:.8rem }
   #horizon { width:36% }
   .orbit button { font-size:.82rem;letter-spacing:0 }
-  .orbit #dock::after { visibility:hidden }
 }
 @media (max-width:389px),(max-height:480px) {
-  .orbit button::after { display:none }
+  .orbit button[aria-pressed=true]::after { width:12px;top:98% }
   #selection { font-size:.76rem }
   #dock button:nth-child(1) { --az:-78deg }
   #dock button:nth-child(2) { --az:-41deg }
@@ -138,6 +118,7 @@
   .orbit { margin:0 }
 }
 @media (forced-colors:active) {
-  .orbit { background:Canvas }
+  .orbit { background:Canvas;border-radius:50% }
+  #projection { visibility:hidden }
   #selection { color:CanvasText }
 }

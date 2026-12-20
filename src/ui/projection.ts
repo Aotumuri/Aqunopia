@@ -1,0 +1,147 @@
+import { smooth } from '../core/math.ts'
+import { at } from './dom.ts'
+import { arrival, exposure, exposureAt, phase, type Exposure } from './sequence.ts'
+import { trace, type Surface } from './trace.ts'
+
+const end:Exposure={from:0,to:0,start:-Infinity,duration:0}
+
+function contacts(panel:HTMLElement,body:DOMRectReadOnly) {
+  const buttons=Array.from(panel.querySelectorAll('button'))
+  const cx=body.left+body.width/2,cy=body.top+body.height/2
+  return buttons.map(button=>{
+    const box=button.getBoundingClientRect()
+    const dx=box.left+box.width/2-cx,dy=box.top+box.height/2-cy
+    const angle=Math.atan2(dy*body.width,dx*body.height)
+    const label=button.querySelector('span')
+    const path=button.querySelector('path')!
+    return {
+      button,path,label,angle,distance:Math.hypot(dx,dy),
+      active:button.getAttribute('aria-pressed')==='true',
+      radius:Math.min(box.width,box.height)*.52,
+      start:arrival(angle),
+    }
+  })
+}
+
+// Reveal the strokes and the reading itself. Never mask the interactive area
+// or clip its focus ring. Clear the temporary styles once the reading is set.
+function reveal(node:ReturnType<typeof contacts>[number],t:number) {
+  const line=phase(t,node.start,node.start+.26)
+  const style=node.path.style
+  if(line===1) {
+    style.strokeDasharray=''
+    style.strokeDashoffset=''
+    style.opacity=''
+  } else {
+    style.strokeDasharray='1 1'
+    style.strokeDashoffset=String(1-line)
+    style.opacity=String(Math.min(1,line*9))
+  }
+  if(node.label) {
+    const text=smooth(node.start+.069,node.start+.35,t)
+    node.label.style.clipPath=text===1?'':'inset(0 '+(100-text*100)+'% 0 0)'
+  }
+}
+
+export class Projection {
+  private panel=at('#instruments')
+  private orbit=at('.orbit')
+  private horizon=at('#horizon')
+  private readout=at('#selection')
+  private field=at<HTMLCanvasElement>('#projection')
+  private pen=this.field.getContext('2d')!
+  private visible=window.matchMedia('(prefers-reduced-motion: no-preference)')
+  private forced=window.matchMedia('(forced-colors: active)')
+  private nodes:ReturnType<typeof contacts>=[]
+  private surface:Surface={width:0,height:0,contacts:[]}
+  private hovered:Element|null=null
+  private frame=0
+  private seq=end
+  private progress=0
+
+  constructor() {
+    const rebuild=()=>{
+      if(!this.panel.hidden) {
+        this.measure()
+        this.paint(this.progress)
+      }
+    }
+    new ResizeObserver(rebuild).observe(this.orbit)
+    const observer=new MutationObserver(rebuild)
+    for(const nav of this.panel.querySelectorAll('nav')) {
+      observer.observe(nav,{subtree:true,childList:true,attributeFilter:['aria-pressed']})
+    }
+    const preference=()=>{
+      if(!this.panel.hidden && this.frame) this.finish()
+    }
+    this.visible.addEventListener('change',preference)
+    this.forced.addEventListener('change',preference)
+  }
+  private measure() {
+    const bounds=this.orbit.getBoundingClientRect()
+    const {width,height}=bounds
+    this.nodes=contacts(this.panel,bounds)
+    this.surface={width,height,contacts:this.nodes}
+    const scale=Math.min(window.devicePixelRatio,2)
+    const w=Math.round((width+80)*scale),h=Math.round((height+80)*scale)
+    if(this.field.width!==w || this.field.height!==h) {
+      this.field.width=w
+      this.field.height=h
+      this.pen.setTransform(w/(width+80),0,0,h/(height+80),w/2,h/2)
+    }
+    for(const {path} of this.nodes) path.setAttribute('pathLength','1')
+  }
+  get open() { return this.seq.to===1 }
+  point(target:Element|null) {
+    if(this.hovered===target) return
+    this.hovered=target
+    if(!this.panel.hidden && !this.frame) this.paint(this.progress)
+  }
+  private paint(t:number) {
+    this.progress=t
+    trace(this.pen,this.surface,t,this.nodes.findIndex(n=>n.button===this.hovered))
+    const wipe=50*(1-smooth(.01,.46,t))
+    this.horizon.style.clipPath=wipe?'ellipse(50% '+(50-wipe)+'% at 50% 50%)':''
+    this.panel.style.setProperty('--charge',String(smooth(0,.5,t)))
+    this.readout.style.clipPath=t<.72?'inset(0 '+(50*(1-smooth(.38,.72,t)))+'%)':''
+    for(const node of this.nodes) reveal(node,t)
+  }
+  private step=(now:number)=>{
+    this.frame=0
+    const t=exposureAt(this.seq,now)
+    if(t===this.seq.to) this.finish()
+    else {
+      this.paint(t)
+      this.frame=requestAnimationFrame(this.step)
+    }
+  }
+  change(on:boolean) {
+    if(this.open===on) return
+    if(on && this.panel.hidden) {
+      this.panel.hidden=false
+      this.measure()
+    }
+    this.panel.inert=!on
+    const now=performance.now()
+    this.seq=exposure(this.seq,now,on,!this.visible.matches || this.forced.matches)
+    cancelAnimationFrame(this.frame)
+    this.step(now)
+  }
+  private finish() {
+    cancelAnimationFrame(this.frame)
+    this.frame=0
+    this.seq={...this.seq,from:this.seq.to,duration:0}
+    if(this.open) this.paint(1)
+    else {
+      this.panel.hidden=true
+      this.hovered=null
+      this.nodes=[]
+      this.surface.contacts=[]
+      this.progress=0
+    }
+  }
+  clear() {
+    this.seq=end
+    this.finish()
+  }
+}

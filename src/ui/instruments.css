@@ -276,5 +276,7 @@
   #hud button { border:1px solid ButtonText }
   #hud button[aria-pressed=true] { border:3px double Highlight }
   #hud button:focus-visible { outline-color:Highlight }
-  #hud canvas { background:#001829 }
+  #hud canvas:not(#projection) { forced-color-adjust:none;background:#001829 }
+  #hud #openTools { background:Canvas }
+  #hud #horizon { border-radius:50% }
 }
