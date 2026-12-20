@@ -139,6 +139,9 @@ export function fronds(r:Renderer,a:Plant,fade:number,growth:number,sparse=false
   // Start a little before a blade or root needs its next tier, so the
   // incoming mesh can resolve while both levels share the same pose.
   const image=projection*radius/Math.sqrt(Math.max(.01,dist2(r.eye,foot)))
+  // The motionless holdfast has different shaders to its moving crown.
+  // Prepare them within half a viewing distance of the first level.
+  if(image>12 && !r.assets.pending) r.assets.anticipate?.(60)
   if(image>18 && r.visible(foot,radius)) {
     const lod=image>161?0:image>54?1:2
     r.assets.plant(60+Math.max(limit,lod),sub(foot,r.eye),a.yaw,radius,[a.tone,.95,1.04],false,a)

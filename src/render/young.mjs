@@ -9,6 +9,10 @@ const root=[['m06',.393,.128,.111,.024],['m07',.437,.301,.162,.055],['m08',.748,
 const beds=[['m06',.458,.194,.166,.043],['m07',.361,.283,.164,.028]]
 const solitary=[['m61',.393,.128,.111,.024],['m62',.325,.411,.324,.047]]
 
+function surfaces(base) {
+  return base===60?root:base===300?solitary:beds
+}
+
 function unpack(source,count,type,dim,stride=dim,index=false) {
   const output=new type(count*stride)
   MeshoptDecoder.decodeGltfBuffer(new Uint8Array(output.buffer),count,stride*type.BYTES_PER_ELEMENT,
@@ -35,7 +39,7 @@ function surface([n,m,triangles,position,normal,color,uv,...joints],slot) {
 // The packet may still be out of range, so leave both streams empty.
 export function frondSample(base) {
   const sample=new T.Group()
-  for(const slot of (base===300?solitary:beds)) {
+  for(const slot of surfaces(base)) {
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.BufferAttribute(new Int16Array(),3,true))
     geo.setAttribute('color',new T.BufferAttribute(new Uint8Array(),4,true))
@@ -52,7 +56,7 @@ function surfaceMaterial([name,roughness,r,g,b]) {
 }
 
 export function young(base,parts) {
-  const palette=base===60?root:base===300?solitary:beds
+  const palette=surfaces(base)
   const group=new T.Group()
   if(base===60) group.scale.setScalar(.5)
   for(const [i,shape] of parts.entries()) group.add(surface(shape,palette[i]))

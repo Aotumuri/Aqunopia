@@ -48,13 +48,14 @@ test('the productive plume retains an interior and a gradual horizontal transiti
 
 test('the holdfast starts each resident blend early and keeps a slot separate from the shoots',()=>{
   const a=giant.find(a=>a.size>12 && a.model==='canopy')!
-  for(const [pixels,expected] of [[17.99,0],[18.01,62],[53.99,62],[54.01,61],[160.99,61],[161.01,60]]) {
+  for(const [pixels,expected] of [[11.99,0],[12.01,0],[17.99,0],[18.01,62],[53.99,62],[54.01,61],[160.99,61],[161.01,60]]) {
     let anchor=0
+    const prepared:number[]=[]
     const slots=new Set<number>()
     const r={
       sy:.63,canvas:{height:720},visible:()=>true,
       eye:vec(a.p.x+anchorSize(a)*720/(2*.63*pixels),a.p.y+.31,a.p.z),
-      assets:{plant(id,p,yaw,size,tint,flex,host,branch=0){
+      assets:{anticipate:id=>prepared.push(id),plant(id,p,yaw,size,tint,flex,host,branch=0){
         assert.equal(host,a)
         assert(!slots.has(branch))
         slots.add(branch)
@@ -65,8 +66,25 @@ test('the holdfast starts each resident blend early and keeps a slot separate fr
     }
     assert(fronds(r,a,1,1))
     assert.equal(anchor,expected)
+    assert.deepEqual(prepared,pixels>12?[60]:[])
     assert(slots.size>1)
   }
+})
+
+test('an in-flight load keeps priority over a holdfast preview',()=>{
+  const a=giant.find(a=>a.model==='kelp')!
+  const prepared:number[]=[]
+  const assets={pending:1,plant:()=>true,anticipate:(id:number)=>prepared.push(id)}
+  const r={sy:.63,canvas:{height:720},eye:vec(a.p.x,a.p.y+1,a.p.z),assets,visible:()=>true}
+  assert(fronds(r,a,1,1))
+  assert(!prepared.length)
+  assets.pending=0
+  r.visible=()=>false
+  assert(fronds(r,a,1,1))
+  assert(!prepared.length)
+  r.visible=()=>true
+  assert(fronds(r,a,1,1))
+  assert.deepEqual(prepared,[60])
 })
 
 test('the canopy remains detailed when the holdfast is far beneath the eye',()=>{

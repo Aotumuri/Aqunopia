@@ -175,10 +175,14 @@ export class Library {
 
   // Compile only the local outline's material variants between loads.
   // No network request, placement, vertex upload or tier registration.
-  async anticipate(base) {
+  anticipate(base) {
     const seen=this.anticipated
     if(!this.prepare || seen.has(base)) return
     seen.add(base)
+    return this.prepareOutline(base,seen)
+  }
+
+  async prepareOutline(base,seen) {
     this.pending++
     let assets,group
     try {
@@ -186,7 +190,7 @@ export class Library {
       await Promise.resolve()
       if(seen!==this.anticipated || this.records.has(base+3)) return
       assets=inventory(frondSample(base),this.uniforms,true,null,true)
-      group=new Colonies(assets.root,()=>{},this.uniforms,true,false,base)
+      group=new Colonies(assets.root,()=>{},base===60?null:this.uniforms,true,false,base)
       await this.prepare(assets.root,group)
     } catch {
       if(seen===this.anticipated) this.failures++

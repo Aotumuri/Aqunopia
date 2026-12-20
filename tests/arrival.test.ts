@@ -439,7 +439,7 @@ test('small distant colonies do not request either finer tier',()=>{
   }
 })
 
-test('turning toward idle fronds links only the two local skins and never requests the packet',async()=>{
+test('idle fronds match the moving crowns and the fixed roots without requesting the packet',async()=>{
   const lib=new Library({})
   const preflight=[]
   await lib.anticipate(300)
@@ -448,6 +448,8 @@ test('turning toward idle fronds links only the two local skins and never reques
     assert.equal(group.capacity,0)
     assert.equal(group.count,0)
     const sample=group.sample()
+    const fixed=sample.children.some(mesh=>mesh.material.name==='m08')
+    assert.equal(group.depth.size,fixed?0:sample.children.length)
     preflight.push(sample.children.map(mesh=>{
       const {color,position}=mesh.geometry.attributes
       assert(mesh.isInstancedMesh && mesh.instanceColor)
@@ -464,9 +466,29 @@ test('turning toward idle fronds links only the two local skins and never reques
   assert.equal(preflight.length,0)
   await Promise.all([lib.anticipate(300),lib.anticipate(70),lib.anticipate(300)])
   assert.deepEqual(preflight,[['m61','m62'],['m06','m07']])
+  await Promise.all([lib.anticipate(60),lib.anticipate(60)])
+  assert.deepEqual(preflight[2],['m06','m07','m08'])
+  assert.equal(preflight.length,3)
   assert.equal(lib.records.size,0)
   assert.equal(lib.meshBytes+lib.textureBytes,0)
   assert.equal(lib.pending+lib.requests+lib.failures,0)
+})
+
+test('the local holdfast wins if submitted before preparation starts',async()=>{
+  const lib=new Library({})
+  let linked=0
+  lib.prepare=async()=>{ linked++ }
+  const pending=lib.anticipate(60)
+  assert.equal(lib.pending,1)
+  assert.equal(lib.anticipate(60),undefined)
+  lib.local(63,new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial()))
+  await pending
+  assert.equal(linked+lib.failures+lib.pending+lib.requests,0)
+  assert(lib.records.has(63))
+  lib.reset()
+  assert.equal(lib.meshBytes+lib.textureBytes,0)
+  await lib.anticipate(60)
+  assert.equal(linked,1)
 })
 
 test('a turn retains linked meshes for five seconds with bounded lifetime on fast and frozen clocks',()=>{

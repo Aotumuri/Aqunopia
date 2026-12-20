@@ -36,7 +36,7 @@ export class Stage {
     readonly outlines: { readonly bytes:number, request():Promise<void>|undefined, prepare():Promise<void> }
     readonly volume: { readonly bytes: number, readonly generation: number }
     readonly images: { readonly bytes: number, readonly transferred: number }
-    anticipate(base:70|300):Promise<void>
+    anticipate(base:60|70|300):Promise<void>|undefined
     fronds(stage:Stage): Array<{offset:Vec,family:60|70|300}>
     shelf(cold:number,depth:number,clearance:number,detail:boolean):void
     readonly shore: { readonly bytes: number, readonly transferred: number }
