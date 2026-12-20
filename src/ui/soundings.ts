@@ -2,7 +2,7 @@ import { clamp, TAU, type Vec } from '../core/math.ts'
 import type { ChartFrame } from '../explore/projection.ts'
 import type { Reading } from '../state/session.ts'
 import { seabed, solid, type ReturnLayer } from './return-layer.ts'
-import { grid } from './graticule.ts'
+import { grid, directions } from './graticule.ts'
 
 type Pen=CanvasRenderingContext2D
 
@@ -93,6 +93,43 @@ function pin(p:Pen,f:ChartFrame,v:Vec,r:number,colour:string,unit:number) {
   p.stroke()
 }
 
+function focus(p:Pen,f:ChartFrame,v:Vec,unit:number) {
+  if(!f.inside(v.y)) return
+  const [x,y]=f.project(v.x,v.y,v.z),row=f.depthLine(v.y)
+  if(x<0 || y<0 || x>f.width || y>f.height) return
+  const ink='#93ffeb'
+  if(f.t<1 && row>=14*unit && row<=f.height-14*unit) {
+    p.strokeStyle='#98fff2b5'
+    p.lineWidth=unit
+    p.setLineDash([4*unit,5*unit])
+    p.beginPath()
+    p.moveTo(0,row)
+    p.lineTo(x,y)
+    p.stroke()
+    p.setLineDash([])
+    p.fillStyle=ink
+    p.beginPath()
+    p.moveTo(0,row-4*unit)
+    p.lineTo(6*unit,row)
+    p.lineTo(0,row+4*unit)
+    p.fill()
+  }
+  pin(p,f,v,15,ink,unit)
+  p.save()
+  p.translate(x,y)
+  p.scale(unit,unit)
+  p.strokeStyle=ink
+  p.lineWidth=2
+  for(let i=0;i<4;i++) {
+    p.beginPath()
+    p.moveTo(19,0)
+    p.lineTo(23,0)
+    p.stroke()
+    p.rotate(TAU/4)
+  }
+  p.restore()
+}
+
 function cursor(p:Pen,f:ChartFrame,eye:Vec,yaw:number,unit:number) {
   if(!f.inside(eye.y)) return
   const [x,y]=f.project(eye.x,eye.y,eye.z)
@@ -127,9 +164,10 @@ export function soundings(p:Pen,frame:ChartFrame,layer:ReturnLayer,readings:Read
   const unit=frame.width/p.canvas.clientWidth
   const range=grid(p,frame,unit)
   samples(p,frame,layer,readings,unit)
+  directions(p,frame,range.r,unit,[selected,eye,target])
   for(const m of marks) pin(p,frame,m,6.5,'#fbfcff',unit)
   if(target) pin(p,frame,target,11,'#ffcf82',unit)
-  if(selected) pin(p,frame,selected,18,'#70f3e5',unit)
+  if(selected) focus(p,frame,selected,unit)
   cursor(p,frame,eye,yaw,unit)
   return range
 }

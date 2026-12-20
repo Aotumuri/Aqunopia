@@ -133,3 +133,32 @@
   .levelRuler span { gap:3px }
   .levelRuler span::after { width:5px }
 }
+
+.levelRuler .pickedLevel { color:#93ffeb;font-weight:600 }
+.levelRuler .pickedLevel::after { opacity:1;box-shadow:0 0 5px var(--mint) }
+.survey .readout { display:flex;flex-wrap:wrap;align-items:center;gap:.3em 1.25em }
+.readout .chosen:empty { display:none }
+.readout .chosen {
+  display:flex;
+  gap:.76em;
+  align-items:center;
+  color:#93ffeb;
+  overflow-wrap:anywhere;
+}
+.readout .chosen::before {
+  content:"";
+  height:10px;width:10px;
+  flex:none;
+  background:radial-gradient(circle,var(--mint) 18%,transparent 27%);
+  border:1px solid currentColor;
+  border-radius:50%;
+}
+.readout .beyond { color:#ffdda3;text-wrap:balance }
+@media (pointer:coarse) {
+  .survey:not(:has(.chart:focus-visible)) .chartKeys {
+    position:absolute;
+    height:1px;width:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
+}

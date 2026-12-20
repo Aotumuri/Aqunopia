@@ -1,4 +1,4 @@
-import { PI, TAU } from '../core/math.ts'
+import { PI, TAU, type Vec } from '../core/math.ts'
 import { division, type ChartFrame } from '../explore/projection.ts'
 
 type Pen=CanvasRenderingContext2D
@@ -14,9 +14,6 @@ function rose(p:Pen,r:number,{angle,t}:ChartFrame) {
   const detailed=r>106
   const n=detailed?72:36
   p.lineWidth=1
-  p.font='600 12px system-ui'
-  p.textBaseline='middle'
-  p.textAlign='center'
   for(let i=0;i<n;i++) {
     const a=angle+i*TAU/n,u=Math.sin(a),v=-Math.cos(a)*t
     const cardinal=i%(n/4)===0
@@ -27,13 +24,9 @@ function rose(p:Pen,r:number,{angle,t}:ChartFrame) {
     p.lineTo((r+1)*u,(r+1)*v)
     p.stroke()
     if(!cardinal) continue
-    const lead=15/Math.hypot(u,v)
-    if(t*r<34 && i) continue
-    const x=(r+lead)*u,y=(r+lead)*v
-    p.fillStyle=i?'#b2dce5':'#efffff'
-    p.fillText('NESW'[4*i/n],x,y)
     if(!i) {
       p.save()
+      p.fillStyle='#efffff'
       p.translate(r*u,r*v)
       p.rotate(Math.atan2(u,-v))
       p.beginPath()
@@ -45,6 +38,41 @@ function rose(p:Pen,r:number,{angle,t}:ChartFrame) {
       p.restore()
     }
   }
+}
+
+// Set letters above the returns. Keep each on its true ray but outside
+// the selection, bearing and active position symbols.
+export function directions(p:Pen,f:ChartFrame,r:number,unit:number,points:(Vec|null|undefined)[]) {
+  const w=f.width/(2*unit),h=f.height/(2*unit)
+  const symbols=points.flatMap(v=>{
+    if(!v || !f.inside(v.y)) return []
+    const [x,y]=f.project(v.x,v.y,v.z)
+    return [{x:x/unit-w,y:y/unit-h}]
+  })
+  p.save()
+  p.translate(f.width/2,f.height/2)
+  p.scale(unit,unit)
+  p.font='600 13px system-ui'
+  p.textBaseline='middle'
+  p.textAlign='center'
+  p.strokeStyle='#041f30'
+  p.lineWidth=3.25
+  p.lineJoin='round'
+  for(let i=0;i<4;i++) {
+    const a=f.angle+i*PI/2,x=Math.sin(a),y=-Math.cos(a)*f.t
+    const t=Math.hypot(x,y),u=x/t,v=y/t
+    const edge=Math.min((w-10)/Math.abs(u),(h-12)/Math.abs(v))
+    const start=r*t
+    const stops=[start+16,edge,start-24,start-48,edge-25]
+    const d=stops.find(s=>s>=26 && s<=edge && !symbols.some(b=>Math.hypot(b.x-u*s,b.y-v*s)<31))
+    if(!d) continue
+    const text='NESW'[i]
+    p.fillStyle=i?'#c0e5ec':'#f2ffff'
+    p.strokeText(text,d*u,d*v)
+    p.fillText(text,d*u,d*v)
+    symbols.push({x:d*u,y:d*v})
+  }
+  p.restore()
 }
 
 // Range and orientation only. The graticule uses no terrain or seed.
@@ -105,5 +133,5 @@ export function grid(p:Pen,frame:ChartFrame,unit:number) {
   p.strokeStyle='#d0ffffa6'
   p.stroke()
   p.restore()
-  return {meters,interval}
+  return {meters,interval,r}
 }

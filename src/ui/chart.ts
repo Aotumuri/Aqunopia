@@ -28,7 +28,11 @@ export function chart(host: Host) {
   const maxDepth=depthLimit(eye,w.samples,marks)
   const view:ChartView={volume:false,spin:.62,tilt:.88,zoom:14,center:{...eye},slice:0,depth:+coordinate(Math.min(eye.y,0))}
   let selected:Vec|undefined
-  const plane=()=>chartFrame(view,1360,1360*canvas.clientHeight/Math.max(1,canvas.clientWidth))
+  const plane=()=>{
+    const w=Math.max(1,canvas.clientWidth)
+    const unit=1360/Math.max(500,w)
+    return chartFrame(view,unit*w,unit*canvas.clientHeight)
+  }
   const hint=el('p','hint',tr('surveyHelp'))
   const keys=el('p','hint chartKeys',tr('chartKeys'))
   keys.id='chartKeys'
@@ -40,6 +44,8 @@ export function chart(host: Host) {
   legend.classList.add('unfold')
   const status=el('div','readout')
   status.setAttribute('role','status')
+  const bandLabel=el('span'),contact=el('span','chosen'),out=el('span','beyond',tr('outside'))
+  status.append(bandLabel,contact,out)
   const slice=range('slice',tr('slice'),0,0,Math.min(120,maxDepth),1,n=>{
     view.slice=n
     draw()
@@ -75,16 +81,24 @@ export function chart(host: Host) {
   let rulerKey=''
   function ruler(f:ReturnType<typeof plane>) {
     if(!view.volume) return
-    const key=[f.t,f.zoom,f.level,canvas.clientWidth,canvas.clientHeight].join('|')
+    const unit=f.width/canvas.clientWidth
+    const y=selected && f.inside(selected.y)?f.depthLine(selected.y)/unit:-1
+    const inScale=y>=14 && y<=canvas.clientHeight-14
+    const key=[f.t,f.zoom,f.level,canvas.clientWidth,canvas.clientHeight,y].join('|')
     if(key===rulerKey) return
     rulerKey=key
-    const marks=levelRuler(f,f.width/canvas.clientWidth)
+    const marks=levelRuler(f,unit).filter(m=>!inScale || Math.abs(m.top-y)>22)
     depthMarks.replaceChildren(...marks.map(({depth,top,primary})=>{
-      const text=depth>=10000?(depth/1000).toFixed(1)+'k':String(+depth.toFixed(1))
-      const mark=el('span',primary?'level':'',text+(primary?' m':''))
+      const name=depth>=10000?(depth/1000).toFixed(1)+'k':String(+depth.toFixed(1))
+      const mark=el('span',primary?'level':'',name+(primary?' m':''))
       mark.style.top=top+'px'
       return mark
     }))
+    if(inScale && selected) {
+      const mark=el('span','pickedLevel'+(Math.abs(selected.y-f.level)<.051?' level':''),coordinate(-selected.y)+' m')
+      mark.style.top=y+'px'
+      depthMarks.append(mark)
+    }
   }
   function draw() {
     const f=plane()
@@ -99,8 +113,9 @@ export function chart(host: Host) {
     const band=view.slice?Math.max(0,-view.depth-view.slice).toFixed(1)+' – '+
       (view.slice-view.depth).toFixed(1)+' m':tr('allDepths')
     const point=selected && f.inside(selected.y)?coordinates(selected):''
-    const info=[band,point,!f.inside(eye.y)?tr('outside'):''].filter(Boolean).join('   ·   ')
-    if(status.textContent!==info) status.textContent=info
+    if(bandLabel.textContent!==band) bandLabel.textContent=band
+    if(contact.textContent!==point) contact.textContent=point
+    out.hidden=f.inside(eye.y)
   }
 
   const plan=button(tr('plan'),()=>mode(false),'map')
@@ -129,7 +144,7 @@ export function chart(host: Host) {
   gestures(canvas,view,{plane,draw,pick,recenter})
   const resize=new ResizeObserver(()=>{
     if(!canvas.clientWidth || !canvas.clientHeight) return
-    const d=Math.min(2,devicePixelRatio)
+    const d=canvas.clientWidth<510?2:Math.min(2,devicePixelRatio)
     canvas.width=Math.round(canvas.clientWidth*d)
     canvas.height=Math.round(canvas.clientHeight*d)
     draw()

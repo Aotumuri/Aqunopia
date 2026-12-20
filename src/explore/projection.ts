@@ -48,7 +48,8 @@ export function chartFrame(view:ChartView,width:number,height:number) {
     return [width*.5+zoom*(c*a-s*d),height*.5+zoom*((s*a+c*d)*t-b*h)]
   }
   const heading=(yaw:number)=>Math.atan2(Math.sin(yaw+angle),Math.cos(yaw+angle)*t)
-  return {width,height,zoom,project,inside,heading,angle,t,level}
+  const depthLine=(y:number)=>height*.5-zoom*(y-level)*h
+  return {width,height,zoom,project,inside,heading,angle,t,level,depthLine}
 }
 
 export type ChartFrame=ReturnType<typeof chartFrame>
