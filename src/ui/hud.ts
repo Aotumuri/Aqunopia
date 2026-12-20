@@ -123,6 +123,13 @@ export class Hud {
     if(prior>=0) this.root.querySelectorAll('button')[prior]?.focus({preventScroll:true})
   }
 
+  dismissHint() {
+    if(this.announcement!=='start' && this.announcement!=='touchStart') return
+    clearTimeout(this.timer)
+    this.announcement=undefined
+    this.message.textContent=''
+  }
+
   show(key: Label,ms=3300) {
     clearTimeout(this.timer)
     this.announcement=key
@@ -144,6 +151,7 @@ export class Hud {
     // Keep the scale moving with the camera. Refresh slower-changing readings
     // together, except for control handoff, which must reach the next frame.
     if(!force && ms-this.last<100 && this.automatic===automatic) return
+    if(automatic) this.dismissHint()
     this.automatic=automatic
     this.last=ms
     const daylight=sky(d.world.time).daylight

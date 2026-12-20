@@ -51,7 +51,7 @@ export class App implements Host {
     this.queue=new FrameQueue(this.r.gl)
     this.dive=dive
     this.hud=new Hud(this)
-    this.controls=input(this)
+    this.controls=input(this,()=>this.hud.dismissHint())
     this.bind()
     watchInvitations(this,this.dialog)
     this.draw()

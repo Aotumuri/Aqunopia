@@ -12,7 +12,7 @@ const bindings: Record<string,Action> = {
 const motion = new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','Space','KeyC',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftRight','ShiftLeft'])
 
-export function input(host: Host) {
+export function input(host: Host, takeOver:()=>void) {
   const canvas = at<HTMLCanvasElement>('#sea')
   const dialog = at<HTMLDialogElement>('#panel')
   const hud = at('#hud')
@@ -22,6 +22,7 @@ export function input(host: Host) {
   const touchFirst=navigator.maxTouchPoints>0 && matchMedia('(pointer: coarse)').matches
   let pointer: number | undefined, down = false, finger=false
   const manual = () => {
+    takeOver()
     if(host.dive.pilot.mode) host.dive.pilot.start(null,host.dive.world)
   }
   const releaseFingers = () => { touch.clear(); rudder.clear() }
