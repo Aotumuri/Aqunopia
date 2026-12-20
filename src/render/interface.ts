@@ -68,6 +68,23 @@ vec2 surfaceSlope(vec3 wave,vec2 hit,float plane,float dayMix,out vec2 cap,out v
   return slope;
 }
 
+// Entrained air gathers on the steep front of a crest. The
+// broader wake moves with the top layer after the crest passes.
+// Both planes repeat at the 4096 m current and camera wraps.
+float foamCover(vec2 hit,vec3 wave,vec2 cap,float plane) {
+  vec2 air=aeration(hit,.01);
+  vec2 eddy=hit-uWeather.xy+.136*wave.xy+.057*cap;
+  vec2 film=texture(uAtlas,mat2(583.,335.,-927.,1417.)*(eddy/1024.)).rg-.5;
+  vec2 lace=texture(uAtlas,mat2(3.25,-2.1875,2.375,4.875)*eddy+.102*film).rg-.5;
+  float front=dot(wave.xy,vec2(-.92,.38))+.713*wave.z;
+  float white=smoothstep(.096,.277,front+.274*film.x+.129*cap.y);
+  float tear=smoothstep(.083,.263,film.y+.424*film.x+.762*lace.x+.417*lace.y);
+  float foam=white*air.y*(.063+2.37*tear);
+  float wake=air.x*(.018+.268*tear);
+  float froth=clearDay()*(1.-smoothstep(9.,22.,plane))*(foam+wake);
+  return 1.-exp(-1.62*froth);
+}
+
 vec3 airLight(vec3 exitDir,vec3 noon,float alignment,float spread,float spot,float disk) {
   // Near sunset the low air facing the sun warms before the
   // opposite sky. Light returned from the bottom stays blue.
@@ -133,13 +150,15 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
     float facing=projected.w;
     vec2 sampleUV=projected.xy/max(.01,facing);
     vec2 coord=sampleUV*.5+.5;
-    float aperture=1.61*uZone.w;
+    // A sharp change of slope maps one pixel to a broad patch
+    // of the bank. Bound the footprint at a grazing fold.
+    float aperture=mix(.57,1.61,uZone.w);
     vec2 dx=dFdx(coord)*aperture;
     vec2 dy=dFdy(coord)*aperture;
     if(skyWeight<.999) {
       float edge=1.-smoothstep(.73,.997,max(abs(sampleUV.x),abs(sampleUV.y)));
       float texels=max(length(dx),length(dy))*304.;
-      float lod=.5*log2(1.+3.2*uZone.w+texels*texels);
+      float lod=min(mix(4.34,8.,uZone.w),.5*log2(1.+3.2*uZone.w+texels*texels));
       vec4 local=textureLod(uMirror,coord,lod);
       vec3 radiance=local.rgb/mix(1.,max(.197,local.a),uZone.w);
       reflected=mix(reflected,radiance,local.a*edge*step(.2,facing)*.86*(1.-smoothstep(11.,18.,depth)));
@@ -168,14 +187,7 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
     vec3 inside=reflected*mix(vec3(1.),vec3(.931,.956,1.034),uSea.z);
     inside*=mix(vec3(1.),vec3(1.611,1.248,1.241),clearDay());
     if(clearDay()>0. && uFocused>0) {
-      float flank=smoothstep(-.12,.32,.817*wave.z+dot(vec2(-.92,.38),wave.xy));
-      vec2 streak=aeration(hit,.01);
-      vec2 spin=hit+.124*wave.xy+.033*cap;
-      float fine=texture(uWaves,mat2(1.125,.125,-.34375,.5625)*spin,-.48).a;
-      float white=smoothstep(.538,.791,fine+.056*tiny.x)*streak.y;
-      float shine=smoothstep(.483,.738,fine)*(.116+streak.x);
-      float glint=(.26+flank)*(white*2.72+.92*shine);
-      inside+=vec3(1.01,1.024,.981)*glint*clearDay()*(1.-smoothstep(14.,23.,plane));
+      inside=mix(inside,vec3(.947,1.073,1.123),foamCover(hit,wave,cap,plane));
     }
     vec3 outside=dome*waterIndex*(1.-clearDay()*vec3(.184,.241,.217));
     float distanceHaze=(1.-exp(-.083*plane))*clearDay();

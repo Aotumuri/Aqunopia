@@ -109,10 +109,14 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
     float cloudBreak=.39+1.01*smoothstep(.439,.607,sky);
     through+=visibility*mix(source,cloudBreak,diffuse)*power*transmit;
     float h=depth-dir.y*s;
-    if(aerated>0. && h<3.2) {
+    // A grazing ray can travel the full integration length in
+    // aerated water. Let those distant returns die out before
+    // the last sample or a bright line follows the horizon.
+    if(aerated>0. && h<3.2 && s-depth<21.) {
       vec2 pos=uEye.xz+dir.xz*s;
       float density=aeration(pos,h).x;
-      bubbles+=density*visibility*(.59+.49*source)*(.881+.146*power)*transmit;
+      float fade=1.-smoothstep(3.,21.,s-depth);
+      bubbles+=fade*density*visibility*(.59+.49*source)*(.881+.146*power)*transmit;
     }
     if(i==3) { sums.x=through; mist.x=bubbles; }
     if(i==8) { sums.y=through; mist.y=bubbles; }
