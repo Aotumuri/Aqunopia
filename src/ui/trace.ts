@@ -1,17 +1,23 @@
 import { clamp, PI, smooth, TAU } from '../core/math.ts'
-import { arrival,phase } from './sequence.ts'
+import { phase } from './sequence.ts'
 
 type Pen=CanvasRenderingContext2D
 export interface Contact {
   angle:number
   distance:number
   radius:number
+  inner:boolean
+  start:number
+  wide:number
+  high:number
   active:boolean
 }
 export interface Surface {
   width:number
   height:number
+  origin:number
   contacts:Contact[]
+  lens:{x:number,y:number,r:number}
 }
 
 export function light(p:Pen,x:number,y:number,r:number,intensity:number) {
@@ -23,7 +29,7 @@ export function light(p:Pen,x:number,y:number,r:number,intensity:number) {
   field.addColorStop(.6,'#27b2ff3b')
   field.addColorStop(1,'#0278dc00')
   p.save()
-  p.globalAlpha=clamp(intensity)
+  p.globalAlpha*=clamp(intensity)
   p.fillStyle=field
   p.fillRect(x-r,y-r,r*2,r*2)
   p.restore()
@@ -41,110 +47,181 @@ export function beam(p:Pen,x:number,y:number,u:number,v:number,t:number,rest:num
   if(t<1) light(p,x+t*dx,y+t*dy,11,Math.sin(t*PI))
 }
 
-function arc(p:Pen,x:number,y:number,start:number,end:number,color:string,width=1) {
-  p.lineWidth=width
+const center=PI*.25
+const reach=center-.024
+
+// The retrieval lens is at (0,0). All angular values increase towards the top.
+function arc(p:Pen,w:number,h:number,r:number,a:number,b:number,color:string,size=1) {
   p.beginPath()
-  p.ellipse(0,0,x,y,0,start,end,end<start)
+  p.ellipse(0,0,w*r,h*r,0,a+PI,b+PI,b<a)
+  p.lineWidth=size
   p.strokeStyle=color
   p.stroke()
 }
 
-function sweep(p:Pen,x:number,y:number,part:number,color:string,width=1) {
-  if(part<=0) return
-  const t=1-(1-part)**1.5
-  for(const start of [0,PI]) for(const sign of [1,-1]) {
-    const end=start+t*sign*PI/2
-    arc(p,x,y,start,end,color,width)
-    if(part===1) continue
-    const length=Math.min(t*PI/2,.18)
-    const intensity=smooth(0,.19,part)*(1-smooth(.73,1,part))
-    arc(p,x,y,end-sign*length,end,'rgba(155,253,255,'+intensity+')',1.8)
-    const px=Math.cos(end)*x,py=Math.sin(end)*y
+function limb(p:Pen,s:Surface,r:number,t:number,color:string,size=1) {
+  if(!t) return
+  const w=s.width,h=s.height
+  const span=reach*t
+  arc(p,w,h,r,center-span,center+span,color,size)
+  if(t===1) return
+  for(const side of [-1,1]) {
+    const a=center+side*span
+    const intensity=smooth(0,.14,t)*(1-smooth(.85,1,t))
+    const x=-Math.cos(a)*w*r,y=-Math.sin(a)*h*r
     p.save()
-    p.translate(px,py)
-    p.rotate(Math.atan2(y*Math.cos(end),-x*Math.sin(end)))
-    p.scale(1,.35)
-    light(p,0,0,width>1?30:13,intensity)
+    p.globalAlpha=intensity
+    arc(p,w,h,r,a-side*Math.min(span,.1),a,'#c1fffb',size+.72)
+    p.translate(x,y)
+    p.rotate(Math.atan2(-h*Math.cos(a),w*Math.sin(a)))
+    p.scale(1,.31)
+    light(p,0,0,size*25,.88)
     p.restore()
-    light(p,px,py,width>1?11:5,intensity)
+    light(p,x,y,size*8,intensity)
   }
 }
 
-function port(p:Pen,x:number,y:number,node:Contact,selected:boolean,t:number) {
-  const {angle:a,active,distance,radius}=node
-  const start=arrival(a)
-  const front=phase(t,start-.096,start+.078)
-  if(!front) return
-  const dx=Math.cos(a)*x,dy=Math.sin(a)*y
-  const mult=Math.hypot(dx,dy)
-  const end=distance-radius
-  const emphasis=selected||active
-  const x1=dx*.713,y1=dy*.713
-  const hue=active?'#ffda93':'#94fffa'
+// A curved band of glass catches the light over dark rock and white sand.
+// Trace it directly between the two edges to keep their common origin.
+function bridge(p:Pen,s:Surface,t:number) {
+  if(!t) return
+  const start=PI+center-reach*t,end=PI+center+reach*t
   p.save()
-  p.globalAlpha=smooth(0,.3,front)
-  if(emphasis) {
-    arc(p,x*.714,y*.714,a-.105,a+.105,hue,2.5)
-    arc(p,x*.683,y*.683,a-.076,a+.076,hue,1.2)
-  } else {
-    arc(p,x*.693,y*.693,a-.048,a+.048,'#a1ecff92')
-  }
-  if(end>mult*.713) beam(p,x1,y1,dx*end/mult,dy*end/mult,front,emphasis?.92:.46)
-  light(p,x1,y1,emphasis?12:6,emphasis?.85:.53)
-  p.translate(x1,y1)
-  p.rotate(a)
+  p.scale(s.width,s.height)
+  const glow=p.createRadialGradient(0,0,.746,0,0,.84)
+  glow.addColorStop(0,'#5aedff6a')
+  glow.addColorStop(.13,'#0072a741')
+  glow.addColorStop(.29,'#00203677')
+  glow.addColorStop(.68,'#0c4a667e')
+  glow.addColorStop(.77,'#6bceef4c')
+  glow.addColorStop(.98,'#00213569')
+  glow.addColorStop(1,'#97fff875')
   p.beginPath()
-  p.moveTo(-3.5,0)
-  p.lineTo(1.7,-2.4)
-  p.lineTo(1.7,2.4)
-  p.fillStyle=emphasis?hue:'#b6f6ff'
+  p.arc(0,0,.746,start,end)
+  p.arc(0,0,.84,end,start,true)
+  p.closePath()
+  p.fillStyle=glow
   p.fill()
   p.restore()
 }
 
-export function trace(p:Pen,surface:Surface,t:number,hover:number) {
-  const {width,height,contacts}=surface
-  const x=width*.5,y=height*.5
-  p.clearRect(-x-40,-y-40,width+80,height+80)
-  if(!t) return
-  p.lineCap='round'
-  const strike=smooth(0,.07,t)*(1-smooth(.07,.33,t))
-  light(p,0,0,45,strike*.85)
-  light(p,0,0,9,strike)
-  const length=smooth(.02,.245,t)
-  const tail=smooth(.24,.57,t)
-  for(const sign of [-1,1]) {
-    const begin=sign*x*.714*tail
-    beam(p,begin,0,sign*x*.714,0,length,0)
-    light(p,sign*x*.714*length,0,16,strike)
+// Join the returns with two short chamfers. At the end of a sweep the
+// light locks here. An immediate release is visible on a closing gesture.
+function joins(p:Pen,s:Surface,t:number) {
+  const u=phase(t,.753,1)
+  if(!u) return
+  const flash=Math.sin(u*PI)
+  for(const side of [-1,1]) {
+    const a=center+side*reach
+    const x=-s.width*Math.cos(a),y=-s.height*Math.sin(a)
+    const end=.746+.094*u
+    const offset=side*3*Math.sin(u*PI)
+    p.save()
+    p.translate(x*.746,y*.746)
+    p.rotate(Math.atan2(y,x))
+    const length=Math.hypot(x,y)*(end-.746)
+    p.beginPath()
+    for(let i=0;i<=12;i++) p.lineTo(length*i/12,side*3*Math.sin(u*PI*i/12))
+    p.strokeStyle='rgba(170,246,255,'+(.38+.61*flash)+')'
+    p.lineWidth=.94+1.18*flash
+    p.stroke()
+    light(p,length,offset,13,flash)
+    p.translate(length,offset)
+    p.scale(1,.16)
+    light(p,0,0,35,flash)
+    p.restore()
   }
-  const inside=phase(t,.12,.43)
-  sweep(p,x*.423,y*.42,inside,'#8fd9ed65')
-  sweep(p,x*.446,y*.449,phase(t,.16,.48),'#74caff47')
-  sweep(p,x*.685,y*.682,phase(t,.208,.663),'#85ecff6e')
-  sweep(p,x*.714,y*.714,phase(t,.187,.614),'#94f7ffba',1.2)
-  sweep(p,x*.725,y*.727,phase(t,.235,.72),'#4ee6f142')
-  sweep(p,x*.981,y*.977,phase(t,.29,.82),'#aef6ff66')
-  // The limb ends at each control. Keep light out of the caption and icon.
+}
+
+// A primary branch reaches outward. The inner returns read in the other
+// direction, so that each icon rests on its own side of the same band.
+function contact(p:Pen,s:Surface,c:Contact,t:number,selected:boolean) {
+  const {width:w,height:h}=s
+  const {start,active,angle:a,distance,radius,inner}=c
+  const front=phase(t,start-.049,start+.046)
+  if(!front) return
+  const ux=-w*Math.cos(a),uy=-h*Math.sin(a)
+  const scale=Math.hypot(ux,uy)
+  const r=inner?.746:.84
+  const x=ux*r,y=uy*r
+  const end=(distance+(inner?radius:-radius))/scale
+  const hue=active?'#ffda93':selected?'#98fff3':'#aff5fe'
+  const strong=selected||active
+  p.save()
+  p.globalAlpha=smooth(0,.27,front)
+  const spread=strong?.048:.0195
+  arc(p,w,h,r,a-spread,a+spread,hue,strong?2.7:1.7)
+  if(strong) arc(p,w,h,inner?r+.022:r-.022,a-.032,a+.032,hue,1.1)
+  if(inner?r>end:r<end) beam(p,x,y,ux*end,uy*end,front,strong?.82:.51)
+  light(p,x,y,strong?14:7,strong?.87:.63)
+  p.translate(x,y)
+  p.rotate(Math.atan2(uy,ux)+(inner?PI:0))
+  p.beginPath()
+  p.moveTo(-2,-2.8)
+  p.lineTo(3.7,0)
+  p.lineTo(-2,2.8)
+  p.fillStyle=hue
+  p.fill()
+  p.restore()
+}
+
+function clearMarks(p:Pen,s:Surface) {
   p.save()
   p.globalCompositeOperation='destination-out'
-  p.fillStyle='#000'
-  p.fillRect(-x*.33,y*.345,x*.66,y*.18)
-  for(const {angle,distance,radius} of contacts) {
-    const dx=Math.cos(angle)*x,dy=Math.sin(angle)*y
-    const length=distance/Math.hypot(dx,dy)
+  p.fillStyle='black'
+  const {x,y,r}=s.lens
+  p.beginPath()
+  p.arc(x,y,r,0,TAU)
+  p.fill()
+  for(const {angle:a,distance,wide,high} of s.contacts) {
+    const dx=-Math.cos(a)*s.width,dy=-Math.sin(a)*s.height
+    const ratio=distance/Math.hypot(dx,dy)
     p.beginPath()
-    p.ellipse(dx*length,dy*length,radius*1.18,radius*.97,0,0,TAU)
+    p.ellipse(dx*ratio,dy*ratio,wide,high,0,0,TAU)
     p.fill()
   }
   p.restore()
-  for(const [index,node] of contacts.entries()) port(p,x,y,node,index===hover,t)
-  if(t>.56) {
-    p.globalAlpha=smooth(.56,.89,t)
-    for(const a of [0,TAU/2]) {
-      arc(p,x*.983,y*.979,a-.124,a+.124,'#aafff7ab',1.6)
-      arc(p,x*.433,y*.434,a-.238,a+.238,'#87ebffd9',1.3)
-    }
-    p.globalAlpha=1
-  }
+}
+
+// The rising head and the dimmer tail share the same path. When the
+// exposure reverses they meet again on the physical rim of the control.
+function ignite(p:Pen,s:Surface,t:number) {
+  if(t>=.625) return
+  const x=-Math.cos(center)*s.width,y=-Math.sin(center)*s.height
+  const rim=s.origin/Math.hypot(x,y)
+  const strike=smooth(0,.045,t)*(1-smooth(.085,.32,t))
+  const ray=smooth(.013,.286,t)
+  const tail=smooth(.259,.625,t)
+  const front=rim+(.84-rim)*ray
+  const wake=rim+(.84-rim)*tail
+  p.save()
+  p.globalAlpha=(1-tail)*smooth(0,.05,t)
+  light(p,x*rim,y*rim,40,strike)
+  light(p,x*rim,y*rim,12,strike)
+  beam(p,x*wake,y*wake,x*front,y*front,1,.87)
+  light(p,x*front,y*front,19,1)
+  p.translate(x*front,y*front)
+  p.rotate(Math.atan2(y,x))
+  p.scale(1,.16)
+  light(p,0,0,47,.91)
+  p.restore()
+}
+
+export function trace(p:Pen,s:Surface,t:number,hover:number) {
+  const {width:w,height:h}=s
+  p.clearRect(-w-64,-h-64,w+128,h+128)
+  if(!t) return
+  p.lineCap='round'
+  bridge(p,s,phase(t,.208,.565))
+  limb(p,s,.493,phase(t,.152,.535),'#7eeaff8e')
+  limb(p,s,.512,phase(t,.167,.52),'#85eafa51')
+  limb(p,s,.746,phase(t,.209,.545),'#9eeeffb8',1.34)
+  limb(p,s,.77,phase(t,.24,.619),'#5bcaf86f')
+  limb(p,s,.815,phase(t,.26,.645),'#9efbffa9')
+  limb(p,s,.84,phase(t,.306,.631),'#a2fdffdb',1.4)
+  limb(p,s,1.04,phase(t,.38,.82),'#bcecff80')
+  for(const [i,node] of s.contacts.entries()) contact(p,s,node,t,i===hover)
+  clearMarks(p,s)
+  joins(p,s,t)
+  ignite(p,s,t)
 }

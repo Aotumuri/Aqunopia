@@ -95,7 +95,6 @@ export class Hud {
     Array.from(dock.querySelectorAll('button')).forEach((b,i)=>{
       const text=b.textContent!
       b.setAttribute('aria-label',text)
-      b.title=text+'  ·  '+'RLMJP'[i]
       b.setAttribute('aria-keyshortcuts','RLMJP'[i])
     })
     this.use = button('F · '+tr('use'),bind('use'),'focus')
@@ -113,6 +112,8 @@ export class Hud {
     speed.replaceChildren(tool('minus',tr('slower'),bind('slower'),'-'),setting,
       tool('plus',tr('faster'),bind('faster'),'+'))
     utilities.append(tool('keys',tr('keys'),bind('keys'),'?'))
+    // The attitude instrument displays the selected control and shortcut.
+    for(const button of utilities.querySelectorAll('button')) button.removeAttribute('title')
     this.update(performance.now(),true)
     if(prior>=0) this.root.querySelectorAll('button')[prior]?.focus({preventScroll:true})
   }

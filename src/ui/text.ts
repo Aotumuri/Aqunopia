@@ -12,7 +12,7 @@ const copy = {
   book:['観測ノート','Journal'], photo:['撮影','Photo'], pause:['一時停止','Pause'], play:['再開','Resume'],
   mute:['サウンド','Sound'], fullscreen:['全画面','Fullscreen'], hide:['表示を隠す','Hide display'],
   keys:['操作方法','Controls'], settings:['設定','Settings'], close:['閉じる','Close'], cancel:['キャンセル','Cancel'],
-  azimuth:['方位','Heading'], pace:['設定速度','Set speed'], faster:['速く','Faster'], slower:['遅く','Slower'],
+  tilt:['仰俯角','Pitch'], azimuth:['方位','Heading'], pace:['設定速度','Set speed'], faster:['速く','Faster'], slower:['遅く','Slower'],
   temp:['水温','Water'], depth:['深度','Depth'], position:['座標','Position'], use:['操作する','Interact'],
   start:['ドラッグで見回す　·　W A S D で移動　·　T でツール','Drag to look   ·   W A S D to swim   ·   T for tools'],
   paused:['休憩中','Paused'], saved:['保存しました','Saved'], captured:['写真をノートに保存しました','Photo saved to the journal'],

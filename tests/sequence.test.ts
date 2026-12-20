@@ -31,9 +31,9 @@ test('motion reduction directly exposes or removes all information',()=>{
 test('control traces advance symmetrically and finish before the sweep ends',()=>{
   for(let i=0;i<=90;i++){
     const t=i*Math.PI/180,side=arrival(t)
-    assert(side>.2 && side<.62)
-    assert.equal(side,arrival(-t))
-    assert(Math.abs(side-arrival(t+Math.PI))<1e-10)
+    assert(side>.35 && side<.63)
+    assert(arrival(t,true)<side)
+    assert(Math.abs(side-arrival(Math.PI/2-t))<1e-10)
     assert.equal(phase(0,side,side+.35),0)
     assert.equal(phase(1,side,side+.35),1)
   }

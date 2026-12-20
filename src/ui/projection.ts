@@ -1,24 +1,26 @@
 import { smooth } from '../core/math.ts'
 import { at } from './dom.ts'
 import { arrival, exposure, exposureAt, phase, type Exposure } from './sequence.ts'
+import { stations } from './stations.ts'
 import { trace, type Surface } from './trace.ts'
 
 const end:Exposure={from:0,to:0,start:-Infinity,duration:0}
 
 function contacts(panel:HTMLElement,body:DOMRectReadOnly) {
   const buttons=Array.from(panel.querySelectorAll('button'))
-  const cx=body.left+body.width/2,cy=body.top+body.height/2
+  const cx=body.right,cy=body.bottom
   return buttons.map(button=>{
     const box=button.getBoundingClientRect()
     const dx=box.left+box.width/2-cx,dy=box.top+box.height/2-cy
-    const angle=Math.atan2(dy*body.width,dx*body.height)
+    const angle=Math.atan2(-dy*body.width,-dx*body.height)
     const label=button.querySelector('span')
     const path=button.querySelector('path')!
+    const inner=!label
     return {
-      button,path,label,angle,distance:Math.hypot(dx,dy),
+      button,path,label,angle,inner,wide:box.width*.584,high:box.height*.605,distance:Math.hypot(dx,dy),
       active:button.getAttribute('aria-pressed')==='true',
       radius:Math.min(box.width,box.height)*.52,
-      start:arrival(angle),
+      start:arrival(angle,inner),
     }
   })
 }
@@ -48,13 +50,14 @@ export class Projection {
   private panel=at('#instruments')
   private orbit=at('.orbit')
   private horizon=at('#horizon')
+  private trigger=at('#openTools')
   private readout=at('#selection')
   private field=at<HTMLCanvasElement>('#projection')
   private pen=this.field.getContext('2d')!
   private visible=window.matchMedia('(prefers-reduced-motion: no-preference)')
   private forced=window.matchMedia('(forced-colors: active)')
   private nodes:ReturnType<typeof contacts>=[]
-  private surface:Surface={width:0,height:0,contacts:[]}
+  private surface:Surface={width:0,height:0,origin:0,contacts:[],lens:{x:0,y:0,r:0}}
   private hovered:Element|null=null
   private frame=0
   private seq=end
@@ -87,14 +90,20 @@ export class Projection {
   private measure() {
     const bounds=this.orbit.getBoundingClientRect()
     const {width,height}=bounds
+    const controls=this.panel.querySelectorAll<HTMLElement>('#utilities button')
+    const angles=stations(width,height,controls.length)
+    controls.forEach((button,i)=>button.style.setProperty('--az',angles[i]+'rad'))
     this.nodes=contacts(this.panel,bounds)
-    this.surface={width,height,contacts:this.nodes}
+    const glass=this.horizon.getBoundingClientRect()
+    const lens={x:glass.left+glass.width/2-bounds.right,y:glass.top+glass.height/2-bounds.bottom,r:glass.width*.448}
+    const origin=this.trigger.getBoundingClientRect().width/2
+    this.surface={width,height,origin,contacts:this.nodes,lens}
     const scale=Math.min(window.devicePixelRatio,2)
-    const w=Math.round((width+80)*scale),h=Math.round((height+80)*scale)
+    const w=Math.round((width+128)*scale),h=Math.round((height+128)*scale)
     if(this.field.width!==w || this.field.height!==h) {
       this.field.width=w
       this.field.height=h
-      this.pen.setTransform(w/(width+80),0,0,h/(height+80),w/2,h/2)
+      this.pen.setTransform(w/(width+128),0,0,h/(height+128),w*(width+64)/(width+128),h*(height+64)/(height+128))
     }
     for(const {path} of this.nodes) path.setAttribute('pathLength','1')
   }
@@ -107,7 +116,7 @@ export class Projection {
   private paint(t:number) {
     this.progress=t
     trace(this.pen,this.surface,t,this.nodes.findIndex(n=>n.button===this.hovered))
-    const wipe=50*(1-smooth(.01,.46,t))
+    const wipe=50*(1-smooth(.095,.47,t))
     this.horizon.style.clipPath=wipe?'ellipse(50% '+(50-wipe)+'% at 50% 50%)':''
     this.panel.style.setProperty('--charge',String(smooth(0,.5,t)))
     this.readout.style.clipPath=t<.72?'inset(0 '+(50*(1-smooth(.38,.72,t)))+'%)':''

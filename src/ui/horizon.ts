@@ -40,14 +40,14 @@ export function horizon(canvas:HTMLCanvasElement,yaw:number,pitch:number) {
   for(let i=0;i<16;i++) contour(i*TAU/16,null)
   for(let i=-3;i<=3;i++) contour(null,i*PI/8)
   p.textAlign='center'
-  p.font='600 15px system-ui'
+  p.font='600 19px system-ui'
   p.shadowColor='#001624'
   p.shadowBlur=4
   for(let i=-3;i<5;i++) {
     const a=project(yaw,pitch,i*45*radians,0)
     if(a.z<.42) continue
     p.fillStyle=i===0?'#ffdb98':'#dcffff'
-    p.fillText(cardinal[wrap(i,8)],a.x*84,a.y*84-6)
+    p.fillText(cardinal[wrap(i,8)],a.x*80,a.y*79-7)
   }
   p.shadowBlur=0
   p.lineWidth=1.2

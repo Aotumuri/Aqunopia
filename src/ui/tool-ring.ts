@@ -1,3 +1,4 @@
+import { radians } from '../core/math.ts'
 import { at, el } from './dom.ts'
 import type { Host } from './actions.ts'
 import { Projection } from './projection.ts'
@@ -16,6 +17,7 @@ export class ToolRing {
   private tr!:Translate
   private yaw=NaN
   private pitch=NaN
+  private selected:HTMLButtonElement|null=null
 
   constructor(signal:Host['signal']) {
     this.projection=new Projection(signal)
@@ -61,13 +63,23 @@ export class ToolRing {
   private describe(target:EventTarget|null) {
     const control=target instanceof Element?target.closest('button'):null
     const selected=control && this.panel.contains(control)?control:null
+    this.selected=selected
     this.projection.point(selected)
-    this.hint.textContent=selected?selected.title:this.tr('tools')
+    if(selected) {
+      const key=selected.getAttribute('aria-keyshortcuts')
+      this.hint.textContent=selected.getAttribute('aria-label')+(key?'  ·  '+key:'')
+    } else this.angle()
+  }
+  private angle() {
+    if(!this.projection.open || this.selected || !Number.isFinite(this.pitch)) return
+    const pitch=Math.round(this.pitch/radians)
+    const sign=pitch<0?'−':pitch>0?'+':''
+    const value=this.tr('tilt')+'  '+sign+Math.abs(pitch)+'°'
+    if(this.hint.textContent!==value) this.hint.textContent=value
   }
   private refresh() {
     const name=this.tr(this.projection.open?'close':'tray')
     this.trigger.setAttribute('aria-expanded',String(this.projection.open))
-    this.trigger.title=name+'  ·  T'
     this.name.textContent=name
     this.describe(document.activeElement)
   }
@@ -92,6 +104,7 @@ export class ToolRing {
     if(this.yaw===yaw && this.pitch===pitch) return
     this.yaw=yaw
     this.pitch=pitch
+    this.angle()
     if(this.projection.open) horizon(this.scope,yaw,pitch)
   }
 }

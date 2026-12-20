@@ -28,7 +28,9 @@ export function exposure(previous:Exposure,now:number,open:boolean,still:boolean
   return {from,to,start:now,duration}
 }
 
-// Fronts start at the two horizontal extremities and meet on the meridian.
-export function arrival(angle:number) {
-  return .285+.305*Math.asin(Math.abs(Math.sin(angle)))/(Math.PI*.5)
+// The impulse divides round the local 45-degree bearing. The inner return
+// reaches its controls just ahead of the outer branch.
+export function arrival(angle:number,inner=false) {
+  const distance=clamp(Math.abs(angle*4/Math.PI-1))
+  return (inner?.242:.359)+distance*(inner?.292:.264)
 }

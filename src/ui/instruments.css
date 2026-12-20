@@ -233,10 +233,10 @@
   #brand { gap:1px }
   #brand svg:last-child { width:11px }
   #brand::before { inset:-23px -36px -21px -45px }
-  .pace { flex-direction:column-reverse;align-items:flex-end;gap:14px }
+  .pace { flex-direction:column;align-items:flex-end;gap:14px }
   .cruise { width:156px }
   #gauge { height:22px }
-  .activeTools { bottom:calc(var(--base) + 77px);right:calc(var(--right) + var(--tool) + 2px);gap:0 }
+  .activeTools { bottom:calc(var(--base) + 5px);right:calc(var(--right) + var(--tool) + 2px);gap:0 }
   .activeTools button { padding:2px 5px;font-size:.76rem;gap:4px }
   #pilotOn span { display:none }
   .tools { bottom:calc(var(--base) + 151px) }
