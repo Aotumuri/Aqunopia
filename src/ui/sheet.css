@@ -11,7 +11,8 @@
   padding:4px 9px 10px;
   background:transparent;
   border:none;
-  max-height:min(840px,100dvh - var(--top) - var(--bottom));
+  inset-block:var(--view-top,0px) var(--view-bottom,0px);
+  max-height:min(840px,var(--view-height,100dvh) - var(--top) - var(--bottom));
   height:fit-content;
   overflow:clip;
   overscroll-behavior:contain;
@@ -117,13 +118,17 @@ main > .plate { z-index:2 }
   border-top:1px solid var(--mint);
 }
 @media (max-width:540px),(max-height:480px) {
-  #panel { --pad:15px;width:96dvw;max-height:calc(100dvh - 2 * max(6px,env(safe-area-inset-top),env(safe-area-inset-bottom))) }
+  #panel { --pad:15px;width:96dvw;max-height:calc(var(--view-height,100dvh) - 2 * max(6px,env(safe-area-inset-top),env(safe-area-inset-bottom))) }
   #panel header { padding-block:9px;gap:11px }
   #panel h1 { font-size:1.23rem;letter-spacing:.085em }
   #panelSymbol { width:36px;height:36px }
   #panelSymbol svg { width:20px;height:20px }
   #content { padding-block:16px 18px }
 }
+#panel textarea { max-height:max(54px,var(--view-height,100dvh) - 146px) }
+#panel[data-shallow] header { padding-block:2px }
+#panel[data-shallow] #notice:not(:empty) { padding-block:4px;max-height:3.5em;overflow:auto }
+#panel[data-shallow] #content { padding-block:8px;scroll-padding-block:7px }
 @media (forced-colors:active) {
   .plate,.sheet-depth { display:none }
   #panel svg,#panel #dismiss svg { stroke:ButtonText;filter:none }

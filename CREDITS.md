@@ -1050,3 +1050,11 @@ and [ending pointer capture](https://developer.mozilla.org/en-US/docs/Web/API/El
 Local gesture trials use the Chrome DevTools team's
 [Input protocol](https://chromedevtools.github.io/devtools-protocol/tot/Input/).
 Documentation only. No text, examples or assets are included.
+
+### Text input on small displays
+
+MDN contributors on [VisualViewport](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport)
+and the [viewport meta element](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport).
+The Chrome team on [viewport resizing](https://developer.chrome.com/blog/viewport-resize-behavior/).
+Consulted for mobile keyboard behavior. All code and graphics are original.
+No part of the references is distributed.

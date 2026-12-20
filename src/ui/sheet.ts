@@ -1,4 +1,5 @@
 import { smooth } from '../core/math.ts'
+import { fitSheet, revealWriting, watchWriting } from './viewport.ts'
 import { at, el } from './dom.ts'
 import { aperture, halo, plate, type Plate } from './plate.ts'
 import { exposure, exposureAt, type Exposure } from './sequence.ts'
@@ -32,6 +33,7 @@ class Sheet {
     const resize=()=>{
       if(!this.panel.open || !this.seq.to) return
       this.measure()
+      revealWriting(this.body)
       this.paint(exposureAt(this.seq,performance.now()))
     }
     const observer=new ResizeObserver(resize)
@@ -44,9 +46,10 @@ class Sheet {
     }
     watch()
     new MutationObserver(watch).observe(this.body,{childList:true})
+    const release=watchWriting(this.panel,this.body,resize)
     this.body.addEventListener('scroll',()=>{ if(this.seq.to && !this.frame) this.reading() },{passive:true})
-    window.addEventListener('resize',resize)
     const settle=()=>{
+      release()
       if(this.frame) {
         this.signal(null)
         this.finish()
@@ -101,7 +104,7 @@ class Sheet {
     const {clientHeight:h,scrollTop:y,scrollHeight:total}=this.body
     const {height,head}=this.shape
     const extent=total-h
-    this.body.style.maskImage=extent-y>1?
+    this.body.style.maskImage=h>=124 && extent-y>1?
       'linear-gradient(black '+(h-32)+'px,transparent '+(h-5)+'px)':''
     const length=height-head-54
     this.track.hidden=extent<2 || length<24
@@ -144,6 +147,7 @@ class Sheet {
     const seq=exposure(this.seq,now,on,still)
     this.seq={...seq,duration:Math.ceil(seq.duration*.84),sheet:true}
     if(on) {
+      fitSheet(this.panel)
       this.track.hidden=true
       this.panel.prepend(this.pane,this.track)
       this.measure()
