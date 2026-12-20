@@ -207,6 +207,7 @@ export class App implements Host {
   action=(key: Action)=>{
     if(this.blocked || this.switching) return
     const d=this.dive, pose=d.world.pose
+    if(!['lamp','mute','pause','fullscreen'].includes(key)) this.hud.ring.close()
     switch(key) {
       case 'auto':
         if(d.pilot.mode) { d.pilot.start(null,d.world); break }
@@ -231,8 +232,10 @@ export class App implements Host {
         void this.sound()
         return
       case 'hide':
+        // Toggling a paused display must not advance progressive scene work.
         this.hud.root.hidden=!this.hud.root.hidden
-        break
+        this.hud.update(performance.now(),true)
+        return
       case 'lamp': pose.lamp=!pose.lamp; break
       case 'faster': case 'slower': shift(pose,key==='faster'?.19:-.19); break
       case 'fullscreen':

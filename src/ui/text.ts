@@ -6,14 +6,15 @@ export const localize=(words:readonly [string,string],settings:Options)=>words[c
 
 const copy = {
   ocean:['海の探索','Explore the ocean'], tools:['探索ツール','Exploration tools'],
+  tray:['ツール','Tools'], lightsOff:['ライトを消す','Turn light off'],
   options:['表示と音','View and sound'], worlds:['海の選択','Worlds'],
   lamp:['ライト','Light'], auto:['自動遊泳','Auto'], map:['海図','Map'],
   book:['観測ノート','Journal'], photo:['撮影','Photo'], pause:['一時停止','Pause'], play:['再開','Resume'],
   mute:['サウンド','Sound'], fullscreen:['全画面','Fullscreen'], hide:['表示を隠す','Hide display'],
   keys:['操作方法','Controls'], settings:['設定','Settings'], close:['閉じる','Close'], cancel:['キャンセル','Cancel'],
-  pace:['遊泳速度','Cruise speed'], faster:['速く','Faster'], slower:['遅く','Slower'],
+  azimuth:['方位','Heading'], pace:['設定速度','Set speed'], faster:['速く','Faster'], slower:['遅く','Slower'],
   temp:['水温','Water'], depth:['深度','Depth'], position:['座標','Position'], use:['操作する','Interact'],
-  start:['ドラッグで見回す　·　W A S D で移動　·　? で操作方法','Drag to look   ·   W A S D to swim   ·   ? for controls'],
+  start:['ドラッグで見回す　·　W A S D で移動　·　T でツール','Drag to look   ·   W A S D to swim   ·   T for tools'],
   paused:['休憩中','Paused'], saved:['保存しました','Saved'], captured:['写真をノートに保存しました','Photo saved to the journal'],
   unsupported:['WebGL 2 を利用できる環境で開いてください。','Open in a browser that supports WebGL 2.'],
   restore:['描画を再開','Restore view'], retry:['再試行','Retry'],

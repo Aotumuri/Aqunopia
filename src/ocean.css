@@ -1,14 +1,20 @@
 * { box-sizing:border-box }
 :root {
   color-scheme: dark;
-  font: 15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+  font: 93.75%/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
   --mint:#92ffe5;
   --ice:#cff5fe;
   --text:#f1fcff;
   --soft:#b3ced7;
   --line:rgb(180 233 250 / 21%);
   --glass:rgb(3 29 43 / 61%);
-  --gutter:clamp(20px,3.25vw,64px);
+  --gutter:clamp(14px,2.9vw,58px);
+  --under:clamp(18px,3.5dvh,42px);
+  --left:max(var(--gutter),env(safe-area-inset-left));
+  --right:max(var(--gutter),env(safe-area-inset-right));
+  --top:max(18px,env(safe-area-inset-top));
+  --bottom:max(var(--under),env(safe-area-inset-bottom));
+  --blend: ;
   color:var(--text);
   background:#052637;
   font-synthesis:none;
@@ -30,7 +36,6 @@ button {
   justify-content:center;
   gap:9px;
   -webkit-tap-highlight-color:transparent;
-  transition:background .2s,color .2s,border-color .2s;
 }
 button:hover { background:rgb(181 242 255 / 12%);color:white }
 button:active { background:rgb(198 252 255 / 23%) }
@@ -45,125 +50,20 @@ svg { width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.58;
 #sea { display:block;touch-action:none;outline-offset:-4px;cursor:grab }
 #sea:active { cursor:grabbing }
 main:has(#hud[hidden]) #sea { outline:none;cursor:none }
-#hud {
-  z-index:1;
-  pointer-events:none;
-  user-select:none;
-  text-shadow:0 1px 6px #001c2b8c;
-  background:linear-gradient(180deg,#011c2e87,transparent 18%,transparent 79%,#00132399);
+
+@supports (background:linear-gradient(in oklab,black,white)) {
+  :root { --blend:in oklab }
 }
-#hud > * { position:absolute }
-#hud button,#hud nav { pointer-events:auto }
-#hud > h1 { left:var(--gutter);top:26px;font-size:inherit }
-#brand {
-  padding:0;gap:11px;
-  font:normal 31px/1.1 "Baskerville","Iowan Old Style","Palatino Linotype",Georgia,serif;
-  letter-spacing:1.3px;
-  text-shadow:0 2px 12px #00334d66
+@media (pointer:coarse) {
+  button,button.icon { min-inline-size:44px;min-block-size:44px }
 }
-#brand:hover { background:none;color:var(--mint) }
-#brand svg:first-child { width:40px;height:40px;stroke-width:.75;fill:#f5ffff63 }
-#brand svg:last-child { width:13px;height:13px;opacity:.85 }
-.bearing { left:50%;top:21px;transform:translateX(-50%);text-align:center }
-#dial { display:block;width:342px;height:44px;filter:drop-shadow(0 1px 3px #002234cc) }
-#heading,.telemetry,.pace { font-variant-numeric:tabular-nums }
-#heading { display:block;margin-top:-5px;font-size:12px;letter-spacing:.14em }
-#utilities { right:var(--gutter);top:26px;display:flex;align-items:center;gap:6px }
-#utilities button,.pace>button { background:#021f303d;border-color:#c3eef435;backdrop-filter:blur(14px) }
-#utilities button:hover,.pace>button:hover { background:#1747608c;border-color:#e6fbff7a }
-#utilities button svg { width:19px;height:19px }
-#utilities button[aria-pressed=true] { background:#064b53bf;border-color:#a2ffe577 }
-.telemetry { left:var(--gutter);bottom:35px;display:grid;gap:4px;line-height:1.2;filter:drop-shadow(0 2px 5px #00172973) }
-#region { font-size:14px;font-weight:500;letter-spacing:.065em;margin-bottom:2px }
-:lang(ja) #region { letter-spacing:.19em }
-#depth { font:300 clamp(40px,3.7vw,62px)/1.06 "Helvetica Neue",system-ui,sans-serif;letter-spacing:-.045em }
-#depth small { margin-left:8px;color:var(--ice);font-size:21px;letter-spacing:0 }
-#thermo { display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ice);letter-spacing:.045em }
-#thermo svg { width:16px;height:16px;margin-left:-3px }
-#thermo span:last-child { border-left:1px solid #ffffff57;margin-left:8px;padding-left:13px;white-space:pre-wrap }
-@media (min-width:1131px) {
-  .telemetry { max-width:calc(50vw - 298px - var(--gutter)) }
+@media (forced-colors:active) {
+  button { border-color:ButtonText }
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,
+  summary:focus-visible,a:focus-visible { outline-color:Highlight }
+  button[aria-pressed=true] { border:3px double Highlight }
 }
-.tools { bottom:32px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:9px }
-#dock,.speed,#message:not(:empty),#target,#context {
-  border:1px solid rgb(194 247 255 / 33%);
-  box-shadow:inset 0 1px rgb(239 253 255 / 10%),0 7px 30px rgb(0 17 28 / 17%);
-  background:linear-gradient(135deg,#0b40548c,#031e31b3),var(--glass);
-  backdrop-filter:blur(18px) saturate(135%);
-  border-radius:40px;
-}
-#dock { display:flex;gap:1px;padding:6px 9px }
-#dock button { position:relative;border-radius:30px;gap:8px;font-size:14px;white-space:nowrap;padding:11px 17px;min-height:46px }
-#dock button + button::before {
-  content:"";position:absolute;left:-2px;height:15px;width:1px;background:var(--line)
-}
-#dock button svg { width:20px;height:20px;stroke-width:1.62 }
-#message,#target { min-height:0;font-size:13px;line-height:1.5;text-align:center }
-#message:empty { display:none }
-#message:not(:empty),#target { padding:7px 17px;border-color:#ffffff21;background:#001b2dbf;white-space:pre-wrap }
-#target { color:var(--mint) }
-.pace { right:var(--gutter);bottom:39px;display:flex;align-items:center;gap:12px }
-.speed { pointer-events:auto;display:flex;align-items:baseline;padding:3px;gap:4px;font-size:19px }
-.speed small { font-size:12px;margin-right:4px;color:var(--ice) }
-.speed .icon { align-self:center;width:36px;height:36px;min-height:36px }
-.speed svg { width:15px;height:15px }
-#context { top:59%;left:50%;transform:translate(-50%,-50%) }
-#context button { border-radius:40px }
 #curtain,.veil { z-index:5;background:radial-gradient(ellipse at top,#145464,#031824 84%);display:grid;place-content:center;justify-items:center;gap:22px;text-align:center }
 #curtain h2 { font:normal clamp(40px,7vw,90px) Georgia,serif;letter-spacing:.08em }
 progress { accent-color:var(--mint);height:3px;width:180px }
 .veil { z-index:4;background:#00121f }
-@media (max-width:1130px) {
-  #dock button { font-size:12px;padding:8px 12px;gap:6px }
-  #dock { padding:4px 6px }
-  #thermo span:last-child { display:none }
-  #dial { width:252px;height:34px }
-}
-@media (max-width:968px) {
-  #dock button { flex-direction:column;font-size:11px;line-height:1.2;padding:9px 9px;min-width:58px }
-  #dock { border-radius:26px }
-  #brand { font-size:24px }
-  .pace { bottom:32px;gap:7px }
-  .speed { font-size:16px }
-  .speed .icon { width:30px;min-width:30px }
-  #utilities {gap:2px}
-  #utilities button,.pace>button { width:34px;height:34px;min-height:34px }
-  .bearing { top:24px }
-}
-@media (max-width:780px) {
-  #hud > h1,#utilities {top:16px}
-  #brand {gap:6px}
-  #brand svg:first-child {width:29px}
-  #utilities button:nth-child(5) {display:none}
-  #dial { width:167px;height:24px }
-  .tools{ bottom:15px }
-  .telemetry{bottom:95px;gap:1px}
-  .pace{bottom:95px}
-  #depth{font-size:32px}
-  #region{font-size:12px}
-  #message:not(:empty),#target{font-size:11px;max-width:min(56vw,100vw - 412px);margin-bottom:6px}
-}
-@media (max-width:590px) {
-  .bearing {top:64px}
-  #heading {font-size:10px}
-  #dock button{min-width:50px;padding:8px 6px}
-  #brand{font-size:20px}
-  #utilities button { width:32px;min-width:32px }
-  #message:not(:empty),#target{max-width:90vw}
-  #message:not(:empty),#target:has(+ #message:empty){margin-bottom:80px}
-}
-@media (max-width:359px) {
-  :root { --gutter:12px }
-  #depth { font-size:26px }
-  .telemetry { max-width:calc(100vw - 206px) }
-  .speed { gap:2px }
-  #message:not(:empty),#target:has(+ #message:empty){margin-bottom:98px}
-}
-@media (max-height:480px) {
-  .telemetry{bottom:16px}
-  .pace{bottom:16px}
-  #dock button span,.speed,.bearing {display:none}
-  #dock button {min-width:38px;padding:6px}
-  #dock button svg{width:18px}
-  #message:not(:empty),#target,#target:has(+ #message:empty){margin-bottom:0}
-}

@@ -1024,3 +1024,11 @@ credits Bela Bohlender (2024) and Coconut Capital (2023). The
 credits felixmariotto (2020). The latter two permit commercial use, changes
 and redistribution in source and web builds under MIT terms with their
 respective copyright and permission notices retained.
+
+Additional technical reading, 2026-12-20. MDN contributors on
+[SVG path length](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/pathLength),
+[animation direction](https://developer.mozilla.org/en-US/docs/Web/API/Animation/reverse),
+[Web Audio source scheduling](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode/start)
+and [output timing](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/getOutputTimestamp).
+References only. The implementation, graphics and sound synthesis are original.
+No text, media, timing data or sample code copied.

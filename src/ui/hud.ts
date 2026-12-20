@@ -1,47 +1,36 @@
-import { distance, heading, radians, sub, wrap } from '../core/math.ts'
+import { distance, heading, sub } from '../core/math.ts'
+import { sky } from '../world/ocean.ts'
+import { ToolRing } from './tool-ring.ts'
+import { Instruments } from './instruments.ts'
+import { degree } from './scales.ts'
 import { at, button, el, tool } from './dom.ts'
 import { icon } from './icons.ts'
 import type { Label } from './text.ts'
 import { nameOf } from './names.ts'
 import type { Host, Action } from './actions.ts'
 
-const degree = (yaw: number) => (Math.round(wrap(yaw/radians,360))%360).toString().padStart(3,'0')+'°'
-const directions = ['N','NE','E','SE','S','SW','W','NW']
+function reading(node:HTMLElement,content:string) {
+  if(node.textContent!==content) node.textContent=content
+}
 
-function compass(canvas: HTMLCanvasElement, yaw: number) {
-  const dpr = Math.min(2,window.devicePixelRatio)
-  const width = 342, height = 44
-  if(canvas.width!==Math.floor(width*dpr)){
-    canvas.width = width*dpr
-    canvas.height = height*dpr
-  }
-  const ctx = canvas.getContext('2d')!
-  ctx.setTransform(dpr,0,0,dpr,0,0)
-  ctx.clearRect(0,0,width,height)
-  const x = yaw/radians, start = Math.round(x/5)*5
-  ctx.font = '500 11px system-ui'
-  ctx.textAlign = 'center'
-  for(let i=start-55;i<=start+55;i+=5){
-    const dx = (i-x)*3.35
-    ctx.globalAlpha = Math.max(0,1-(dx/171)**2)
-    ctx.fillStyle = i%15 ? '#c4f6fcaa' : '#e8ffff'
-    const pos = Math.round(width*.5+dx)
-    ctx.fillRect(pos,21,1,i%15===0 ? 9:4)
-    if(i%45===0) ctx.fillText(directions[wrap(i/45,8)],pos,14)
-  }
-  ctx.globalAlpha = 1
-  ctx.fillStyle='#8effe7'
-  ctx.beginPath()
-  ctx.moveTo(171,28)
-  ctx.lineTo(167,36)
-  ctx.lineTo(175,36)
-  ctx.fill()
+function identify(node:HTMLElement,label:string) {
+  node.setAttribute('role','group')
+  node.setAttribute('aria-label',label)
+  node.title=label
+}
+
+function press(button:HTMLButtonElement,active:boolean) {
+  const value=String(active)
+  if(button.getAttribute('aria-pressed')!==value) button.setAttribute('aria-pressed',value)
 }
 
 export class Hud {
   host: Host
   root = at('#hud')
-  dial = at<HTMLCanvasElement>('#dial')
+  instruments = new Instruments()
+  ring = new ToolRing()
+  lampState = at<HTMLButtonElement>('#lightOn')
+  pilotState = at<HTMLButtonElement>('#pilotOn')
   region = at('#region')
   heading = at('#heading')
   depth = el('span')
@@ -57,7 +46,7 @@ export class Hud {
   use!: HTMLButtonElement
   timer = 0
   last = -Infinity
-  facing = NaN
+  private night = false
   private automatic = false
   private announcement?: Label
 
@@ -69,10 +58,20 @@ export class Hud {
 
   build() {
     const {tr,action,options,paused} = this.host
+    const prior=Array.from(this.root.querySelectorAll('button')).findIndex(b=>b===document.activeElement)
     document.documentElement.lang = options.language
     if(this.announcement && this.message.textContent) this.message.textContent=tr(this.announcement)
     at('#sea').setAttribute('aria-label',tr('ocean'))
     const bind = (key: Action)=>()=>action(key)
+    this.ring.label(tr)
+    this.lampState.onclick=bind('lamp')
+    this.lampState.replaceChildren(icon('lamp'))
+    this.lampState.title=tr('lightsOff')
+    this.lampState.setAttribute('aria-label',tr('lightsOff'))
+    this.pilotState.onclick=bind('auto')
+    this.pilotState.replaceChildren(icon('auto'),el('span','',tr('auto')))
+    this.pilotState.setAttribute('aria-label',tr('auto')+' · '+tr('manual'))
+    this.pilotState.title=tr('manual')
     const brand = at<HTMLButtonElement>('#brand')
     brand.replaceChildren(icon('brand'),el('span','','Aqunopia'),icon('chevron'))
     brand.onclick=bind('worlds')
@@ -96,20 +95,25 @@ export class Hud {
       const text=b.textContent!
       b.setAttribute('aria-label',text)
       b.title=text+'  ·  '+'RLMJP'[i]
+      b.setAttribute('aria-keyshortcuts','RLMJP'[i])
     })
     this.use = button('F · '+tr('use'),bind('use'),'focus')
     at('#context').replaceChildren(this.use)
     at('#depth').replaceChildren(this.depth,el('small','','m'))
-    at('#depth').setAttribute('title',tr('depth'))
-    this.temp.title=tr('temp')
-    this.coords.title=tr('position')+' (X / Y / Z)'
+    identify(at('#depth'),tr('depth'))
+    identify(at('.bearing'),tr('azimuth'))
+    identify(this.temp,tr('temp'))
+    identify(this.coords,tr('position')+' (X / Y / Z)')
     at('#thermo').replaceChildren(icon('thermometer'),this.temp,this.coords)
-    const speed = el('div','speed')
-    speed.append(tool('minus',tr('slower'),bind('slower'),'-'),this.pace,
-      el('small','','m/s'),tool('plus',tr('faster'),bind('faster'),'+'))
-    speed.title = tr('pace')
-    at('.pace').replaceChildren(speed, tool('keys',tr('keys'),bind('keys'),'?'))
+    const speed = at('.speed')
+    identify(speed,tr('pace'))
+    const setting=el('div','setting')
+    setting.append(el('small','caption',tr('pace')),this.pace,el('small','unit','m/s'))
+    speed.replaceChildren(tool('minus',tr('slower'),bind('slower'),'-'),setting,
+      tool('plus',tr('faster'),bind('faster'),'+'))
+    utilities.append(tool('keys',tr('keys'),bind('keys'),'?'))
     this.update(performance.now(),true)
+    if(prior>=0) this.root.querySelectorAll('button')[prior]?.focus({preventScroll:true})
   }
 
   show(key: Label,ms=3300) {
@@ -122,30 +126,37 @@ export class Hud {
   }
 
   update(ms: number,force=false) {
-    const automatic=!!this.host.dive.pilot.mode
-    // A handoff must be visible on the next frame, even at high refresh.
-    if(!force && (this.root.hidden || (ms-this.last<100 && this.automatic===automatic))) return
+    if(this.root.hidden) return
+    const {dive:d,options,tr,paused} = this.host
+    const {pose,target} = d.world, {p}=pose, mode=d.pilot.mode
+    const automatic=!!mode, angle=target?heading(sub(target,p)):null
+    const depth=d.depth
+    this.ring.draw(pose.yaw,pose.pitch)
+    this.instruments.draw(pose.yaw,angle,Math.round(depth*50)/50,pose.speed,this.night)
+    reading(this.heading,degree(pose.yaw))
+    // Keep the scale moving with the camera. Refresh slower-changing readings
+    // together, except for control handoff, which must reach the next frame.
+    if(!force && ms-this.last<100 && this.automatic===automatic) return
     this.automatic=automatic
     this.last=ms
-    const {dive:d,options,tr,paused} = this.host
-    const {pose,target} = d.world
-    const {p} = pose
-    if(this.facing!==pose.yaw) {
-      this.facing=pose.yaw
-      compass(this.dial,pose.yaw)
-      this.heading.textContent=degree(pose.yaw)
-    }
-    this.depth.textContent=d.depth.toFixed(1)
-    this.region.textContent=nameOf(d.climate,options)
-    this.temp.textContent=d.water.temperature.toFixed(1)+' °C'
-    this.coords.textContent=[p.x,p.y,p.z].map(x=>Math.round(x)).join('  /  ')
-    this.pace.textContent=pose.speed.toFixed(pose.speed<1?2:1)
-    this.lamp.setAttribute('aria-pressed',String(pose.lamp))
-    this.auto.setAttribute('aria-pressed',String(automatic))
-    this.target.hidden=!target && !paused
-    if(paused) this.target.textContent=tr('paused')
-    else if(target) this.target.textContent = tr('goal')+'  ·  '+degree(heading(sub(target,p)))+
-      '  ·  '+distance(target,p).toFixed(0)+' m'
+    const daylight=sky(d.world.time).daylight
+    this.night=this.night ? daylight<.28 || depth>92 : daylight<.21 || depth>108
+    this.root.classList.toggle('night',this.night)
+    reading(this.depth,depth.toFixed(1))
+    reading(this.region,nameOf(d.climate,options))
+    reading(this.temp,d.water.temperature.toFixed(1)+' °C')
+    reading(this.coords,[p.x,p.y,p.z].map(x=>Math.round(x)).join('  /  '))
+    reading(this.pace,pose.speed.toFixed(pose.speed<1?2:1))
+    this.lampState.hidden=!pose.lamp
+    this.pilotState.hidden=!automatic
+    press(this.lamp,pose.lamp)
+    press(this.auto,automatic)
+    this.target.hidden=!target && !paused && !mode
+    this.target.classList.toggle('navigation',!!target && !paused)
+    if(paused) reading(this.target,tr('paused'))
+    else if(target && angle!==null) reading(this.target,tr('goal')+'  ·  '+degree(angle)+
+      '  ·  '+distance(target,p).toFixed(0)+' m')
+    else if(mode) reading(this.target,tr(mode==='depth'?'deep':mode==='revisit'?'follow':mode))
     at('#context').hidden=paused || !d.layer?.available()
   }
 }

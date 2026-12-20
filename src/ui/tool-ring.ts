@@ -1,0 +1,83 @@
+import { at, el } from './dom.ts'
+import { horizon } from './horizon.ts'
+import { icon } from './icons.ts'
+import type { Translate } from './text.ts'
+
+// The ring is a disclosure. It does not take over the simulation or trap focus.
+export class ToolRing {
+  private trigger=at<HTMLButtonElement>('#openTools')
+  private panel=at('#instruments')
+  private scope=at<HTMLCanvasElement>('#horizon')
+  private hint=at('#selection')
+  private name=el('span')
+  private tr!:Translate
+  private yaw=NaN
+  private pitch=NaN
+
+  constructor() {
+    const toggle=()=>this.panel.hidden?this.open():this.close()
+    this.trigger.onclick=toggle
+    this.panel.addEventListener('pointerover',event=>this.describe(event.target))
+    this.panel.addEventListener('focusin',event=>this.describe(event.target))
+    this.panel.addEventListener('pointerleave',()=>this.describe(document.activeElement))
+    this.panel.addEventListener('click',event=>{
+      if(event.detail && event.target instanceof Element && event.target.closest('button')) this.close()
+    },true)
+    const outside=(event:Event)=>{
+      const target=event.target
+      if(target instanceof Node && !this.panel.contains(target) && !this.trigger.contains(target)) this.close(false)
+    }
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('focusin',outside)
+    window.addEventListener('blur',()=>this.close(false))
+    window.addEventListener('keydown',e=>{
+      if(e.altKey || e.metaKey || e.ctrlKey || e.isComposing || !at('#curtain').hidden || at<HTMLDialogElement>('#panel').open) return
+      if(e.code==='KeyT' && !at('#hud').hidden) {
+        e.preventDefault()
+        if(!e.repeat) {
+          toggle()
+          if(!this.panel.hidden) at('#dock button').focus()
+        }
+      } else if(e.key==='Escape' && !this.panel.hidden) {
+        e.preventDefault()
+        this.close()
+      }
+    })
+  }
+
+  label(tr:Translate) {
+    this.tr=tr
+    this.trigger.replaceChildren(icon('lens'),icon('close'),this.name)
+    this.refresh()
+  }
+  private describe(target:EventTarget|null) {
+    const control=target instanceof Element?target.closest('button'):null
+    this.hint.textContent=control && this.panel.contains(control)?control.title:this.tr('tools')
+  }
+  private refresh() {
+    const name=this.tr(this.panel.hidden?'tray':'close')
+    this.trigger.setAttribute('aria-expanded',String(!this.panel.hidden))
+    this.trigger.title=name+'  ·  T'
+    this.name.textContent=name
+    this.describe(document.activeElement)
+  }
+  private open() {
+    if(document.pointerLockElement) document.exitPointerLock()
+    this.panel.hidden=false
+    this.scope.width=this.scope.height=360
+    this.refresh()
+    if(Number.isFinite(this.yaw)) horizon(this.scope,this.yaw,this.pitch)
+  }
+  close(focus=true) {
+    if(this.panel.hidden) return
+    if(focus && this.panel.contains(document.activeElement)) this.trigger.focus({preventScroll:true})
+    this.panel.hidden=true
+    this.refresh()
+  }
+  draw(yaw:number,pitch:number) {
+    if(this.yaw===yaw && this.pitch===pitch) return
+    this.yaw=yaw
+    this.pitch=pitch
+    if(!this.panel.hidden) horizon(this.scope,yaw,pitch)
+  }
+}

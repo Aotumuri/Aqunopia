@@ -24,6 +24,7 @@ export function tool(key: Icon, label: string, run: ()=>void, hotkey = '') {
   const b = el('button','icon')
   b.type = 'button'
   b.setAttribute('aria-label',label)
+  if(hotkey) b.setAttribute('aria-keyshortcuts',hotkey)
   b.title = hotkey ? label+'  ·  '+hotkey : label
   b.append(icon(key))
   b.onclick = run

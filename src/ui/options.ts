@@ -60,7 +60,7 @@ export function controls(host: Host) {
   const content=el('div','help')
   const bindings: [string,Label][] = [
     ['W A S D','helpMove'],['Space E  /  C Q','helpUp'],['← ↑ → ↓','helpLook'],['Esc','helpLock'],
-    ['− +  /  Shift','helpSpeed'],['R','helpAuto'],['L','lamp'],['M','map'],['P  /  N','helpCamera'],['J','book'],
+    ['− +  /  Shift','helpSpeed'],['T','tools'],['R','helpAuto'],['L','lamp'],['M','map'],['P  /  N','helpCamera'],['J','book'],
     ['F','use'],['K','pause'],['H','helpHide'],['V','mute'],['O','settings'],['B','helpWorld'],['?','keys'],
   ]
   for(const [keys,action] of bindings) {

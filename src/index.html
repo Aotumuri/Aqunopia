@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#042338">
   <meta name="description" content="Aqunopia — 光の揺れる海を、どこまでも。 A living ocean to explore at your own pace.">
@@ -18,9 +18,12 @@
     <div class="veil" hidden></div>
     <section id="hud" hidden>
       <h1><button id="brand" type="button"><span>Aqunopia</span></button></h1>
-      <div class="bearing"><canvas id="dial" aria-hidden="true"></canvas><span id="heading"></span></div>
-      <nav id="utilities"></nav>
+      <div class="bearing">
+        <canvas id="dial" aria-hidden="true"></canvas>
+        <div class="course"><span id="heading"></span></div>
+      </div>
       <div class="telemetry">
+        <canvas id="bathymeter" aria-hidden="true"></canvas>
         <div id="region"></div>
         <div id="depth"></div>
         <div id="thermo"></div>
@@ -28,9 +31,26 @@
       <div class="tools">
         <div id="target" hidden></div>
         <div id="message" role="status"></div>
-        <nav id="dock"></nav>
       </div>
-      <div class="pace"></div>
+      <div class="activeTools">
+        <button id="lightOn" type="button" hidden></button>
+        <button id="pilotOn" type="button" hidden></button>
+      </div>
+      <div class="pace">
+        <div class="cruise">
+          <canvas id="gauge" aria-hidden="true"></canvas>
+          <div class="speed"></div>
+        </div>
+        <button type="button" id="openTools" aria-expanded="false" aria-controls="instruments" aria-keyshortcuts="T"></button>
+      </div>
+      <div id="instruments" hidden>
+        <div class="orbit">
+          <canvas id="horizon" aria-hidden="true"></canvas>
+          <div id="selection" aria-hidden="true"></div>
+          <nav id="dock"></nav>
+          <nav id="utilities"></nav>
+        </div>
+      </div>
       <div id="context" hidden></div>
     </section>
     <div id="curtain">

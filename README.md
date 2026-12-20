@@ -12,6 +12,7 @@ while. Your chart grows as you travel. Keep photos and notes in your journal.
 
 Drag to look around. Swim with **W A S D**, rise with **E** and dive with **Q**.
 Choose **R** for an automatic swim. Look around or move to take over again.
+Open the instrument ring with **T** or select **Tools** by the speed scale.
 Press **H** to hide the display and **?** for the full controls.
 
 The interface supports Japanese and English. Saves live in this browser.
