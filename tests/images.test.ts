@@ -27,6 +27,8 @@ test('shared maps coalesce, retain independent transforms and close on the final
   const u=await a.extension(parser).loadTexture(0)
   const v=await b.extension(parser).loadTexture(0)
   assert.equal(u.source,v.source)
+  assert.equal(a.storage[0],b.storage[0])
+  assert.notEqual(a.storage[1],b.storage[1])
   v.repeat.set(2,1)
   assert.equal(u.repeat.x,1)
   assert(!u.flipY && a.owns(v) && b.owns(u))

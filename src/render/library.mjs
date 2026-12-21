@@ -8,6 +8,7 @@ import { swimmer } from './skeleton.mjs'
 import { ArrivalDepth } from './dissolve.mjs'
 import { SkinPrograms } from './programs.mjs'
 import { Volume } from './volume.mjs'
+import { Revisit } from './revisit.mjs'
 import { ImagePool } from './images.mjs'
 import { Surfaces } from './surfaces.mjs'
 import { IceCover } from './pack.mjs'
@@ -170,6 +171,7 @@ export class Library {
     this.sediment=new Surfaces(uniforms,urls.sediment,groundMap,this,undefined,'uSediment',['Color','Relief'])
     this.shore=new Surfaces(uniforms,urls.shore,groundMap,this,undefined,'uShore',['Color','Relief'])
     this.images=new ImagePool(urls.images,read,this)
+    this.recent=new Revisit((rec,retire)=>this.disposeRecord(rec,retire))
     this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   }
 
@@ -220,6 +222,7 @@ export class Library {
     this.time=time
     this.ice.plates.length=0
     this.frame++
+    this.recent.begin(time,this.frame)
     this.surfaces.expire(this.frame)
     this.minerals.expire(this.frame)
     this.surfaces.present(time)
@@ -308,6 +311,10 @@ export class Library {
   request(id,kind='single',paired=kind==='budding') {
     if(!urls[id]) return
     let rec=this.records.get(id)
+    if(!rec && this.recent.entries.size) {
+      rec=this.recent.take(id,kind,paired)
+      if(rec)this.records.set(id,rec)
+    }
     if(!rec || this.frame>=rec.retry) {
       const soft=kind==='tissue'||kind==='flow'
       rec={id,kind,layered:kind==='layered',soft:soft||paired,paired,
@@ -546,6 +553,11 @@ export class Library {
 
   drop(rec,retire=true) {
     this.records.delete(rec.id)
+    if(retire && this.recent.keep(rec))return
+    this.disposeRecord(rec,retire)
+  }
+
+  disposeRecord(rec,retire) {
     rec.controller.abort()
     rec.group?.dispose()
     for(const item of rec.objects) {
@@ -568,6 +580,7 @@ export class Library {
       this.textureBytes-=this.finder.bytes
       this.finder=null
     }
+    this.recent.clear()
     for(const rec of this.records.values()) this.drop(rec,false)
     this.programs.clear()
     this.depth.clear()

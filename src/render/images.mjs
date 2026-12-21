@@ -37,6 +37,7 @@ export class ImagePool {
         for(const map of maps) sources.add(map.source)
       }),
       owns:map=>sources.has(map.source),
+      get storage(){return [...new Set(records)]},
       extension:parser=>({
         name:'sharedImages',
         loadTexture:index=>{

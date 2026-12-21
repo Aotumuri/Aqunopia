@@ -75,10 +75,8 @@ test('the lens and arrival cuts follow a clipped skeleton without hiding a flexi
 })
 
 function fixture() {
-  const library=Object.create(Library.prototype)
+  const library=new Library({})
   library.frame=1
-  library.meshBytes=0
-  library.records=new Map()
   library.load=()=>{}
   const resident=(id:number)=>{
     library.request(id,'budding')
@@ -480,6 +478,39 @@ test('a closer instance releases only an unused intermediate after promotion',()
   assert.equal(lib.request(11,'rigid'),fine)
   lib.reset()
   assert.equal(lib.meshBytes+lib.textureBytes,0)
+})
+
+test('a retired instance stays out of fallback and returns without a second read',()=>{
+  const lib=new Library({})
+  let loads=0,released=0,disposed=0
+  lib.load=()=>{loads++}
+  lib.begin(1)
+  lib.request(11,'rigid')
+  const mid=lib.records.get(11)
+  mid.lease={storage:[{bytes:80}],release(){released++}}
+  mid.assets={meshBytes:45,textureBytes:0,dispose(){disposed++}}
+  lib.meshBytes=45
+  for(let j=1;j<=301;j++)lib.begin(1+j/60)
+  assert.equal(lib.records.size,0)
+  assert.equal(lib.recent.bytes,125)
+  assert.equal(lib.meshBytes,45)
+  assert.equal(lib.request(10,'rigid'),undefined)
+  assert.equal(lib.request(11,'rigid'),mid)
+  assert.equal(loads,2)
+  assert.equal(mid.used,lib.frame)
+  assert.equal(lib.recent.bytes,0)
+  assert.equal(lib.meshBytes,45)
+  assert.equal(disposed+released,0)
+  lib.begin(7)
+  lib.drop(mid)
+  lib.reset()
+  assert.equal(lib.recent.bytes+lib.meshBytes,0)
+  assert.equal(released,1)
+  assert.equal(disposed,1)
+  assert(mid.controller.signal.aborted)
+  lib.request(11,'rigid')
+  assert.equal(loads,3)
+  lib.reset()
 })
 
 test('the arriving forest casts through the same moving complementary silhouette',()=>{
