@@ -1,3 +1,4 @@
+import { finish } from './finish.ts'
 import { reefstone } from './reefstone.ts'
 import { looseFinish, loosePlacement } from './shells.ts'
 import { bedHeight, ridges } from './bedforms.ts'
@@ -306,6 +307,7 @@ ${focusLight}
 
 ${substrate}
 ${reefstone}
+${finish}
 ${looseFinish}
 
 vec3 pigment(vec3 c, vec2 uv, int kind) {
@@ -418,14 +420,15 @@ vec3 material(vec3 p, inout vec3 n, inout float gloss, inout float glow) {
     if (vMat==6) { c *= .95+.05*sin(uv.x*71.); glow = .195; }
     gloss = vMat==7 ? .94 : .32;
     if (vMat==9) glow = .067;
-  } else if (vMat>=10) {
+  } else if (vMat>=10 && vMat<=12) {
+    return coating(n,gloss);
+  } else if (vMat>=13) {
     vec4 a = texture(uAtlas,q*cycles(.091));
     vec4 b = texture(uAtlas,q*cycles(.64));
     float crust = smoothstep(.6,.83,a.r*.55+b.r*.32+a.g*.2);
     if(vMat==13) { glow = 1.; return c; }
     if(vMat==14) { glow = .3; gloss = .7; }
-    else if (vMat==11) { gloss = .36; c *= .8+.36*b.g; }
-    else if (vMat==12 || vMat==15) { c *= .61+.37*a.r+.33*b.a; }
+    else if (vMat==15) { c *= .61+.37*a.r+.33*b.a; }
     else { gloss = .16; c *= .9+.15*b.r; }
     c = mix(c,vec3(.117,.214,.18),crust*.8);
     n = normalize(n+(b.rga-.5)*(.046+crust*.63));
@@ -464,9 +467,11 @@ void main() {
   if(beam>0.) beam*=inspectionShade(vPoint,n,uFlood.x);
   // Finite flood source. Preserve the relief of pale sediment and
   // avoid a discontinuity against neighboring physical receivers.
-  float coverage = .16+.82*max(0.,dot(normalize(uEmitter-vPoint),n));
-  light += vec3(.926,.874,.781)*beam*coverage;
-  float edge = pow(1.-abs(dot(dir,n)),3.);
+  vec3 source=normalize(uEmitter-vPoint);
+  float coverage = .16+.82*max(0.,dot(source,n));
+  vec3 flood=vec3(.926,.874,.781)*beam;
+  light += flood*coverage;
+  float edge = pow(sat(1.-abs(dot(dir,n))),3.);
   float glint = pow(max(dot(reflect(-uSun,n),-dir),0.),27.)*(1.-occlusion);
   if(vMat==5 || vMat==6 || vMat==18) light += vec3(.29,.24,.21)*day*exp(-.04*h);
   if(vMat==32) light+=day*falloff*vec3(.527,.344,.212)+vec3(.151,.102,.061)*beam;
@@ -489,7 +494,13 @@ void main() {
   if(vMat!=13 && vMat!=9 && vMat!=14)
     glow *= .02+.98*day*exp(-.02*h);
   vec3 col = color * mix(light,vec3(1.),glow)*min(vUv.z,1.1);
-  col += gloss*(glint*(1.-.97*shelter)+.27*edge)*(day*falloff+beam);
+  if(vMat>=10 && vMat<=12) {
+    vec3 reflection=reflect(dir,n);
+    vec3 ambientReturn=seaHue(reflection)*(.189+.747*edge)*(1.-.66*shelter);
+    vec3 directReturn=glint*(1.-.97*shelter)*day*falloff;
+    col+=gloss*(directReturn+ambientReturn)*(1.-.71*occlusion);
+    if(beam>0.) col+=flood*lampReturn(n,dir,source,gloss,color);
+  } else col+=gloss*(glint*(1.-.97*shelter)+.27*edge)*(day*falloff+beam);
   col += glow*color*.24;
 ${shoalLight}
   float scatter = max(.32,1.-.61*glow);
