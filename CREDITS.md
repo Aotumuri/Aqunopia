@@ -1078,3 +1078,14 @@ Visual and anatomical references consulted 2026-12-21 JST.
 Treat the text and photographs as rights reserved. No image, mesh,
 texture, measurements or text from these references is redistributed.
 The forms, pigmentation and motion in the study are original.
+
+Water across a kelp margin, consulted 2026-12-21.
+[Akkaynak and Treibitz, CVPR 2018](https://openaccess.thecvf.com/content_cvpr_2018/papers/Akkaynak_A_Revised_Underwater_CVPR_2018_paper.pdf#page=4)
+informed the separate treatment of direct loss and scattered light.
+Reviewed varying density and shafts in the
+[SIGGRAPH 2014 course](https://www.advances.realtimerendering.com/s2014/index.html),
+the [2015 course](https://advances.realtimerendering.com/s2015/)
+and the [Decima atmospheric study](https://www.guerrilla-games.com/media/News/Files/DecimaSiggraph2017.pdf#page=19).
+Reference only, rights remain with their authors. No code, measurements,
+slides or other assets are incorporated. The local grid, visual coefficients
+and integration are original artistic approximations.
