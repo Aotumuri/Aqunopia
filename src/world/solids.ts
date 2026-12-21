@@ -230,9 +230,7 @@ function uphill(space:WaterSpace,start:Vec,d:Vec,r:number,p:Vec,base:number) {
   const limit=dot(d,d)
   const bound=(Math.sqrt(limit)+Math.max(1,Math.abs(p.x),Math.abs(p.z))*Number.EPSILON)**2
   for(let i=0;i<3;i++) {
-    const e=1/512 // Exactly representable even at the travel horizon.
-    const height=(x:number,z:number)=>bottom(space,vec(p.x+x,0,p.z+z),r)
-    const n=vec(height(-e,0)-height(e,0),2*e,height(0,-e)-height(0,e))
+    const n=bedNormal(space,p,r)
     p=madd(p,n,(base-p.y)*n.y/dot(n,n))
     const moved=dist2(start,p)
     if(moved>limit) p=madd(start,sub(p,start),Math.sqrt(limit/moved))
@@ -280,12 +278,98 @@ function step(space: WaterSpace, start: Vec, d: Vec, r: number) {
   return start
 }
 
-export function sweep(space: WaterSpace, start: Vec, delta: Vec, r = .29) {
+function bedNormal(space:WaterSpace,p:Vec,r:number) {
+  const e=1/512 // Exactly representable even at the travel horizon.
+  const h=(x:number,z:number)=>bottom(space,vec(p.x+x,0,p.z+z),r)
+  return vec(h(-e,0)-h(e,0),2*e,h(0,-e)-h(0,e))
+}
+
+interface Plane {n:Vec, minimum:number}
+
+// Include two short probes where the stroke leaves a supporting face.
+const fractions=[1/128,1/64,...Array.from({length:32},(_,i)=>(i+1)/32)]
+
+function firstBlock(space:WaterSpace,start:Vec,v:Vec,r:number) {
+  for(let j=0;j<fractions.length;j++){
+    const t=fractions[j],p=madd(start,v,t)
+    const base=bottom(space,p,r)
+    if(p.y<base){
+      const n=unit(bedNormal(space,p,r))
+      return {j,n,minimum:dot(v,n)+(base-p.y+.000002)*n.y/t}
+    }
+    if(p.y>space.surface-r)
+      return {j,n:vec(0,-1,0),minimum:(start.y+r-space.surface)/t}
+    const gap=space.obstacles.clearance(p,r)
+    if(gap<r) {
+      const n=gradient(space.obstacles,p,r,.001)
+      return {j,n,minimum:dot(v,n)+(r-gap+.000002)/t}
+    }
+  }
+}
+
+// A second correction at an acute corner can undo the first. Retain
+// both support planes while resolving the remaining component.
+function clip(v:Vec,{n,minimum}:Plane,last?:Plane) {
+  const q=madd(v,n,minimum-dot(v,n))
+  if(!last) return q
+  const c=dot(last.n,n),loss=last.minimum-dot(last.n,q)
+  if(loss<=0 || c*c>.9999) return q
+  return madd(q,madd(last.n,n,-c),loss/(1-c*c))
+}
+
+// A short command can end beyond the edge that first obstructed it.
+// Refine only a stalled step and keep its last clear sample.
+function alongEdge(space:WaterSpace,start:Vec,d:Vec,r:number,previous:Vec) {
+  const limit=dot(d,d),span=r+Math.sqrt(limit)
+  if(space.obstacles.clearance(start,span)>=span) return previous
+  let v=d,last:Plane|undefined
+  // The separation margin of a direct hit can lie behind a valid
+  // starting point. Keep the eye still when already in contact.
+  let advance=dot(sub(previous,start),d)
+  let best=advance<=0 && free(space,start,r)?start:previous
+  advance=Math.max(0,advance)
+  for(let i=0;i<7;i++){
+    const block=firstBlock(space,start,v,r)
+    const t=block?fractions[block.j-1]??0:1
+    const projection=dot(v,d)*t
+    if(projection>advance && (!block || !firstBlock(space,start,scale(v,t),r))) {
+      best=madd(start,v,t)
+      advance=projection
+    }
+    if(!block)break
+    // Keep clearance at the sampled fraction and at the end. A plane
+    // found near the start can cut off the rest of the same stroke.
+    if(block.minimum<0) block.minimum*=fractions[block.j]
+    v=clip(v,block,last)
+    last=block
+    const speed=dot(v,v)
+    if(dot(v,d)<=advance+1e-10 || speed<1e-12)break
+    if(speed>limit)v=scale(v,Math.sqrt(limit/speed))
+  }
+  return best
+}
+
+function traverse(space:WaterSpace,start:Vec,delta:Vec,r:number,steer:boolean) {
   const n = Math.max(1,Math.ceil(Math.hypot(delta.x,delta.y,delta.z)/Math.min(r*.62,.18)))
   const d = scale(delta,1/n)
   let p = start
-  for (let i = 0; i < n; i++) p = step(space,p,d,r)
+  const limit=dot(d,d)
+  for(let i=0;i<n;i++) {
+    const q=step(space,p,d,r)
+    const stalled=steer && limit>1e-10 && dist2(q,p)<.08**2*limit
+    p=stalled?alongEdge(space,p,d,r,q):q
+  }
   return p
+}
+
+// A short push from another swimmer and a command to swim along
+// a surface have different purposes. Preserve passive corrections.
+export function sweep(space:WaterSpace,start:Vec,delta:Vec,r=.29) {
+  return traverse(space,start,delta,r,false)
+}
+
+export function stroke(space:WaterSpace,start:Vec,delta:Vec) {
+  return traverse(space,start,delta,.29,true)
 }
 
 export function unobstructed(space: WaterSpace, start: Vec, end: Vec, radius = .1,host?:Vec) {

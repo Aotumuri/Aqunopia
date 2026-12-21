@@ -1,6 +1,6 @@
 import { add, clamp, ease, length, lerp, look, PI, scale, sub, TAU, vec, wrap, type Vec } from '../core/math.ts'
 import { MAX_COORD } from '../world/ocean.ts'
-import { sweep, type WaterSpace } from '../world/solids.ts'
+import { stroke, sweep, type WaterSpace } from '../world/solids.ts'
 import type { Pose } from '../state/session.ts'
 
 export const MIN = .35, MAX = 18
@@ -59,7 +59,7 @@ export class Motion {
     this.velocity = lerp(this.velocity,desired,ease(length(steer)>.1 ? 4.5 : 5.7,dt))
     if(length(this.velocity)>MAX) this.velocity = scale(this.velocity, MAX/length(this.velocity))
     const start = pose.p
-    const next = confine(space,start,sweep(space,start,scale(this.velocity,dt)))
+    const next = confine(space,start,stroke(space,start,scale(this.velocity,dt)))
     this.track(start,next,dt)
     pose.p = next
   }
