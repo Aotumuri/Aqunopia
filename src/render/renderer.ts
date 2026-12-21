@@ -2,6 +2,7 @@ import { cross, dot, look, sub, vec, type Vec } from '../core/math.ts'
 import { cell } from '../core/random.ts'
 import { iceVisible } from './horizon.ts'
 import { seaLevel, type Habitat } from '../world/ocean.ts'
+import type { WaterMass } from '../world/water-mass.ts'
 import type { Light } from './lights.ts'
 import type { BufferMesh } from './gl.ts'
 import { Stage, type Stroke } from './stage.mjs'
@@ -20,6 +21,7 @@ export interface Frame {
   water: Habitat
   quality: Quality
   canopy?: number
+  mass?: WaterMass
   lights?: Light[]
 }
 

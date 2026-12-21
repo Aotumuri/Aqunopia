@@ -29,7 +29,7 @@ export class Stage {
   readonly crownBytes: number
   readonly plumeBytes: number
   readonly shadowBytes: { sun:number, fixture:number, inspection:number }
-  readonly raster: { samples:number, resolved:number, multisample:number, contact:number, scattering:number }
+  readonly raster: { samples:number, resolved:number, multisample:number, contact:number, scattering:number, columns:number }
   readonly library: {
     readonly meshBytes: number, readonly textureBytes: number, readonly loadedBytes: number
     readonly crust: { readonly bytes:number, rise():number, geometry(id:number):Geometry|undefined }

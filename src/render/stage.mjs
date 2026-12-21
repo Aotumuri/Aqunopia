@@ -270,7 +270,8 @@ export class Stage {
     const resolved=this.target?8*this.target.width*this.target.height:0
     const contact=this.contact?4*this.contact.width*this.contact.height:0
     const scattering=this.screen?4*this.screen.width*this.screen.height:0
-    return {samples,resolved,multisample:resolved*samples,contact,scattering}
+    const columns=this.uniforms.uColumns.value.image.data.byteLength
+    return {samples,resolved,multisample:resolved*samples,contact,scattering,columns}
   }
 
   inBeam(x,y,z,r) {
@@ -411,6 +412,7 @@ export class Stage {
     this.haze?.geometry.dispose()
     this.haze?.material.dispose()
     this.uniforms.uAtlas.value.dispose()
+    this.uniforms.uColumns.value.dispose()
     this.brain.dispose()
     this.crownBytes=0
     for(const obj of [this.water,this.dust,this.post]) {

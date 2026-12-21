@@ -111,7 +111,7 @@ vec3 airLight(vec3 exitDir,vec3 noon,float alignment,float spread,float spot,flo
   return dome;
 }
 
-vec3 waterline(vec3 dir, float level, vec3 water) {
+vec3 waterline(vec3 dir, float level, vec3 water, float column) {
   vec2 hit=uEye.xz+dir.xz*level;
   vec3 wave=waveSample(hit);
   // Near grazing incidence several folds can enter one pixel.
@@ -225,7 +225,7 @@ vec3 waterline(vec3 dir, float level, vec3 water) {
     surface+=vec3(.274,.51,.578)*vicinity*(.54+.82*skyWeight)*day;
   }
   float rangeFade=smoothstep(.007,.135,dir.y)*(1.-smoothstep(58.,123.,plane));
-  vec3 clarity=exp(-mix(vec3(.062,.031,.022),vec3(.138,.092,.107),uZone.w)*max(.0,plane)*(.83+uSea.w*.69));
-  return mix(water,waterPath(surface,water,plane,clarity),rangeFade);
+  vec3 clarity=exp(-mix(vec3(.062,.031,.022),vec3(.138,.092,.107),column)*max(.0,plane)*(.83+uSea.w*.69));
+  return mix(water,waterPath(surface,water,plane,clarity,column),rangeFade);
 }
 `

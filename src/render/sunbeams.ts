@@ -85,6 +85,11 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
   float channel=openWater*(1.-smoothstep(15.,33.,depth));
   float forward=max(.0,dot(dir,uSun));
   level-=(.329+.578*smoothstep(.639,.961,forward))*channel;
+  // Near the refracted sun the same crease illuminates a long stretch
+  // of water. Keep its finer structure where successive taps overlap.
+  float stand=smoothstep(.064,.726,uZone.w)*(1.-diffuse);
+  float overlap=1.-smoothstep(.071,.84,radius);
+  level-=stand*(.208+.906*overlap);
   // Accumulate the two kinds of return separately to the same
   // four intersections. Foam and focused sun have different lobes.
   float aerated=openWater*(.36+.64*exp(-.284*depth))*(1.-smoothstep(12.,21.,depth));
@@ -95,10 +100,15 @@ vec4 shaftsThroughWater(vec3 dir,float d) {
   float transmit=sqrt(decay);
   for(int i=0;i<28;i++) {
     float s=(float(i)+.5)*interval;
-    float sky=textureLod(uAtlas,cloud+travel*s,1.27+2.06*diffuse).r;
+    vec2 gaps=textureLod(uAtlas,cloud+travel*s,1.27+2.06*diffuse).rg;
+    float sky=gaps.x;
     float source=.248+.786*smoothstep(.431,.697,sky);
     // Narrow lanes of light under a broken floating cover.
-    source*=mix(1.,.29+1.53*smoothstep(.496,.697,sky),uZone.w);
+    float openings=.29+1.53*smoothstep(.496,.697,sky);
+    // Filter the broad openings through a second scale of leaf cover.
+    float small=smoothstep(.321,.672,gaps.y);
+    openings=mix(openings,.327+1.23*small*smoothstep(.347,.654,sky),stand);
+    source*=mix(1.,openings,uZone.w);
     float power=1.;
     if(diffuse<1.) {
       float lens=projectedLight((origin+speed*s)*(1./16.),level,depth-dir.y*s);

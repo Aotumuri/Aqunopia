@@ -12,6 +12,7 @@ import type { Quality } from '../render/quality.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Options, Session } from '../state/session.ts'
 import { waterColumn } from '../world/kelp.ts'
+import { WaterMass } from '../world/water-mass.ts'
 import { Grove } from '../world/grove.ts'
 import { ground } from '../world/ground.ts'
 import { climate, current, habitat, oceanBed, seaLevel, seedKey } from '../world/ocean.ts'
@@ -37,6 +38,7 @@ export class Dive {
   pilot = new Pilot()
   layer?: Layer
   lifeDt = 0
+  private readonly mass: WaterMass
   private gentle = false
   private population = 1
 
@@ -46,6 +48,7 @@ export class Dive {
     const seed = this.seed = seedKey(world.seed)
     const bed = oceanBed(seed,composition.shape?.(seed,oceanBed(seed)))
     this.sea = {floor:ground(bed),obstacles:new Obstacles(),surface:seaLevel(world.time)-.29}
+    this.mass=new WaterMass(seed,bed)
     this.layer = composition.layer?.({session:world,seed,sea:this.sea,renderer:r})
     this.groups = new Batches(r,{...reefs,...garden,...swimmers,...animals,
       lyretail,surge:tier=>lagoon(tier,'wrasse',true)})
@@ -130,7 +133,7 @@ export class Dive {
     const {yaw,pitch,lamp,p} = world.pose
     const water=this.water
     r.begin({seed:this.seed,travel:this.motion.travel,eye:p,yaw,pitch,lamp,fov:options.fov,time:world.time,water,quality,
-      canopy:waterColumn(this.seed,p,this.sea.floor),lights:this.layer?.lights?.()})
+      canopy:waterColumn(this.seed,p,this.sea.floor),mass:this.mass.follow(p),lights:this.layer?.lights?.()})
     const clearance=p.y-this.sea.floor(p.x,p.z)
     if(water.cold>.325 || quality.detail)
       r.assets.shelf(water.cold,-p.y,clearance,quality.detail)

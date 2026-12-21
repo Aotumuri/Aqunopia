@@ -14,6 +14,8 @@ uniform vec4 uSea; // depth, daylight, amber, turbidity
 uniform vec4 uFrame; // elapsed seconds, lamp, view distance, optical detail
 uniform vec4 uZone; // cold, heat, forest, canopy
 uniform sampler2D uAtlas;
+uniform highp sampler2D uColumns;
+uniform vec3 uColumnUV;
 uniform sampler2D uFocus, uWaves;
 uniform vec3 uPack;
 uniform sampler2D uCover;
@@ -58,17 +60,19 @@ float blocked(vec3 pos,float h) {
   return opacityAt(hit,clamp(h*.068,.32,4.5))*(1.-smoothstep(59.,94.,h));
 }
 
-vec3 extinction(float dim) {
+vec3 extinction(float dim,float concentration) {
   float density=mix(.023+.022*uSea.w,.0085+.011*uSea.w,dim);
   vec3 clear=vec3(1.46,.83,.72)*density;
-  return mix(clear,vec3(.16,.102,.091),uZone.w);
+  return mix(clear,vec3(.16,.102,.091),concentration);
 }
 
-vec3 seaHue(vec3 dir);
+vec3 seaHue(vec3 dir,float column);
 ${turbidity}
 ${shelfTransfer}
 
-vec3 seaHue(vec3 dir) {
+vec3 seaHue(vec3 dir) { return seaHue(dir,uZone.w); }
+
+vec3 seaHue(vec3 dir,float column) {
   float above = sat(dir.y*.88+.46);
   float clear = exp(-depth*.009);
   vec3 shallow = mix(vec3(.006,.108,.282),vec3(.026,.75,.81),pow(above,1.25));
@@ -82,17 +86,17 @@ vec3 seaHue(vec3 dir) {
   float fromSky=clearPath*smoothstep(.19,.93,dir.y);
   lagoon+=vec3(.038,.142,.116)*clearPath*cap*intoSun*intoSun;
   lagoon+=vec3(.361,.271,.327)*fromSky*pow(intoSun,5.);
-  tone=mix(tone,lagoon,clearDay());
+  tone=mix(tone,lagoon,clearDayAt(column));
   tone=mix(tone,tone*vec3(1.65,1.06,.68),uZone.z*.88);
   vec3 green=mix(vec3(.017,.106,.16),vec3(.043,.572,.655),above*above);
   green*=.433+.567*exp(-depth*.031);
-  tone=mix(tone,green,uZone.w);
+  tone=mix(tone,green,column);
   tone = mix(tone, vec3(.24,.64,.76)*(.29+above*.65),uZone.x*.63);
   tone = mix(tone, vec3(.13,.18,.25)*(.58+above*.44),uZone.y*.74);
   float mu = max(dot(dir,uSun),0.);
   vec3 scatter = vec3(.123,.267,.241) * pow(mu,5.) + vec3(.72,.66,.45)*pow(mu,52.);
-  scatter*=(1.-uMoon.w)*(1.-.69*clearDay());
-  scatter*=mix(vec3(1.),vec3(1.02,.925,.779),uZone.w);
+  scatter*=(1.-uMoon.w)*(1.-.69*clearDayAt(column));
+  scatter*=mix(vec3(1.),vec3(1.02,.925,.779),column);
   vec3 gold = mix(vec3(1.),vec3(1.48,.87,.65),uSea.z);
   vec3 moon = vec3(.052,.099,.205)*pow(above,2.)*(1.-day)*exp(-depth*.041);
   if(uLunar.w>.001) {
@@ -211,9 +215,10 @@ void main(){
   vec3 dir = normalize(uForward + uRight*uv.x*uScale.x + uUp*uv.y*uScale.y);
   float surf = depth/max(.0001,dir.y);
   float distanceToWater = min(surf,uFrame.z*1.35);
-  vec3 col=suspended(canopyVeil(seaHue(dir),dir,distanceToWater),deepLayers(dir,distanceToWater));
+  vec2 column=concentrationAlong(dir,distanceToWater);
+  vec3 col=suspended(canopyVeil(dir,distanceToWater,column.y),deepLayers(dir,distanceToWater));
   if (dir.y > .005 && surf < uFrame.z*1.45) {
-    col = waterline(dir,surf,col);
+    col = waterline(dir,surf,col,column.x);
   }
   if(uCount>0 && depth>40.) col += scatterLights(dir,distanceToWater);
   col += shafts(dir,distanceToWater) + lampHaze(dir,distanceToWater);

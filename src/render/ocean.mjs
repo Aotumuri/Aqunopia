@@ -1,3 +1,4 @@
+import { columnPitch, columnWidth } from '../world/water-mass.ts'
 import { weatherPhases } from './windrow.ts'
 import * as T from 'three'
 import { aim } from './inspection.mjs'
@@ -19,10 +20,34 @@ function atlas() {
   return tex
 }
 
+function columns() {
+  const n=columnWidth
+  const tex=new T.DataTexture(new Uint8Array(n*n),n,n,T.RedFormat)
+  tex.minFilter=tex.magFilter=T.LinearFilter
+  tex.needsUpdate=true
+  return tex
+}
+
+function updateColumns(u,{eye,mass}) {
+  const map=u.uColumns.value,uv=u.uColumnUV.value
+  if(!mass) {
+    uv.set(0,0,0)
+    return
+  }
+  if(map.image.data!==mass.data || map.userData.revision!==mass.revision) {
+    map.image.data=mass.data
+    map.userData.revision=mass.revision
+    map.needsUpdate=true
+  }
+  const scale=1/(columnWidth*columnPitch)
+  uv.set(.5+(eye.x-mass.x)*scale,.5+(eye.z-mass.z)*scale,scale)
+}
+
 // The same uniforms feed background, particles, streamed geometry and
 // imported surfaces. Only periodic field coordinates wrap at 4096 metres.
 export function ocean() {
   const values={
+    uColumns:columns(),uColumnUV:new T.Vector3(),
     uPaneColor:null,uPaneDepth:null,uPaneFar:0,
     uEmitter:new T.Vector3(),uAxis:new T.Vector3(),
     uRight:new T.Vector3(),uUp:new T.Vector3(),uForward:new T.Vector3(),
@@ -52,6 +77,7 @@ export function nocturne(phase) {
 }
 
 export function advance(u,view,f) {
+  updateColumns(u,f)
   u.uStems.value=0
   const {phase,daylight,warm}=sky(f.time)
   // Refraction at the mean surface constrains the direct beam to the
