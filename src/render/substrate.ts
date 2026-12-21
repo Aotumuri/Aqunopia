@@ -156,6 +156,56 @@ vec3 limestone(vec3 p,vec3 weights,vec3 n,vec4 a,vec4 b,vec4 c,float reef,out ve
 }
 
 ${abyss}
+// Crushed limestone and broken shell at hand distance. Keep the small
+// projections near the eye across a floating-origin wrap. Derivatives
+// come from the unsplit surface, before any material or distance test.
+vec3 shoreGrain(vec3 color,inout vec3 n,inout float gloss,vec3 w,vec3 dx,vec3 dy,
+                float rock,vec4 b,vec4 c) {
+  if(max(uSediment,uShore)<=0.) return color;
+  float reach=(1.-smoothstep(.84,3.32,length(vPoint)))
+    *(1.-smoothstep(23.,41.,depth-vPoint.y))*(1.-smoothstep(.21,.46,uZone.x));
+  if(reach<=0.) return color;
+  vec3 base=floor(uEye/32.+.5)*32.;
+  vec3 p=vPoint+(uEye-base);
+  float chips=reach*rock*uSediment;
+  if(chips>0.) {
+    float f=cycles(2.932);
+    vec3 q=p*f+fract(base*f)+.269*b.grr+.016*c.rgr;
+    vec3 bump;
+    float rough;
+    // A fractured edge also has a finite width. Bound the highest
+    // mineral frequency at the nearest valid eye.
+    float footprint=max(dot(dx,dx),dot(dy,dy));
+    float span=f*sqrt(1.31+.0011*.0011/max(footprint,1.e-10));
+    vec3 tint=rockField(uSedimentColor,uSedimentRelief,q,w,dx*span,dy*span,bump,rough);
+    float grain=sqrt(dot(tint,vec3(.285,.546,.169)));
+    float pore=1.-smoothstep(.267,.454,grain);
+    float fleck=smoothstep(.59,.79,grain);
+    color*=1.+chips*clamp((grain-.506)*1.17-.19*pore,-.57,.42);
+    color+=chips*.077*fleck*vec3(1.,.91,.82);
+    n=normalize(n+1.36*chips*(bump-n*dot(bump,n)));
+    gloss=mix(gloss,.149*(1.-rough),chips);
+  }
+  // Follow the same fragments as the fine band in lagoon(). Lift
+  // only the narrow ridges that the current pixel can still resolve.
+  float shell=reach*(1.-rock)*uShore;
+  if(shell>0.) {
+    vec2 scale=cycles(vec2(1.14,1.692));
+    mat2 plane=mat2(scale,vec2(-scale.y,scale.x));
+    vec2 uv=plane*p.xz+fract(plane*base.xz)+.047*b.rg;
+    vec2 du=plane*dx.xz,dv=plane*dy.xz;
+    // Resolve the 1.4 to 4.6 mm band only while it spans pixels.
+    float span=max(dot(du,du),dot(dv,dv));
+    float texels=float(textureSize(uShoreColor,0).x);
+    float wash=log2(.0046*texels*length(scale));
+    float width=.0014*.0014*dot(scale,scale)+1.15*span;
+    float lod=min(wash,.5*log2(width*texels*texels));
+    vec3 grit=textureLod(uShoreColor,uv,lod).rgb;
+    vec3 bed=textureLod(uShoreColor,uv,wash).rgb;
+    color*=1.+shell*clamp((grit-bed)/(.196+bed),vec3(-.29),vec3(.31));
+  }
+  return color;
+}
 vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
   // Anchor projection to the triangle plane as well as the smooth
   // vertex field. Microrelief must not alter the choice of UV plane.
@@ -272,6 +322,7 @@ vec3 bottom(vec3 p,inout vec3 n,inout float gloss) {
     color=weathered(p,weights,n,gloss,color,cycles(.862),crust*.671,dx,dy);
   }
   if(uShore>0.) color=lagoon(p,color,n,gloss,a,b,rock,lee);
+  color=shoreGrain(color,n,gloss,weights,dx,dy,rock,b,c);
   color=scree(p,color,n,gloss,a,b,c,rock);
   color=basalt(p,color,n,gloss,rock*deep,dx,dy);
   color=driftBed(p,color,n,gloss,a,b,c,deep*(1.-rock));
