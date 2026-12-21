@@ -1059,3 +1059,22 @@ and the [viewport meta element](https://developer.mozilla.org/en-US/docs/Web/HTM
 The Chrome team on [viewport resizing](https://developer.chrome.com/blog/viewport-resize-behavior/).
 Consulted for mobile keyboard behavior. All code and graphics are original.
 No part of the references is distributed.
+
+### Attached invertebrates and marine accretion
+
+Visual and anatomical references consulted 2026-12-21 JST.
+
+- NOAA Ocean Exploration, [Wreck Ecology in the Aleutians](https://oceanexplorer.noaa.gov/expedition-feature/24attu-battlefield-features-wreck-ecology/).
+  The [underwater photograph](https://oceanexplorer.noaa.gov/wp-content/uploads/2024/10/kotohira-anemones.jpg)
+  is credited to Exploring Attu’s Underwater Battlefield and Offshore
+  Environment / World Scanning Project. Studied the scale and patchy
+  distribution of hard and soft organisms on exposed edges.
+- Stanford SeaNet, [Class Anthozoa](https://seanet.stanford.edu/Anthozoa).
+  Consulted the accounts of the column, oral disc and tentacles in
+  northeast Pacific sea anemones.
+- NOAA Ocean Exploration, [Rusticles](https://oceanexplorer.noaa.gov/multimedia/daily-image-media-20201014/),
+  Lori Johnston, RMS Titanic Expedition 2003. Background on corrosion forms.
+
+Treat the text and photographs as rights reserved. No image, mesh,
+texture, measurements or text from these references is redistributed.
+The forms, pigmentation and motion in the study are original.
