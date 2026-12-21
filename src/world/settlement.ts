@@ -11,7 +11,7 @@ import { ellipsoid, type Solid } from './solids.ts'
 import { envelope } from './envelope.ts'
 import { profiles } from './profiles.ts'
 import type { Bed } from './ocean.ts'
-import type { Garden, Plant, PlantFilter } from './garden.ts'
+import type { Anchorage, Garden, Plant, PlantFilter } from './garden.ts'
 
 type Ledge = {
   x:number
@@ -93,7 +93,8 @@ function grip(bed:Bed,near:Ledge[],x:number,z:number,base:number,high:boolean,ex
   return best
 }
 
-function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:PlantFilter) {
+function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:PlantFilter,
+                 anchorage?:Anchorage) {
   const {p:{x,y,z},size,model,phase}=source
   const floor=bed(x,z),high=y>floor+.2*size
   const broad=model==='antler' || model==='violet' || model==='ember'
@@ -114,6 +115,7 @@ function footing(source:Plant,bed:Bed,stones:Ledge[],surveyed:boolean,exclude?:P
   }
   // Refit the living tissue and its mineral foot to the visible stone.
   const {x:u,z:v,h:top,rim,cliff}=grip(bed,near,x,z,base,high,exclude)
+  if(anchorage && !anchorage(u,v,top,base)) return
   // On bare ground the low, inclined scrolls already have a broad
   // foot in contact with the bed. Raising that foot like the taller
   // species exposes a column and changes their original eye clearance.
@@ -243,7 +245,8 @@ function debris(source:Plant,bed:Bed,stones:Ledge[],solids:Solid[],exclude?:Plan
 // Work from immutable proposals. Remove a displaced hull and reinsert its
 // measured geometry at the accepted elevation. A rejected bud leaves no
 // invisible blocker or selectable object behind.
-export function settle(input:Garden,bed:Bed,stones:Ledge[],exclude?:PlantFilter,opening=true):Garden {
+export function settle(input:Garden,bed:Bed,stones:Ledge[],exclude?:PlantFilter,opening=true,
+                       anchorage?:Anchorage):Garden {
   const items:Plant[]=[]
   const old=new Set(input.items.filter(rooted).map(a=>a.p))
   const solids=input.solids.filter(a=>!old.has(a.p))
@@ -266,7 +269,7 @@ export function settle(input:Garden,bed:Bed,stones:Ledge[],exclude?:PlantFilter,
       }
       continue
     }
-    const a=footing(raw,bed,stones,opening && channel(raw.p),exclude)
+    const a=footing(raw,bed,stones,opening && channel(raw.p),exclude,anchorage)
     if(!a) continue
     items.push({...a,debris:debris(a,bed,stones,solids,exclude)})
     hi=Math.max(hi,a.tissue.p.y+1.6*a.tissue.size)

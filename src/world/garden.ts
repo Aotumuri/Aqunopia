@@ -41,6 +41,9 @@ export interface Garden {
 }
 
 export type PlantFilter = (p: Vec) => boolean
+// Evaluate a measured reef attachment after fitting it to the rock.
+// Results must depend only on stable world data, never tile residency.
+export type Anchorage = (x:number,z:number,top:number,width:number)=>boolean
 // Metres of viable growth above the shoot origin. Evaluate from stable
 // habitat geometry, independent of the current view and resident tiles.
 export type CanopyLimit = (root:Vec,height:number,kind:'kelp'|'canopy')=>number
@@ -224,7 +227,8 @@ function sheltered(p:Plant,lookup:Neighbours) {
 
 // Evaluate neighbours before admitting a new colony. Cache only the
 // immutable proposals, so revisits and opposite travel orders agree.
-export function nursery(seed:number,bed:Bed,excluded?:PlantFilter,limit?:CanopyLimit) {
+export function nursery(seed:number,bed:Bed,excluded?:PlantFilter,limit?:CanopyLimit,
+                        anchorage?:Anchorage) {
   const drafts=new Map<string,Garden>()
   function lookup(x:number,z:number) {
     const key=x+','+z
@@ -243,7 +247,7 @@ export function nursery(seed:number,bed:Bed,excluded?:PlantFilter,limit?:CanopyL
       // A tuft can cross a tile boundary. Its owner determined whether the
       // original survey adjusted it, even if the shoot now lies inside.
       const opening=(x===-1 || x===0) && (z===-1 || z===0)
-      garden=settle(garden,bed,ledges(plots),excluded,opening)
+      garden=settle(garden,bed,ledges(plots),excluded,opening,anchorage)
     }
     if(garden.items.some(a=>a.understory)) garden={...garden,crowded:crowdedSites(garden,lookup)}
     const hidden=new Set<Vec>()

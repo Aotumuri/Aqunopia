@@ -1,6 +1,6 @@
 import type { Vec } from '../core/math.ts'
 import type { Light } from '../render/lights.ts'
-import type { CanopyLimit } from '../world/garden.ts'
+import type { Anchorage, CanopyLimit } from '../world/garden.ts'
 import type { Habitat } from '../world/ocean.ts'
 import type { Renderer } from '../render/renderer.ts'
 import type { Batches } from '../render/batches.ts'
@@ -23,6 +23,7 @@ export interface Layer {
   draw(batches: Batches): void
   occupied(p: Vec): boolean
   canopyLimit?: CanopyLimit
+  anchorage?: Anchorage
   observe(): Subject[]
   flow(p: Vec): Vec
   sounds(): SoundPoint[]

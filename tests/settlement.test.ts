@@ -152,3 +152,29 @@ test('the exposed shelf supports the original colonies across a steep break',()=
     assert(Math.abs(tissue.p.y-foot.p.y)<.09*foot.size)
   }
 })
+
+test('check attachment on the measured substrate before generating the foot and loose chips',()=>{
+  const base:Plant={p:vec(3,-9,1),size:1.3,yaw:.2,pitch:0,tone:1,model:'fan',phase:0,fixed:true,priority:0}
+  const raised={...base,p:vec(-3,-7,1)}
+  const bed=()=>-9
+  const rock={x:-3,y:-8,z:1,seed:stoneSeeds.crest,size:1.5,c:1,s:0}
+  const top=substrate(bed,[rock],-3,1)
+  assert(top>bed())
+  function draft(...items:Plant[]){
+    return {items,solids:items.map(p=>boundary(p)!),lo:-10,hi:-3}
+  }
+  const both=draft(base,raised)
+  const retained=settle(both,bed,[rock],undefined,false)
+  assert.equal(retained.items.length,2)
+  assert.deepEqual(settle(both,bed,[rock],undefined,false,()=>true),retained)
+  const heights:number[]=[]
+  const screened=settle(both,bed,[rock],undefined,false,(x,z,h,w)=>{
+    assert.equal(h,substrate(bed,[rock],x,z))
+    assert(w>0 && Math.abs(x)===3 && z===1)
+    heights.push(h)
+    return h>bed()
+  })
+  assert.deepEqual(heights,[bed(),top])
+  assert.deepEqual(screened,settle(draft(raised),bed,[rock],undefined,false))
+  assert.equal(both.solids.length,2)
+})

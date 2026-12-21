@@ -9,7 +9,7 @@ import { core, screens, type CoreList } from './umbra.ts'
 import { bushes, type Bush } from './pocillopora.ts'
 import { boundary, colony, outcrop, smallGrowth } from './colonies.ts'
 import { TILE, type Bed } from './ocean.ts'
-import { nursery, type CanopyLimit, type Garden, type Plant, type PlantFilter } from './garden.ts'
+import { nursery, type Anchorage, type CanopyLimit, type Garden, type Plant, type PlantFilter } from './garden.ts'
 import type { Obstacles } from './solids.ts'
 import type { Batches } from '../render/batches.ts'
 import type { Quality } from '../render/quality.ts'
@@ -26,11 +26,12 @@ export class Grove {
   visibleVases:Vase[]=[]
   private outlines=new Set<70|300>()
 
-  constructor(seed: number, bed: Bed, obstacles: Obstacles, filter?: PlantFilter,limit?:CanopyLimit) {
+  constructor(seed: number, bed: Bed, obstacles: Obstacles, filter?: PlantFilter,
+              limit?:CanopyLimit,anchorage?:Anchorage) {
     this.seed = seed
     this.bed = bed
     this.obstacles = obstacles
-    this.grow = nursery(seed,bed,filter,limit)
+    this.grow = nursery(seed,bed,filter,limit,anchorage)
   }
 
   update(eye: Vec) {
